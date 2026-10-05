@@ -14,6 +14,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Windmills.unity
     guid: 7f2839ba4953ce84786bb70ea3b4c5a7
+  - enabled: 1
+    path: Assets/_Project/Scenes/DreamCore.unity
+    guid: 98895a0bfea162f4a9041b688560abe5
+  - enabled: 1
+    path: Assets/_Project/Scenes/StreetGigahrushchovka.unity
+    guid: ad0fbec4f7d1e2746b3100573061c761
+  - enabled: 1
+    path: Assets/_Project/Scenes/Cinema.unity
+    guid: d81220cbe379ead4886964a4f98ded64
+  - enabled: 1
+    path: Assets/_Project/Scenes/Secret.unity
+    guid: 4b5ca611718f22941855119fbf6a8157
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
