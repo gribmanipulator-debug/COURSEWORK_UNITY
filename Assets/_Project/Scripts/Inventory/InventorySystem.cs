@@ -8,11 +8,9 @@ using UnityEngine;
 
 public class InventorySystem : MonoBehaviour
 {
-    // Dictionary дає одразу і список предметів, і кількість кожного - зручно для stackable речей
     private readonly Dictionary<ItemData, int> items = new();
 
-    // Подія, на яку підпишеться UI-дизайнерський скрипт, щоб перемалювати список інвентарю
-    // при кожній зміні - так UI ніколи не "застаріє" і не потребує ручного виклику Refresh()
+    // Подія на яку підпишеться UI-дизайнерський скрипт щоб перемалювати список інвентарю
     public event Action OnInventoryChanged;
 
     public void AddItem(ItemData item, int amount = 1)
@@ -33,9 +31,10 @@ public class InventorySystem : MonoBehaviour
 
     public bool RemoveItem(ItemData item, int amount = 1)
     {
+        if (item == null) return false;
         if (!items.ContainsKey(item) || items[item] < amount)
         {
-            return false; // недостатньо предметів - наприклад, гравець намагається використати бензин, якого нема
+            return false; // недостатньо предметів
         }
 
         items[item] -= amount;
@@ -50,6 +49,7 @@ public class InventorySystem : MonoBehaviour
 
     public bool HasItem(ItemData item, int amount = 1)
     {
+        if (item == null) return false;
         return items.ContainsKey(item) && items[item] >= amount;
     }
 

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Слухає EventScheduler (Крок 11) і керує світлом під час події «blackout»
+// Слухає EventScheduler і керує світлом під час події blackout
 public class BlackoutController : MonoBehaviour
 {
     [SerializeField] private EventScheduler scheduler;
