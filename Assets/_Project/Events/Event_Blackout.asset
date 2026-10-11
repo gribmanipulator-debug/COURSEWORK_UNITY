@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEventDefinition
   eventId: blackout
   locationId: 
-  minInterval: 300
-  maxInterval: 480
-  warningDuration: 15
+  minInterval: 10
+  maxInterval: 10
+  warningDuration: 3
   resolutionWindow: 180

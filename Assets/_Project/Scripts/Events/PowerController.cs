@@ -8,7 +8,7 @@ public class PowerController : MonoBehaviour
     public static PowerController Instance { get; private set; }
 
     [SerializeField] private LightGroup[] lightGroups;
-    [SerializeField] private float timeUntilBlackout = 30f; // секунд з початку гри - підбери під тест
+    [SerializeField] private float timeUntilBlackout = 30f;
 
     private bool blackoutActive;
     private float timer;
