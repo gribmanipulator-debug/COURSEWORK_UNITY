@@ -1,5 +1,5 @@
-//Вмикає панелі при натисканні на монітори
-//чіпляється на об'єкт в сцені Hub
+//     
+//  '   Hub
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,18 +8,18 @@ public class MonitorUIController : MonoBehaviour
 {
     public static MonitorUIController Instance { get; private set; }
 
-    [Header("UI-панелі (по одній на тип монітора)")]
+    [Header("UI- (    )")]
     [SerializeField] private GameObject cameraFeedPanel;
     [SerializeField] private GameObject sectorStatusPanel;
     [SerializeField] private GameObject signalProcessingPanel;
     [SerializeField] private GameObject messagesPanel;
 
-    [Header("Ефект наближення")]
+    [Header(" ")]
     [SerializeField] private Camera playerCamera;
     [SerializeField] private float zoomedFOV = 25f;
     [SerializeField] private float zoomDuration = 0.25f;
 
-    [Header("Скрипти гравця, які треба вимкнути під час перегляду монітора")]
+    [Header(" ,       ")]
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private PlayerLook playerLook;
     [SerializeField] private PlayerInteractor playerInteractor;
@@ -44,7 +44,7 @@ public class MonitorUIController : MonoBehaviour
 
     private void OnEnable()
     {
-        // Окрема Action Map "UI" в PlayerControls - Esc закриває монітор.
+        //  Action Map "UI"  PlayerControls - Esc  .
         controls.UI.Enable();
         controls.UI.Close.performed += OnClosePressed;
     }
@@ -70,7 +70,7 @@ public class MonitorUIController : MonoBehaviour
 
     private IEnumerator ZoomAndOpen(GameObject panel, MonitorType type, string locationId)
     {
-        // Наближення - плавно звужуємо FOV, ніби гравець нахиляється до екрана
+        //  -   FOV,     
         float elapsed = 0f;
         float startFOV = playerCamera.fieldOfView;
 
@@ -84,7 +84,7 @@ public class MonitorUIController : MonoBehaviour
         SetPlayerControlEnabled(false);
         panel.SetActive(true);
 
-        // Передаємо конкретні дані в панель - наприклад, яку локацію показує камера
+        //      - ,    
         if (type == MonitorType.CameraFeed)
         {
             panel.GetComponent<CameraFeedPanel>()?.ShowLocation(locationId);
@@ -94,6 +94,15 @@ public class MonitorUIController : MonoBehaviour
     private void OnClosePressed(InputAction.CallbackContext ctx)
     {
         CloseMonitor();
+    }
+
+    private void Update()
+    {
+        if (isOpen && UnityEngine.InputSystem.Keyboard.current != null && 
+            (UnityEngine.InputSystem.Keyboard.current.qKey.wasPressedThisFrame || UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame))
+        {
+            CloseMonitor();
+        }
     }
 
     public void CloseMonitor()
@@ -125,7 +134,7 @@ public class MonitorUIController : MonoBehaviour
 
     private void SetPlayerControlEnabled(bool enabled)
     {
-        // Вимикаємо самі компоненти - кожен з них сам відпише свої Input Actions
+        //    -       Input Actions
         playerMovement.enabled = enabled;
         playerLook.enabled = enabled;
         playerInteractor.enabled = enabled;

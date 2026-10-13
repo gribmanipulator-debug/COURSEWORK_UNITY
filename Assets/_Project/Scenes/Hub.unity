@@ -195,6 +195,87 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalAnchor
   anchorId: HubFromVitryaky
+--- !u!1 &98214359 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+  m_PrefabInstance: {fileID: 1482680638}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &98214362 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+  m_PrefabInstance: {fileID: 1482680638}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &98214363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98214359}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e4ed497a9377344abbd95afe8ec80ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkstationChair
+  sitPosition: {fileID: 1410757255}
+  monitorLookTarget: {fileID: 223003145}
+  monitorTargets:
+  - {fileID: 1712116931}
+  - {fileID: 427117788}
+  - {fileID: 223003145}
+  - {fileID: 2015476054}
+  - {fileID: 1024089615}
+  mainMonitorIndex: 2
+  transitionDuration: 0.8
+  monitorSwitchSpeed: 0.35
+  transitionCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  enterPromptUI: {fileID: 0}
+  seatControlsHintUI: {fileID: 0}
+  terminalCanvas: {fileID: 0}
+--- !u!65 &98214364
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98214359}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.11335673, y: 0.117258444, z: 0.21925403}
+  m_Center: {x: -0.00022540995, y: 0.00012309942, z: 0.101219125}
 --- !u!1 &196862727
 GameObject:
   m_ObjectHideFlags: 0
@@ -427,6 +508,37 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &223003144
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 223003145}
+  m_Layer: 7
+  m_Name: MonitorLookTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &223003145
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 223003144}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0018, y: 0, z: 0.0121}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8484625650343436009}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &240138739
 GameObject:
   m_ObjectHideFlags: 0
@@ -544,6 +656,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PortalPreloader
   destinationSceneName: Windmills
   destinationWorldOffset: {x: 2000, y: 0, z: 0}
+--- !u!1 &427117787
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 427117788}
+  m_Layer: 0
+  m_Name: Monitor2View
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &427117788
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 427117787}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00171, y: 0, z: 0.01189}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2979684755815813653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &465198858
 GameObject:
   m_ObjectHideFlags: 0
@@ -1382,6 +1525,37 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &1024089614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1024089615}
+  m_Layer: 0
+  m_Name: Monitor4View
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1024089615
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1024089614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00223, y: -0, z: 0.01232}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1459310780695409667}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1028652259
 GameObject:
   m_ObjectHideFlags: 0
@@ -1825,6 +1999,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 5.3094993, y: 0.37621176, z: 3.2931533}
   m_Center: {x: 2.601417, y: 0.31185877, z: 1.5498356}
+--- !u!1 &1410757254
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1410757255}
+  m_Layer: 7
+  m_Name: SitPosition
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1410757255
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1410757254}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0014, y: -0, z: 0.2415}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 98214362}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1436219616
 GameObject:
   m_ObjectHideFlags: 0
@@ -2128,6 +2333,88 @@ MonoBehaviour:
   openAngle: 90
   animSpeed: 2
   isLocked: 0
+--- !u!1001 &1482680638
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 4.830936
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 4.830936
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 4.830936
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -27.053
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 19.349
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -17.384
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.0017179846
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.0017179002
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.707105
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.70710444
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -179.722
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_Name
+      value: chair
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1410757255}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 98214364}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 917a9ed7894d903459528bb06e258242, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 98214363}
+  m_SourcePrefab: {fileID: 100100000, guid: 917a9ed7894d903459528bb06e258242, type: 3}
 --- !u!1 &1542686036
 GameObject:
   m_ObjectHideFlags: 0
@@ -2673,6 +2960,37 @@ MonoBehaviour:
   normalFOV: 60
   sprintFOV: 68
   fovChangeSpeed: 6
+--- !u!1 &1712116930
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1712116931}
+  m_Layer: 0
+  m_Name: Monitor1View
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1712116931
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1712116930}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00337, y: -0, z: 0.01243}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5541523866326234788}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1791716414
 GameObject:
   m_ObjectHideFlags: 0
@@ -2852,6 +3170,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalAnchor
   anchorId: HubDoorToVitryaky
+--- !u!1 &2015476053
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2015476054}
+  m_Layer: 0
+  m_Name: Monitor3View
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2015476054
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2015476053}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00141, y: -0, z: 0.01114}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 360304126527064558}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2101927116
 GameObject:
   m_ObjectHideFlags: 0
@@ -3729,7 +4078,8 @@ Transform:
   m_LocalPosition: {x: -19.230152, y: 20.059217, z: -26.979313}
   m_LocalScale: {x: 23.660994, y: 23.659357, z: 22.915728}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2015476054}
   m_Father: {fileID: 6878879381085487938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &360905271785569649
@@ -7066,7 +7416,8 @@ Transform:
   m_LocalPosition: {x: -19.795002, y: 20.051449, z: -27.260595}
   m_LocalScale: {x: 18.806122, y: 23.569126, z: 23.167435}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1024089615}
   m_Father: {fileID: 6878879381085487938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1471193342410884426
@@ -9775,7 +10126,7 @@ Transform:
   m_GameObject: {fileID: 7940846419973822942}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000042146837, y: -0.00000007305547, z: 0.70710665, w: 0.7071069}
-  m_LocalPosition: {x: -0.00021884918, y: 0.043849487, z: 0.0072999788}
+  m_LocalPosition: {x: -0.0029, y: 0.0195, z: 0.0073}
   m_LocalScale: {x: 0.31465888, y: 0.31465888, z: 0.31465885}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10567,7 +10918,7 @@ GameObject:
   - component: {fileID: 4848851802653729320}
   - component: {fileID: 894743234380725707}
   m_Layer: 0
-  m_Name: Cube.164
+  m_Name: Monitor4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10995,7 +11346,8 @@ Transform:
   m_LocalPosition: {x: -19.211544, y: 20.0637, z: -25.676256}
   m_LocalScale: {x: 23.662636, y: 23.662636, z: 27.192556}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 427117788}
   m_Father: {fileID: 6878879381085487938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2979967447980194441
@@ -12127,7 +12479,7 @@ GameObject:
   - component: {fileID: 3252598016925232751}
   - component: {fileID: 6747884290333626609}
   m_Layer: 0
-  m_Name: Cube.162
+  m_Name: Monitor2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15056,7 +15408,7 @@ GameObject:
   - component: {fileID: 5324069264009537895}
   - component: {fileID: 6475662781902716554}
   m_Layer: 0
-  m_Name: Cube.160
+  m_Name: Monitor3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16400,7 +16752,7 @@ GameObject:
   - component: {fileID: 9157249309859486348}
   - component: {fileID: 9157249309859486347}
   m_Layer: 7
-  m_Name: monitor
+  m_Name: MainMonitor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -17299,7 +17651,8 @@ Transform:
   m_LocalPosition: {x: -19.782497, y: 20.051449, z: -25.400743}
   m_LocalScale: {x: 23.662636, y: 23.662636, z: 23.662636}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1712116931}
   m_Father: {fileID: 6878879381085487938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &5546345696117732804
@@ -25636,7 +25989,8 @@ Transform:
   m_LocalPosition: {x: -19.022257, y: 20.054537, z: -26.308468}
   m_LocalScale: {x: 23.159441, y: 28.122755, z: 23.662636}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 223003145}
   m_Father: {fileID: 6878879381085487938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &8489416124051134507
@@ -25928,7 +26282,7 @@ GameObject:
   - component: {fileID: 4023451353791353201}
   - component: {fileID: 5059685349709386681}
   m_Layer: 0
-  m_Name: Cube.163
+  m_Name: Monitor1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -27347,6 +27701,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonitorInteractable
   monitorType: 2
   locationId: 
+  workstationChair: {fileID: 0}
 --- !u!65 &9157249309859486348
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -27629,3 +27984,4 @@ SceneRoots:
   - {fileID: 4850157752249637696}
   - {fileID: 4460383722773462980}
   - {fileID: 5629413118400271442}
+  - {fileID: 1482680638}
