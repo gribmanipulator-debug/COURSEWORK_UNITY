@@ -72,13 +72,41 @@ public class PlayerInteractor : MonoBehaviour
 
         if (Physics.Raycast(ray, out RaycastHit hit, interactRange, combinedMask))
         {
+            // Перевірка: якщо це стілець або монітор робочого місця,
+            // дозволяємо взаємодію та підсвічування ТІЛЬКИ якщо гравець підійшов до стільця, а не через стіл
+            WorkstationChair wsChair = hit.collider.GetComponentInParent<WorkstationChair>();
+            if (wsChair == null)
+            {
+                MonitorInteractable wsMon = hit.collider.GetComponentInParent<MonitorInteractable>();
+                if (wsMon != null) wsChair = wsMon.GetWorkstationChair();
+            }
+
+            if (wsChair != null)
+            {
+                Vector3 playerPos = transform.root.position;
+                if (!wsChair.CanInteract(playerPos))
+                {
+                    // Гравець далеко або через стіл - блокуємо підсвічування та взаємодію
+                    UpdateHighlight(null);
+                    currentTarget = null;
+                    SetIcon(CursorIconType.Default);
+                    return;
+                }
+            }
+
             // 1. Перевірка об'єкта на наявність контуру (підсвічування)
             ItemOutline outline = hit.collider.GetComponentInParent<ItemOutline>();
-            if (outline == null && hit.collider.TryGetComponent(out PickupInteractable _))
+            if (outline == null)
             {
-                // Автоматично додаємо контур для предметів інвентаря, якщо компонент ще не додали вручну
-                outline = hit.collider.gameObject.AddComponent<ItemOutline>();
-                if (outlineMaterial != null) outline.SetOutlineMaterial(outlineMaterial);
+                if (hit.collider.TryGetComponent(out WorkstationChair chair))
+                    outline = chair.GetComponent<ItemOutline>();
+                else if (hit.collider.TryGetComponent(out MonitorInteractable mon))
+                    outline = mon.GetComponent<ItemOutline>();
+                else if (hit.collider.TryGetComponent(out PickupInteractable _))
+                {
+                    outline = hit.collider.gameObject.AddComponent<ItemOutline>();
+                    if (outlineMaterial != null) outline.SetOutlineMaterial(outlineMaterial);
+                }
             }
 
             UpdateHighlight(outline);
@@ -108,6 +136,14 @@ public class PlayerInteractor : MonoBehaviour
     private void UpdateHighlight(ItemOutline newOutline)
     {
         if (currentHighlightedItem == newOutline) return;
+
+        // Якщо новий об'єкт уже зв'язаний у групі з поточним (стілець <-> монітори),
+        // уникаємо вимикання та повторного вмикання контуру
+        if (currentHighlightedItem != null && newOutline != null && currentHighlightedItem.IsLinkedWith(newOutline))
+        {
+            currentHighlightedItem = newOutline;
+            return;
+        }
 
         if (currentHighlightedItem != null)
         {

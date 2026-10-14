@@ -26,8 +26,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _GlowIntensity: 1.2
-    - _OutlineWidth: 0.02
+    - _GlowIntensity: 0.7
+    - _OutlineWidth: 0.01
     m_Colors:
     - _OutlineColor: {r: 1, g: 0.66691047, b: 0, a: 1}
   m_BuildTextureStacks: []

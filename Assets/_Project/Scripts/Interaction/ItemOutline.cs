@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Додає та вмикає/вимикає матеріал контуру для предметів (інвентар, збір, перенесення).
-/// Використовує спільний матеріал M_ItemOutline, тому будь-які зміни кольору/товщини
-/// в Inspector матеріалу або в інспекторі компонента оновлюються миттєво в реальному часі!
+/// Додає та вмикає/вимикає матеріал контуру для предметів (інвентар, збір, перенесення, стілець, монітори).
+/// Підтримує групове підсвічування (Linked Outlines), щоб пов'язані об'єкти (стілець + монітори)
+/// підсвічувалися разом.
 /// </summary>
 public class ItemOutline : MonoBehaviour
 {
@@ -21,7 +21,7 @@ public class ItemOutline : MonoBehaviour
     [Tooltip("Посилання на M_ItemOutline")]
     [SerializeField] private Material outlineMaterial;
 
-    [Header("Індивідуальний колір для цього предмета")]
+    [Header("Індивідуальний колір (опціонально)")]
     [Tooltip("Увімкніть галочку, щоб налаштувати колір саме тут, а не з матеріалу")]
     [SerializeField] private bool useCustomColor = false;
 
@@ -34,9 +34,16 @@ public class ItemOutline : MonoBehaviour
     [Range(0f, 3f)]
     [SerializeField] private float glowIntensity = 1.2f;
 
+    [Header("Групове підсвічування (Linked Outlines)")]
+    [Tooltip("Об'єкти, які підсвічуються разом із цим (наприклад: стілець + монітори)")]
+    [SerializeField] private List<ItemOutline> linkedOutlines = new List<ItemOutline>();
+
     private Renderer[] targetRenderers;
     private MaterialPropertyBlock propertyBlock;
     private bool isOutlined = false;
+
+    // Захист від нескінченної рекурсії у взаємно зв'язаних об'єктах
+    private static readonly HashSet<ItemOutline> activeOutlineRecursion = new HashSet<ItemOutline>();
 
     private void Awake()
     {
@@ -88,9 +95,52 @@ public class ItemOutline : MonoBehaviour
         outlineMaterial = mat;
     }
 
+    public void AddLinkedOutline(ItemOutline other)
+    {
+        if (other == null || other == this) return;
+        if (!linkedOutlines.Contains(other))
+        {
+            linkedOutlines.Add(other);
+        }
+    }
+
+    public bool IsLinkedWith(ItemOutline other)
+    {
+        if (other == null) return false;
+        if (other == this) return true;
+        return linkedOutlines.Contains(other);
+    }
+
     public void ShowOutline(bool show)
     {
         if (mode == OutlineMode.AlwaysOn && !show) return;
+
+        if (activeOutlineRecursion.Contains(this))
+        {
+            InternalShowOutline(show);
+            return;
+        }
+
+        activeOutlineRecursion.Add(this);
+        try
+        {
+            InternalShowOutline(show);
+            foreach (var linked in linkedOutlines)
+            {
+                if (linked != null)
+                {
+                    linked.ShowOutline(show);
+                }
+            }
+        }
+        finally
+        {
+            activeOutlineRecursion.Remove(this);
+        }
+    }
+
+    private void InternalShowOutline(bool show)
+    {
         if (isOutlined == show) return;
 
         if (outlineMaterial == null)

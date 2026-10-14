@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -53,6 +54,17 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     [Tooltip("Приціл: ховається, поки гравець сидить")]
     [SerializeField] private GameObject crosshair;
 
+    [Header("Зона доступу до стільця")]
+    [Tooltip("Максимальна дистанція від гравця до стільця для дозволу взаємодії")]
+    [SerializeField] private float maxChairApproachDistance = 2.2f;
+
+    [Header("Підсвічування робочого місця (Стілець + Монітори)")]
+    [Tooltip("Монітори, які підсвічуються разом зі стільцем. Якщо порожньо, заповнюється автоматично з monitorTargets")]
+    [SerializeField] private List<GameObject> workstationMonitors = new List<GameObject>();
+
+    private ItemOutline chairOutline;
+    private List<ItemOutline> monitorOutlines = new List<ItemOutline>();
+
     private PlayerControls controls;
 
     private Vector3 originalCameraLocalPos;
@@ -91,6 +103,90 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         if (enterPromptUI != null) enterPromptUI.SetActive(false);
         if (seatControlsHintUI != null) seatControlsHintUI.SetActive(false);
         if (terminalCanvas != null) terminalCanvas.SetActive(false);
+        SetWorkstationHighlight(false);
+
+        InitWorkstationOutlines();
+    }
+
+    private void InitWorkstationOutlines()
+    {
+        // 1. Отримуємо або додаємо ItemOutline на стільці
+        chairOutline = GetComponent<ItemOutline>();
+        if (chairOutline == null)
+        {
+            chairOutline = gameObject.AddComponent<ItemOutline>();
+        }
+
+        // 2. Якщо список моніторів порожній, знаходимо їх із monitorTargets
+        if (workstationMonitors.Count == 0)
+        {
+            if (monitorLookTarget != null)
+            {
+                GameObject mainMon = monitorLookTarget.parent != null ? monitorLookTarget.parent.gameObject : monitorLookTarget.gameObject;
+                if (!workstationMonitors.Contains(mainMon)) workstationMonitors.Add(mainMon);
+            }
+
+            if (monitorTargets != null)
+            {
+                foreach (var t in monitorTargets)
+                {
+                    if (t == null) continue;
+                    GameObject monObj = t.parent != null ? t.parent.gameObject : t.gameObject;
+                    if (!workstationMonitors.Contains(monObj))
+                    {
+                        workstationMonitors.Add(monObj);
+                    }
+                }
+            }
+        }
+
+        // 3. Налаштовуємо кожен монітор (колайдер, Interactable, ItemOutline) та зв'язуємо зі стільцем
+        monitorOutlines.Clear();
+        foreach (var mon in workstationMonitors)
+        {
+            if (mon == null) continue;
+
+            mon.layer = 7; // Interactable
+
+            if (!mon.TryGetComponent(out Collider _))
+            {
+                mon.AddComponent<BoxCollider>();
+            }
+
+            if (!mon.TryGetComponent(out MonitorInteractable _))
+            {
+                mon.AddComponent<MonitorInteractable>();
+            }
+
+            ItemOutline monOutline = mon.GetComponent<ItemOutline>();
+            if (monOutline == null)
+            {
+                monOutline = mon.AddComponent<ItemOutline>();
+            }
+
+            // Взаємне зв'язування
+            chairOutline.AddLinkedOutline(monOutline);
+            monOutline.AddLinkedOutline(chairOutline);
+            monitorOutlines.Add(monOutline);
+        }
+
+        // 4. Зв'язуємо всі монітори між собою
+        foreach (var m1 in monitorOutlines)
+        {
+            foreach (var m2 in monitorOutlines)
+            {
+                if (m1 != m2) m1.AddLinkedOutline(m2);
+            }
+        }
+    }
+
+    public void SetWorkstationHighlight(bool active)
+    {
+        if (currentState != ChairState.Standing && active) return;
+        if (chairOutline != null)
+        {
+            chairOutline.ShowOutline(active);
+        }
     }
 
     private void OnEnable()
@@ -128,9 +224,43 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     // ---------- Взаємодія (E на стільці) ----------
 
+    /// <summary>
+    /// Перевіряє, чи гравець підійшов до робочого місця зі сторони стільця, а не через стіл/ззаду моніторів
+    /// </summary>
+    public bool CanInteract(Vector3 playerWorldPos)
+    {
+        if (currentState != ChairState.Standing || isTransitioning)
+            return false;
+
+        Vector3 seatPos = sitPosition != null ? sitPosition.position : transform.position;
+        
+        // Перевірка 1: Гравець повинен бути близько до стільця (не більше 2.2 м)
+        Vector2 pFlat = new Vector2(playerWorldPos.x, playerWorldPos.z);
+        Vector2 sFlat = new Vector2(seatPos.x, seatPos.z);
+        float distToSeat = Vector2.Distance(pFlat, sFlat);
+
+        if (distToSeat > maxChairApproachDistance)
+            return false;
+
+        // Перевірка 2: Гравець повинен стояти зі сторони оператора (перед моніторами), а не позаду них
+        if (monitorLookTarget != null)
+        {
+            Vector2 mFlat = new Vector2(monitorLookTarget.position.x, monitorLookTarget.position.z);
+            Vector2 toSeat = (sFlat - mFlat).normalized;
+            Vector2 toPlayer = (pFlat - mFlat).normalized;
+
+            // Якщо Dot < 0.2f - гравець стоїть позаду або занадто збоку моніторів (через стіл)
+            if (Vector2.Dot(toSeat, toPlayer) < 0.15f)
+                return false;
+        }
+
+        return true;
+    }
+
     public void Interact(PlayerInteractor interactor)
     {
         if (isTransitioning || currentState != ChairState.Standing) return;
+        if (!CanInteract(interactor.transform.root.position)) return;
 
         if (sitPosition == null || PlayerControlLock.Instance == null)
         {
@@ -294,6 +424,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         if (currentState != ChairState.InTerminal || panelOpen) return;
 
         if (terminalCanvas != null) terminalCanvas.SetActive(false);
+        SetWorkstationHighlight(false);
 
         currentState = ChairState.SittingDesk;
         PlayerControlLock.Instance.Lock(this, false); // курсор знову заблокований
@@ -374,6 +505,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
         HidePrompts();
         if (terminalCanvas != null) terminalCanvas.SetActive(false);
+        SetWorkstationHighlight(false);
 
         Vector3 startPos = cameraHolder.position;
         Quaternion startRot = cameraHolder.rotation;
