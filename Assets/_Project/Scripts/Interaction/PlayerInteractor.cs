@@ -1,5 +1,5 @@
-//Реалізує взаємодію з предметами - зміна курсору, випускає промінь який перевіряє чи є на об'єкті шар Interactable
-//чіпляється на CameraHolder у Player
+// РљРµСЂСѓС” РІРёСЏРІР»РµРЅРЅСЏРј РѕР±'С”РєС‚С–РІ РґР»СЏ РІР·Р°С”РјРѕРґС–С— Р·Р° РґРѕРїРѕРјРѕРіРѕСЋ СЂРµР№РєР°СЃС‚Сѓ
+// Р’С–С€Р°С”С‚СЊСЃСЏ РЅР° CameraHolder Р°Р±Рѕ Player
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,28 +7,39 @@ using UnityEngine.UI;
 
 public class PlayerInteractor : MonoBehaviour
 {
-    [Header("Налаштування променя")]
+    [Header("РќР°Р»Р°С€С‚СѓРІР°РЅРЅСЏ СЂРµР№РєР°СЃС‚Сѓ")]
     [SerializeField] private float interactRange = 3f;
-    [SerializeField] private LayerMask interactableLayer; // двері, дрібні предмети, монітори (усе через IInteractable)
-    [SerializeField] private LayerMask carryableLayer;    // великі предмети для фізичного носіння (Крок 13)
+    [SerializeField] private LayerMask interactableLayer;
+    [SerializeField] private LayerMask carryableLayer;
 
-    [Header("Іконка прицілу")]
+    [Header("Р†РєРѕРЅРєРё РїСЂРёС†С–Р»Сѓ")]
     [SerializeField] private Image crosshairImage;
-    [SerializeField] private List<CursorIconMapping> iconMappings; // заповнюється в Inspector
+    [SerializeField] private List<CursorIconMapping> iconMappings;
+
+    [Header("РџС–РґСЃРІС–С‡СѓРІР°РЅРЅСЏ РєРѕРЅС‚СѓСЂСѓ (Outline)")]
+    [Tooltip("РњР°С‚РµСЂС–Р°Р» РєРѕРЅС‚СѓСЂСѓ. РЇРєС‰Рѕ РЅРµ РїСЂРёР·РЅР°С‡РµРЅРѕ РІ Inspector, Р·Р°РІР°РЅС‚Р°Р¶РёС‚СЊСЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РЅРѕ")]
+    [SerializeField] private Material outlineMaterial;
 
     private Camera cam;
     private PlayerControls controls;
     private IInteractable currentTarget;
     private Dictionary<CursorIconType, Sprite> iconLookup;
     private CursorIconType currentIconType = CursorIconType.Default;
+    private ItemOutline currentHighlightedItem;
 
     private void Awake()
     {
         cam = GetComponentInChildren<Camera>();
-        if (cam == null) cam = Camera.main; // запасний варіант, якщо камера не дочірня цього об'єкта
+        if (cam == null) cam = Camera.main;
         controls = new PlayerControls();
 
-        // List -> Dictionary один раз при старті, а не щокадру - пошук іконки потім O(1)
+        if (outlineMaterial == null)
+        {
+            #if UNITY_EDITOR
+            outlineMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_ItemOutline.mat");
+            #endif
+        }
+
         iconLookup = new Dictionary<CursorIconType, Sprite>();
         foreach (CursorIconMapping mapping in iconMappings)
         {
@@ -44,6 +55,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private void OnDisable()
     {
+        UpdateHighlight(null);
         controls.Player.Interact.performed -= OnInteractPressed;
         controls.Player.Disable();
     }
@@ -60,7 +72,18 @@ public class PlayerInteractor : MonoBehaviour
 
         if (Physics.Raycast(ray, out RaycastHit hit, interactRange, combinedMask))
         {
-            // Гілка 1: звичайна взаємодія (двері, дрібний предмет, монітор)
+            // 1. РџРµСЂРµРІС–СЂРєР° РѕР±'С”РєС‚Р° РЅР° РЅР°СЏРІРЅС–СЃС‚СЊ РєРѕРЅС‚СѓСЂСѓ (РїС–РґСЃРІС–С‡СѓРІР°РЅРЅСЏ)
+            ItemOutline outline = hit.collider.GetComponentInParent<ItemOutline>();
+            if (outline == null && hit.collider.TryGetComponent(out PickupInteractable _))
+            {
+                // РђРІС‚РѕРјР°С‚РёС‡РЅРѕ РґРѕРґР°С”РјРѕ РєРѕРЅС‚СѓСЂ РґР»СЏ РїСЂРµРґРјРµС‚С–РІ С–РЅРІРµРЅС‚Р°СЂСЏ, СЏРєС‰Рѕ РєРѕРјРїРѕРЅРµРЅС‚ С‰Рµ РЅРµ РґРѕРґР°Р»Рё РІСЂСѓС‡РЅСѓ
+                outline = hit.collider.gameObject.AddComponent<ItemOutline>();
+                if (outlineMaterial != null) outline.SetOutlineMaterial(outlineMaterial);
+            }
+
+            UpdateHighlight(outline);
+
+            // 2. РћР±'С”РєС‚Рё РІР·Р°С”РјРѕРґС–С— IInteractable
             if (hit.collider.TryGetComponent(out IInteractable interactable))
             {
                 currentTarget = interactable;
@@ -68,8 +91,7 @@ public class PlayerInteractor : MonoBehaviour
                 return;
             }
 
-            // Гілка 2: великий предмет для фізичного носіння - не через IInteractable,
-            // бо його підбирає CarrySystem окремою кнопкою миші (Крок 13.2), не через Interact()
+            // 3. РћР±'С”РєС‚Рё РґР»СЏ РїРµСЂРµРЅРµСЃРµРЅРЅСЏ CarryableItem
             if (hit.collider.TryGetComponent(out CarryableItem carryItem))
             {
                 currentTarget = null;
@@ -78,13 +100,30 @@ public class PlayerInteractor : MonoBehaviour
             }
         }
 
+        UpdateHighlight(null);
         currentTarget = null;
         SetIcon(CursorIconType.Default);
     }
 
+    private void UpdateHighlight(ItemOutline newOutline)
+    {
+        if (currentHighlightedItem == newOutline) return;
+
+        if (currentHighlightedItem != null)
+        {
+            currentHighlightedItem.ShowOutline(false);
+        }
+
+        currentHighlightedItem = newOutline;
+
+        if (currentHighlightedItem != null)
+        {
+            currentHighlightedItem.ShowOutline(true);
+        }
+    }
+
     private void SetIcon(CursorIconType type)
     {
-        // Перемикаємо спрайт тільки на зміні типу, а не щокадру - трохи дешевше
         if (type == currentIconType) return;
 
         currentIconType = type;
@@ -99,6 +138,7 @@ public class PlayerInteractor : MonoBehaviour
         currentTarget?.Interact(this);
     }
 }
+
 [System.Serializable]
 public struct CursorIconMapping
 {
