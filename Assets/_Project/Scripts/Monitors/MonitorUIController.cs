@@ -1,5 +1,4 @@
-//     
-//  '   Hub
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,43 +7,38 @@ public class MonitorUIController : MonoBehaviour
 {
     public static MonitorUIController Instance { get; private set; }
 
-    [Header("UI- (    )")]
+    [Header("UI-панелі (по одній на тип монітора)")]
     [SerializeField] private GameObject cameraFeedPanel;
     [SerializeField] private GameObject sectorStatusPanel;
     [SerializeField] private GameObject signalProcessingPanel;
     [SerializeField] private GameObject messagesPanel;
 
-    [Header(" ")]
+    [Header("Ефект наближення (лише коли гравець стоїть біля монітора)")]
     [SerializeField] private Camera playerCamera;
     [SerializeField] private float zoomedFOV = 25f;
     [SerializeField] private float zoomDuration = 0.25f;
 
-    [Header(" ,       ")]
-    [SerializeField] private PlayerMovement playerMovement;
-    [SerializeField] private PlayerLook playerLook;
-    [SerializeField] private PlayerInteractor playerInteractor;
-    [SerializeField] private CarrySystem carrySystem;
+    // Стілець підписується на цю подію, щоб знати, що панель закрили
+    public event Action PanelClosed;
+    public bool IsOpen { get; private set; }
 
     private GameObject currentPanel;
     private float defaultFOV;
+    private bool lockedByThis;     // true, якщо гравця заблокували ми (режим "стоїть біля монітора")
+    private Coroutine zoomRoutine;
     private PlayerControls controls;
-    private bool isOpen;
 
     private void Awake()
     {
         Instance = this;
         defaultFOV = playerCamera.fieldOfView;
         controls = new PlayerControls();
-
-        cameraFeedPanel.SetActive(false);
-        sectorStatusPanel.SetActive(false);
-        signalProcessingPanel.SetActive(false);
-        messagesPanel.SetActive(false);
+        HideAllPanels();
     }
 
     private void OnEnable()
     {
-        //  Action Map "UI"  PlayerControls - Esc  .
+        // UI/Close має дві прив'язки: Escape і Q. Окремий Update з Keyboard.current більше не потрібен
         controls.UI.Enable();
         controls.UI.Close.performed += OnClosePressed;
     }
@@ -55,39 +49,50 @@ public class MonitorUIController : MonoBehaviour
         controls.UI.Disable();
     }
 
-    public void OpenMonitor(MonitorType type, string locationId, Transform monitorTransform)
+    /// <summary>Режим «гравець стоїть біля монітора»: наближення камери + блокування керування.</summary>
+    public bool OpenMonitor(MonitorType type, string locationId, Transform monitorTransform)
     {
-        if (isOpen) return;
+        if (IsOpen) return false;
 
-        GameObject panel = GetPanel(type);
-        if (panel == null) return;
+        currentPanel = GetPanel(type);
+        if (currentPanel == null) return false;
 
-        currentPanel = panel;
-        isOpen = true;
-
-        StartCoroutine(ZoomAndOpen(panel, type, locationId));
+        IsOpen = true;
+        lockedByThis = true;
+        PlayerControlLock.Instance.Lock(this, true);
+        zoomRoutine = StartCoroutine(ZoomAndShow(type, locationId));
+        return true;
     }
 
-    private IEnumerator ZoomAndOpen(GameObject panel, MonitorType type, string locationId)
+    /// <summary>Режим «гравець сидить за столом»: лише показати панель (камера вже дивиться на монітор).</summary>
+    public bool OpenPanel(MonitorType type, string locationId)
     {
-        //  -   FOV,     
-        float elapsed = 0f;
-        float startFOV = playerCamera.fieldOfView;
+        if (IsOpen) return false;
 
-        while (elapsed < zoomDuration)
-        {
-            elapsed += Time.deltaTime;
-            playerCamera.fieldOfView = Mathf.Lerp(startFOV, zoomedFOV, elapsed / zoomDuration);
-            yield return null;
-        }
+        currentPanel = GetPanel(type);
+        if (currentPanel == null) return false;
 
-        SetPlayerControlEnabled(false);
-        panel.SetActive(true);
+        IsOpen = true;
+        lockedByThis = false;
+        ShowCurrentPanel(type, locationId);
+        return true;
+    }
 
-        //      - ,    
+    private IEnumerator ZoomAndShow(MonitorType type, string locationId)
+    {
+        yield return Zoom(zoomedFOV);
+        ShowCurrentPanel(type, locationId);
+        zoomRoutine = null;
+    }
+
+    private void ShowCurrentPanel(MonitorType type, string locationId)
+    {
+        currentPanel.SetActive(true);
+
+        // Для камер передаємо, яку локацію показувати
         if (type == MonitorType.CameraFeed)
         {
-            panel.GetComponent<CameraFeedPanel>()?.ShowLocation(locationId);
+            currentPanel.GetComponent<CameraFeedPanel>()?.ShowLocation(locationId);
         }
     }
 
@@ -96,28 +101,32 @@ public class MonitorUIController : MonoBehaviour
         CloseMonitor();
     }
 
-    private void Update()
-    {
-        if (isOpen && UnityEngine.InputSystem.Keyboard.current != null && 
-            (UnityEngine.InputSystem.Keyboard.current.qKey.wasPressedThisFrame || UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame))
-        {
-            CloseMonitor();
-        }
-    }
-
     public void CloseMonitor()
     {
-        if (!isOpen || currentPanel == null) return;
+        if (!IsOpen) return;
 
-        currentPanel.SetActive(false);
+        // Швидкий Esc під час наближення: зупиняємо корутину, інакше панель відкрилась би вже після закриття
+        if (zoomRoutine != null)
+        {
+            StopCoroutine(zoomRoutine);
+            zoomRoutine = null;
+        }
+
+        if (currentPanel != null) currentPanel.SetActive(false);
         currentPanel = null;
-        isOpen = false;
+        IsOpen = false;
 
-        SetPlayerControlEnabled(true);
-        StartCoroutine(ZoomOut());
+        if (lockedByThis)
+        {
+            lockedByThis = false;
+            PlayerControlLock.Instance.Unlock(this);
+            zoomRoutine = StartCoroutine(Zoom(defaultFOV));
+        }
+
+        PanelClosed?.Invoke();
     }
 
-    private IEnumerator ZoomOut()
+    private IEnumerator Zoom(float targetFOV)
     {
         float elapsed = 0f;
         float startFOV = playerCamera.fieldOfView;
@@ -125,23 +134,19 @@ public class MonitorUIController : MonoBehaviour
         while (elapsed < zoomDuration)
         {
             elapsed += Time.deltaTime;
-            playerCamera.fieldOfView = Mathf.Lerp(startFOV, defaultFOV, elapsed / zoomDuration);
+            playerCamera.fieldOfView = Mathf.Lerp(startFOV, targetFOV, elapsed / zoomDuration);
             yield return null;
         }
 
-        playerCamera.fieldOfView = defaultFOV;
+        playerCamera.fieldOfView = targetFOV;
     }
 
-    private void SetPlayerControlEnabled(bool enabled)
+    private void HideAllPanels()
     {
-        //    -       Input Actions
-        playerMovement.enabled = enabled;
-        playerLook.enabled = enabled;
-        playerInteractor.enabled = enabled;
-        carrySystem.enabled = enabled;
-
-        Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !enabled;
+        cameraFeedPanel.SetActive(false);
+        sectorStatusPanel.SetActive(false);
+        signalProcessingPanel.SetActive(false);
+        messagesPanel.SetActive(false);
     }
 
     private GameObject GetPanel(MonitorType type)

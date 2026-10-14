@@ -255,6 +255,8 @@ MonoBehaviour:
   enterPromptUI: {fileID: 0}
   seatControlsHintUI: {fileID: 0}
   terminalCanvas: {fileID: 0}
+  cameraHolder: {fileID: 0}
+  crosshair: {fileID: 0}
 --- !u!65 &98214364
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1108,6 +1110,7 @@ GameObject:
   - component: {fileID: 858643489}
   - component: {fileID: 858643488}
   - component: {fileID: 858643487}
+  - component: {fileID: 858643493}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -1170,10 +1173,6 @@ MonoBehaviour:
   playerCamera: {fileID: 1684955797}
   zoomedFOV: 25
   zoomDuration: 0.25
-  playerMovement: {fileID: 939995449}
-  playerLook: {fileID: 1436219618}
-  playerInteractor: {fileID: 1436219619}
-  carrySystem: {fileID: 939995452}
 --- !u!114 &858643490
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1216,6 +1215,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &858643493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858643486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16e08cb499fdfe343999477674f4a7dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerControlLock
+  playerMovement: {fileID: 939995449}
+  playerLook: {fileID: 1436219618}
+  playerInteractor: {fileID: 1436219619}
+  carrySystem: {fileID: 939995452}
+  extraBehaviours: []
 --- !u!1 &916129397
 GameObject:
   m_ObjectHideFlags: 0
@@ -2103,7 +2119,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   crosshairImage: {fileID: 2141089913}
-  outlineMaterial: {fileID: 2100000, guid: ea7faf352c724983aa3076054131ada5, type: 2}
   iconMappings:
   - type: 0
     sprite: {fileID: 21300000, guid: 156ef7d31fb962547955d9aa7c556491, type: 3}
@@ -2117,6 +2132,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 73fd02d381155e44087d089c9ae5fbdd, type: 3}
   - type: 5
     sprite: {fileID: 21300000, guid: b627827991aab6d48b7f9e194dd96182, type: 3}
+  outlineMaterial: {fileID: 2100000, guid: ea7faf352c724983aa3076054131ada5, type: 2}
 --- !u!114 &1436219620
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27702,7 +27718,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonitorInteractable
   monitorType: 2
   locationId: 
-  workstationChair: {fileID: 0}
 --- !u!65 &9157249309859486348
 BoxCollider:
   m_ObjectHideFlags: 0

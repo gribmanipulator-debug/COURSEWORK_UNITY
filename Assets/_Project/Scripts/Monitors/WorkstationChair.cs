@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Керує посадкою на стілець, перемиканням погляду між моніторами
-/// та відкриттям повноекранного інтерфейсу головного комп'ютера.
+/// Посадка за стіл, перемикання погляду між моніторами (A/D) і вхід в інтерфейс монітора (E).
+/// Керування гравцем блокується через PlayerControlLock, введення йде через Action Map "Workstation".
 /// </summary>
 public class WorkstationChair : MonoBehaviour, IInteractable
 {
@@ -14,7 +14,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     {
         Standing,     // Гравець ходить по кімнаті
         SittingDesk,  // Гравець сидить за столом і оглядає монітори
-        InTerminal    // Гравець відкрив повноекранний інтерфейс головного монітора
+        InTerminal    // Гравець у інтерфейсі монітора
     }
 
     [Header("Точки позиціонування")]
@@ -25,10 +25,10 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     [SerializeField] private Transform monitorLookTarget;
 
     [Header("Список моніторів (для крутіння погляду)")]
-    [Tooltip("Список точок/моніторів (наприклад: 0 - Лівий, 1 - Головний, 2 - Правий)")]
+    [Tooltip("Точки/монітори по черзі зліва направо. На моніторі (або його батьку) може бути MonitorInteractable")]
     [SerializeField] private Transform[] monitorTargets;
 
-    [Tooltip("Індекс головного монітора в масиві monitorTargets (куди можна увійти в інтерфейс)")]
+    [Tooltip("Індекс монітора, на який дивимось одразу після посадки")]
     [SerializeField] private int mainMonitorIndex = 0;
 
     [Header("Налаштування переходу камери")]
@@ -37,35 +37,43 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     [SerializeField] private AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     [Header("Підказки та Інтерфейс")]
-    [Tooltip("Підказка 'Натисніть E щоб увійти в інтерфейс' (видима тільки коли дивимось на головний монітор)")]
+    [Tooltip("Підказка 'Натисніть E щоб увійти' (видима, коли дивимось на монітор, у який можна зайти)")]
     [SerializeField] private GameObject enterPromptUI;
 
     [Tooltip("Підказка керування на стільці '[A / D] Монітори   [Q] Встати'")]
     [SerializeField] private GameObject seatControlsHintUI;
 
-    [Tooltip("Canvas інтерфейсу головного монітора (на весь екран)")]
+    [Tooltip("Запасний Canvas для головного монітора (якщо на ньому немає MonitorInteractable)")]
     [SerializeField] private GameObject terminalCanvas;
 
-    private Transform playerTransform;
-    private Transform cameraHolder;
-    private PlayerMovement playerMovement;
-    private PlayerLook playerLook;
-    private PlayerInteractor playerInteractor;
-    private CarrySystem carrySystem;
+    [Header("Додатково (необов'язково)")]
+    [Tooltip("CameraHolder. Якщо порожньо - береться батько Main Camera")]
+    [SerializeField] private Transform cameraHolder;
+
+    [Tooltip("Приціл: ховається, поки гравець сидить")]
+    [SerializeField] private GameObject crosshair;
+
+    private PlayerControls controls;
 
     private Vector3 originalCameraLocalPos;
     private Quaternion originalCameraLocalRot;
 
     private ChairState currentState = ChairState.Standing;
-    private bool isTransitioning = false;
-    private int currentMonitorIndex = 0;
+    private bool isTransitioning;
+    private bool isRotating;
+    private bool panelOpen;          // відкрита панель MonitorUIController
+    private int currentMonitorIndex;
+    private int ignoreLeaveUntilFrame = -1; // той самий Q/Esc, що закрив панель, не повинен одразу підняти зі стільця
     private Coroutine monitorRotateCoroutine;
+
+    public ChairState State => currentState;
 
     private void Awake()
     {
         Instance = this;
+        controls = new PlayerControls();
 
-        // Валідація масиву моніторів
+        // Якщо масив порожній, але є одиночний монітор - використовуємо його
         if ((monitorTargets == null || monitorTargets.Length == 0) && monitorLookTarget != null)
         {
             monitorTargets = new Transform[] { monitorLookTarget };
@@ -77,7 +85,9 @@ public class WorkstationChair : MonoBehaviour, IInteractable
             mainMonitorIndex = Mathf.Clamp(mainMonitorIndex, 0, monitorTargets.Length - 1);
         }
 
-        // Початково ховаємо підказки та термінал
+        if (sitPosition == null)
+            Debug.LogWarning("WorkstationChair: не заповнене поле Sit Position", this);
+
         if (enterPromptUI != null) enterPromptUI.SetActive(false);
         if (seatControlsHintUI != null) seatControlsHintUI.SetActive(false);
         if (terminalCanvas != null) terminalCanvas.SetActive(false);
@@ -85,223 +95,247 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void OnEnable()
     {
-        if (Instance == null)
-            Instance = this;
+        Instance = this;
+
+        // Карту Workstation вмикаємо лише коли гравець сидить (див. SitDownRoutine)
+        controls.Workstation.LookLeft.performed += OnLookLeft;
+        controls.Workstation.LookRight.performed += OnLookRight;
+        controls.Workstation.Confirm.performed += OnConfirm;
+        controls.Workstation.Leave.performed += OnLeave;
     }
+
+    private void Start()
+    {
+        // У Start, а не в OnEnable: до цього моменту всі Awake вже відпрацювали, Instance контролера існує
+        if (MonitorUIController.Instance != null)
+            MonitorUIController.Instance.PanelClosed += OnPanelClosed;
+    }
+
+    private void OnDisable()
+    {
+        controls.Workstation.LookLeft.performed -= OnLookLeft;
+        controls.Workstation.LookRight.performed -= OnLookRight;
+        controls.Workstation.Confirm.performed -= OnConfirm;
+        controls.Workstation.Leave.performed -= OnLeave;
+        controls.Workstation.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        if (MonitorUIController.Instance != null)
+            MonitorUIController.Instance.PanelClosed -= OnPanelClosed;
+    }
+
+    // ---------- Взаємодія (E на стільці) ----------
 
     public void Interact(PlayerInteractor interactor)
     {
         if (isTransitioning || currentState != ChairState.Standing) return;
 
-        // Отримуємо компоненти гравця
-        playerTransform = interactor.transform.root;
-        cameraHolder = interactor.GetComponent<Camera>() != null
-            ? interactor.transform
-            : interactor.GetComponentInParent<PlayerLook>().transform;
+        if (sitPosition == null || PlayerControlLock.Instance == null)
+        {
+            Debug.LogError("WorkstationChair: потрібні Sit Position і PlayerControlLock у сцені", this);
+            return;
+        }
 
-        playerMovement = playerTransform.GetComponent<PlayerMovement>();
-        playerLook = playerTransform.GetComponentInChildren<PlayerLook>();
-        playerInteractor = interactor;
-        carrySystem = playerTransform.GetComponent<CarrySystem>();
+        if (cameraHolder == null)
+        {
+            // Main Camera лежить усередині CameraHolder (Крок 1 основного гайду)
+            Transform camTransform = Camera.main.transform;
+            cameraHolder = camTransform.parent != null ? camTransform.parent : camTransform;
+        }
 
         StartCoroutine(SitDownRoutine());
     }
 
     public CursorIconType GetCursorIconType() => CursorIconType.Monitor;
 
-    private void Update()
+    // ---------- Введення ----------
+
+    private void OnLookLeft(InputAction.CallbackContext ctx)
     {
-        if (isTransitioning) return;
+        if (CanSwitchMonitor()) SwitchMonitor(-1);
+    }
+
+    private void OnLookRight(InputAction.CallbackContext ctx)
+    {
+        if (CanSwitchMonitor()) SwitchMonitor(+1);
+    }
+
+    private void OnConfirm(InputAction.CallbackContext ctx)
+    {
+        // Поки камера ще їде до монітора, вхід заблоковано
+        if (currentState != ChairState.SittingDesk || isTransitioning || isRotating) return;
+        EnterCurrentMonitor();
+    }
+
+    private void OnLeave(InputAction.CallbackContext ctx)
+    {
+        if (isTransitioning || Time.frameCount <= ignoreLeaveUntilFrame) return;
 
         if (currentState == ChairState.SittingDesk)
         {
-            HandleDeskInput();
-        }
-        else if (currentState == ChairState.InTerminal)
-        {
-            HandleTerminalInput();
-        }
-    }
-
-    /// <summary>
-    /// Обробка дій під час сидіння за столом
-    /// </summary>
-    private void HandleDeskInput()
-    {
-        if (Keyboard.current == null) return;
-
-        // 1. Поворот ліворуч (A або стрілка вліво)
-        if (Keyboard.current.aKey.wasPressedThisFrame || Keyboard.current.leftArrowKey.wasPressedThisFrame)
-        {
-            SwitchToPreviousMonitor();
-        }
-        // 2. Поворот праворуч (D або стрілка вправо)
-        else if (Keyboard.current.dKey.wasPressedThisFrame || Keyboard.current.rightArrowKey.wasPressedThisFrame)
-        {
-            SwitchToNextMonitor();
-        }
-
-        // 3. Вхід в інтерфейс головного монітора (E, Enter, Space або клік миші)
-        if (IsLookingAtMainMonitor())
-        {
-            bool clickPressed = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-            if (Keyboard.current.eKey.wasPressedThisFrame ||
-                Keyboard.current.enterKey.wasPressedThisFrame ||
-                Keyboard.current.spaceKey.wasPressedThisFrame ||
-                clickPressed)
-            {
-                EnterMainTerminal();
-                return;
-            }
-        }
-
-        // 4. Підйом зі стільця (Escape)
-        if (Keyboard.current.qKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
             StartCoroutine(StandUpRoutine());
         }
-    }
-
-    /// <summary>
-    /// Обробка дій у повноекранному інтерфейсі
-    /// </summary>
-    private void HandleTerminalInput()
-    {
-        if (Keyboard.current == null) return;
-
-        // Escape повертає назад до огляду столу
-        if (Keyboard.current.qKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame)
+        else if (currentState == ChairState.InTerminal && !panelOpen)
         {
-            ExitMainTerminal();
+            ExitMainTerminal(); // запасний Canvas; панель MonitorUIController закриває її власна дія Close
         }
     }
 
-    private void SwitchToPreviousMonitor()
+    private bool CanSwitchMonitor()
+    {
+        return currentState == ChairState.SittingDesk && !isTransitioning;
+    }
+
+    // ---------- Монітори ----------
+
+    private void SwitchMonitor(int direction)
     {
         if (monitorTargets == null || monitorTargets.Length <= 1) return;
 
-        currentMonitorIndex--;
-        if (currentMonitorIndex < 0)
-            currentMonitorIndex = monitorTargets.Length - 1;
+        currentMonitorIndex = (currentMonitorIndex + direction + monitorTargets.Length) % monitorTargets.Length;
 
-        RotateCameraToCurrentMonitor();
-    }
-
-    private void SwitchToNextMonitor()
-    {
-        if (monitorTargets == null || monitorTargets.Length <= 1) return;
-
-        currentMonitorIndex++;
-        if (currentMonitorIndex >= monitorTargets.Length)
-            currentMonitorIndex = 0;
-
-        RotateCameraToCurrentMonitor();
-    }
-
-    private void RotateCameraToCurrentMonitor()
-    {
         Transform target = GetCurrentMonitorTarget();
         if (target == null) return;
 
-        if (monitorRotateCoroutine != null)
-            StopCoroutine(monitorRotateCoroutine);
-
+        if (monitorRotateCoroutine != null) StopCoroutine(monitorRotateCoroutine);
         monitorRotateCoroutine = StartCoroutine(SmoothRotateRoutine(target));
         UpdatePromptsVisibility();
     }
 
     private IEnumerator SmoothRotateRoutine(Transform target)
     {
+        isRotating = true;
+
         Quaternion startRot = cameraHolder.rotation;
-        Vector3 direction = target.position - cameraHolder.position;
-        Quaternion targetRot = Quaternion.LookRotation(direction);
+        Quaternion targetRot = Quaternion.LookRotation(target.position - cameraHolder.position);
 
         float elapsed = 0f;
         while (elapsed < monitorSwitchSpeed)
         {
             elapsed += Time.deltaTime;
-            float t = elapsed / monitorSwitchSpeed;
-            cameraHolder.rotation = Quaternion.Slerp(startRot, targetRot, t);
+            cameraHolder.rotation = Quaternion.Slerp(startRot, targetRot, elapsed / monitorSwitchSpeed);
             yield return null;
         }
 
         cameraHolder.rotation = targetRot;
+        isRotating = false;
     }
 
-    private bool IsLookingAtMainMonitor()
+    private Transform GetCurrentMonitorTarget()
     {
-        return currentMonitorIndex == mainMonitorIndex;
+        if (monitorTargets != null && monitorTargets.Length > 0)
+        {
+            int index = Mathf.Clamp(currentMonitorIndex, 0, monitorTargets.Length - 1);
+            if (monitorTargets[index] != null) return monitorTargets[index];
+        }
+        return monitorLookTarget;
+    }
+
+    private bool IsLookingAtMainMonitor() => currentMonitorIndex == mainMonitorIndex;
+
+    private MonitorInteractable GetCurrentMonitorData()
+    {
+        Transform target = GetCurrentMonitorTarget();
+        return target != null ? target.GetComponentInParent<MonitorInteractable>() : null;
+    }
+
+    private bool CanEnterCurrentMonitor()
+    {
+        if (GetCurrentMonitorData() != null) return true;
+        return IsLookingAtMainMonitor() && terminalCanvas != null;
     }
 
     private void UpdatePromptsVisibility()
     {
-        bool isAtMain = IsLookingAtMainMonitor();
-
-        if (enterPromptUI != null)
-            enterPromptUI.SetActive(isAtMain);
-
-        if (seatControlsHintUI != null)
-            seatControlsHintUI.SetActive(true);
+        if (enterPromptUI != null) enterPromptUI.SetActive(CanEnterCurrentMonitor());
+        if (seatControlsHintUI != null) seatControlsHintUI.SetActive(true);
     }
 
-    /// <summary>
-    /// Вхід у повноекранний інтерфейс головного монітора (можна викликати й з кнопки UI)
-    /// </summary>
+    // ---------- Вхід / вихід з інтерфейсу ----------
+
+    private void EnterCurrentMonitor()
+    {
+        MonitorInteractable monitor = GetCurrentMonitorData();
+
+        if (monitor != null && MonitorUIController.Instance != null)
+        {
+            // Спершу відкриваємо панель: якщо не вийшло (немає такої панелі), стан не змінюємо
+            if (!MonitorUIController.Instance.OpenPanel(monitor.Type, monitor.LocationId)) return;
+
+            panelOpen = true;
+            currentState = ChairState.InTerminal;
+            HidePrompts();
+            PlayerControlLock.Instance.Lock(this, true); // потрібен вільний курсор для кліків по UI
+        }
+        else if (IsLookingAtMainMonitor() && terminalCanvas != null)
+        {
+            EnterMainTerminal();
+        }
+    }
+
+    /// <summary>Вхід у запасний Canvas головного монітора (можна викликати й з кнопки UI).</summary>
     public void EnterMainTerminal()
     {
         if (currentState != ChairState.SittingDesk) return;
 
         currentState = ChairState.InTerminal;
+        panelOpen = false;
+        HidePrompts();
 
-        // Ховаємо підказки столу
-        if (enterPromptUI != null) enterPromptUI.SetActive(false);
-        if (seatControlsHintUI != null) seatControlsHintUI.SetActive(false);
-
-        // Вмикаємо екранний інтерфейс
-        if (terminalCanvas != null)
-            terminalCanvas.SetActive(true);
-
-        // Розблоковуємо мишу для роботи в системі
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        if (terminalCanvas != null) terminalCanvas.SetActive(true);
+        PlayerControlLock.Instance.Lock(this, true);
     }
 
-    /// <summary>
-    /// Вихід з повноекранного інтерфейсу назад до огляду стільця
-    /// </summary>
+    /// <summary>Вихід із запасного Canvas назад до огляду стільця (можна викликати й з кнопки UI).</summary>
     public void ExitMainTerminal()
     {
-        if (currentState != ChairState.InTerminal) return;
+        if (currentState != ChairState.InTerminal || panelOpen) return;
 
-        if (terminalCanvas != null)
-            terminalCanvas.SetActive(false);
+        if (terminalCanvas != null) terminalCanvas.SetActive(false);
 
         currentState = ChairState.SittingDesk;
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
+        PlayerControlLock.Instance.Lock(this, false); // курсор знову заблокований
         UpdatePromptsVisibility();
     }
+
+    // Панель MonitorUIController закрита (Q/Esc або кнопка)
+    private void OnPanelClosed()
+    {
+        if (!panelOpen) return; // закрито не нашу панель (режим «стоїть біля монітора»)
+
+        panelOpen = false;
+        currentState = ChairState.SittingDesk;
+        ignoreLeaveUntilFrame = Time.frameCount; // щоб той самий Q/Esc не підняв одразу зі стільця
+        PlayerControlLock.Instance.Lock(this, false);
+        UpdatePromptsVisibility();
+    }
+
+    private void HidePrompts()
+    {
+        if (enterPromptUI != null) enterPromptUI.SetActive(false);
+        if (seatControlsHintUI != null) seatControlsHintUI.SetActive(false);
+    }
+
+    // ---------- Сісти / встати ----------
 
     private IEnumerator SitDownRoutine()
     {
         isTransitioning = true;
-        SetPlayerControlsActive(false);
+
+        // Блокуємо одразу, ще до переходу: поки камера їде, гравець не повинен рухатись
+        PlayerControlLock.Instance.Lock(this, false);
+        if (crosshair != null) crosshair.SetActive(false);
 
         originalCameraLocalPos = cameraHolder.localPosition;
         originalCameraLocalRot = cameraHolder.localRotation;
 
         Vector3 startPos = cameraHolder.position;
         Quaternion startRot = cameraHolder.rotation;
-
         Vector3 targetPos = sitPosition.position;
 
-        // ЗАВЖДИ скидаємо фокус на ГОЛОВНИЙ монітор при кожній посадці
-        if (monitorTargets != null && monitorTargets.Length > 0)
-        {
-            mainMonitorIndex = Mathf.Clamp(mainMonitorIndex, 0, monitorTargets.Length - 1);
-        }
+        // Після кожної посадки починаємо з головного монітора
         currentMonitorIndex = mainMonitorIndex;
 
         Transform targetMonitor = GetCurrentMonitorTarget();
@@ -323,33 +357,30 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         cameraHolder.position = targetPos;
         cameraHolder.rotation = targetRot;
 
+        controls.Workstation.Enable(); // тільки тепер реагуємо на A/D/E/Q
         currentState = ChairState.SittingDesk;
         isTransitioning = false;
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
-        // Одразу активуємо підказку для головного монітора
         UpdatePromptsVisibility();
     }
 
     private IEnumerator StandUpRoutine()
     {
         isTransitioning = true;
+        controls.Workstation.Disable();
 
-        if (enterPromptUI != null) enterPromptUI.SetActive(false);
-        if (seatControlsHintUI != null) seatControlsHintUI.SetActive(false);
+        if (monitorRotateCoroutine != null) StopCoroutine(monitorRotateCoroutine);
+        isRotating = false;
+
+        HidePrompts();
         if (terminalCanvas != null) terminalCanvas.SetActive(false);
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
 
         Vector3 startPos = cameraHolder.position;
         Quaternion startRot = cameraHolder.rotation;
 
-        Transform parentTransform = cameraHolder.parent != null ? cameraHolder.parent : playerTransform;
-        Vector3 targetPos = parentTransform.TransformPoint(originalCameraLocalPos);
-        Quaternion targetRot = parentTransform.rotation * originalCameraLocalRot;
+        Transform parent = cameraHolder.parent;
+        Vector3 targetPos = parent != null ? parent.TransformPoint(originalCameraLocalPos) : originalCameraLocalPos;
+        Quaternion targetRot = parent != null ? parent.rotation * originalCameraLocalRot : originalCameraLocalRot;
 
         float elapsed = 0f;
         while (elapsed < transitionDuration)
@@ -365,28 +396,10 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         cameraHolder.localPosition = originalCameraLocalPos;
         cameraHolder.localRotation = originalCameraLocalRot;
 
-        SetPlayerControlsActive(true);
+        if (crosshair != null) crosshair.SetActive(true);
+        PlayerControlLock.Instance.Unlock(this);
 
         currentState = ChairState.Standing;
         isTransitioning = false;
-    }
-
-    private Transform GetCurrentMonitorTarget()
-    {
-        if (monitorTargets != null && monitorTargets.Length > 0)
-        {
-            int index = Mathf.Clamp(currentMonitorIndex, 0, monitorTargets.Length - 1);
-            if (monitorTargets[index] != null)
-                return monitorTargets[index];
-        }
-        return monitorLookTarget;
-    }
-
-    private void SetPlayerControlsActive(bool active)
-    {
-        if (playerMovement != null) playerMovement.enabled = active;
-        if (playerLook != null) playerLook.enabled = active;
-        if (playerInteractor != null) playerInteractor.enabled = active;
-        if (carrySystem != null) carrySystem.enabled = active;
     }
 }
