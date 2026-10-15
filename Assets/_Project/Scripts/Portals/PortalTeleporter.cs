@@ -10,22 +10,26 @@ public class PortalTeleporter : MonoBehaviour
              "щоб попередити його про телепортацію й не дати хибно вивантажити сцену одразу після входу")]
     [SerializeField] private PortalPreloader pairedPreloader;
 
-    private void OnTriggerEnter(Collider other)
+    [SerializeField] private float cooldown = 0.5f;
+
+    private static float lastTeleportTime = -100f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => lastTeleportTime = -100f;
+    private void OnTriggerEnter(Collider other) => TryTeleport(other);
+    private void OnTriggerStay(Collider other) => TryTeleport(other);
+
+    private void TryTeleport(Collider other)
     {
         if (!other.CompareTag("Player")) return;
+        if (Time.time - lastTeleportTime < cooldown) return;
 
         Transform targetSpawn = PortalRegistry.Get(destinationSpawnAnchorId);
-        if (targetSpawn == null)
-        {
-            Debug.LogWarning($"Точку спавну '{destinationSpawnAnchorId}' не знайдено в реєстрі. Можливо сцена ще не встигла завантажитись.");
-            return;
-        }
+        if (targetSpawn == null) return; // сцена ще вантажиться, спробуємо наступного кадру
 
-        // Попереджаємо "свій" preloader ДО зміни позиції - щоб він встиг виставити прапорець
+        lastTeleportTime = Time.time;
         pairedPreloader?.SuppressNextExit();
 
-        // CharacterController треба вимкнути на момент різкої зміни позиції -
-        // інакше Unity сприймає телепортацію як "застрягання в стіні" і не дає персонажу зрушити з місця
         CharacterController cc = other.GetComponent<CharacterController>();
         if (cc != null) cc.enabled = false;
 
@@ -33,8 +37,6 @@ public class PortalTeleporter : MonoBehaviour
 
         if (cc != null) cc.enabled = true;
 
-        // Якщо гравець щось несе - предмет їде разом з ним (CarrySystem.HandlePortalTeleport).
-        // Викликаємо ПІСЛЯ зміни позиції гравця, щоб камера вже стояла на новому місці
         other.GetComponent<CarrySystem>()?.HandlePortalTeleport();
     }
 }

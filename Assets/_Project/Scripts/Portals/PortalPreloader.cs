@@ -11,8 +11,27 @@ public class PortalPreloader : MonoBehaviour
     [Tooltip("На скільки зсунути всю геометрію цієї сцени у світі, щоб вона не накладалась на Hub чи інші локації")]
     [SerializeField] private Vector3 destinationWorldOffset;
 
+    [Tooltip("Портальні камери Hub-сторони. Вмикаються лише поки локація завантажена, щоб не рендерити даремно")]
+    [SerializeField] private GameObject[] camerasActiveWhileLoaded;
+
+    [Header("Зона завантаження (локальні розміри, менша за BoxCollider)")]
+    [SerializeField] private Vector3 loadZoneSize = new Vector3(4f, 4f, 4f);
+
+    private BoxCollider zone;
+    private Transform playerInside;
     private bool isSceneLoaded = false;
     private bool ignoreNextExit = false;
+
+    private void Awake()
+    {
+        zone = GetComponent<BoxCollider>();
+        zone.isTrigger = true;
+    }
+
+    private void Start()
+    {
+        SetCamerasActive(false);
+    }
 
     private void OnEnable()
     {
@@ -24,29 +43,34 @@ public class PortalPreloader : MonoBehaviour
         SceneManager.sceneUnloaded -= HandleSceneUnloaded;
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void Update()
     {
-        if (!other.CompareTag("Player") || isSceneLoaded) return;
+        if (playerInside == null || isSceneLoaded) return;
 
-        isSceneLoaded = true;
-        AsyncOperation loadOp = SceneManager.LoadSceneAsync(destinationSceneName, LoadSceneMode.Additive);
-        loadOp.completed += OnSceneLoaded;
+        Vector3 local = transform.InverseTransformPoint(playerInside.position) - zone.center;
+        Vector3 half = loadZoneSize * 0.5f;
+
+        if (Mathf.Abs(local.x) <= half.x &&
+            Mathf.Abs(local.y) <= half.y &&
+            Mathf.Abs(local.z) <= half.z)
+        {
+            LoadDestination();
+        }
     }
 
-    private void OnSceneLoaded(AsyncOperation op)
+    private void OnTriggerEnter(Collider other)
     {
-        Scene scene = SceneManager.GetSceneByName(destinationSceneName);
-        if (!scene.IsValid()) return;
-
-        foreach (GameObject root in scene.GetRootGameObjects())
-        {
-            root.transform.position += destinationWorldOffset;
-        }
+        if (!other.CompareTag("Player")) return;
+        playerInside = other.transform;
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (!other.CompareTag("Player") || !isSceneLoaded) return;
+        if (!other.CompareTag("Player")) return;
+
+        playerInside = null;
+
+        if (!isSceneLoaded) return;
 
         if (ignoreNextExit)
         {
@@ -62,6 +86,26 @@ public class PortalPreloader : MonoBehaviour
         isSceneLoaded = false;
     }
 
+    private void LoadDestination()
+    {
+        isSceneLoaded = true;
+        AsyncOperation loadOp = SceneManager.LoadSceneAsync(destinationSceneName, LoadSceneMode.Additive);
+        loadOp.completed += OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(AsyncOperation op)
+    {
+        Scene scene = SceneManager.GetSceneByName(destinationSceneName);
+        if (!scene.IsValid()) return;
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            root.transform.position += destinationWorldOffset;
+        }
+
+        SetCamerasActive(true);
+    }
+
     public void SuppressNextExit()
     {
         ignoreNextExit = true;
@@ -72,6 +116,26 @@ public class PortalPreloader : MonoBehaviour
         if (scene.name == destinationSceneName)
         {
             isSceneLoaded = false;
+            SetCamerasActive(false);
         }
+    }
+
+    private void SetCamerasActive(bool active)
+    {
+        if (camerasActiveWhileLoaded == null) return;
+        foreach (GameObject cam in camerasActiveWhileLoaded)
+        {
+            if (cam != null) cam.SetActive(active);
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        BoxCollider box = GetComponent<BoxCollider>();
+        Vector3 center = box != null ? box.center : Vector3.zero;
+
+        Gizmos.matrix = transform.localToWorldMatrix;
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireCube(center, loadZoneSize);
     }
 }
