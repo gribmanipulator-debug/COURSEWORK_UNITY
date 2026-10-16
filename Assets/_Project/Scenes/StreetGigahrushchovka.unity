@@ -352,6 +352,8 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToStreet
   destinationPortal: {fileID: 371663977}
   portalCamera: {fileID: 608012694}
+  clipOffset: 0.02
+  clipDisableDistance: 0.1
 --- !u!114 &608012692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -577,7 +579,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &1176390545
 Light:
   m_ObjectHideFlags: 0
@@ -734,6 +736,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: HubFromStreet
   pairedPreloader: {fileID: 0}
+  cooldown: 0.5
 --- !u!65 &1390988574
 BoxCollider:
   m_ObjectHideFlags: 0

@@ -298,7 +298,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &576910909
 Light:
   m_ObjectHideFlags: 0
@@ -958,6 +958,8 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToVitryaky
   destinationPortal: {fileID: 804970981}
   portalCamera: {fileID: 1079999737}
+  clipOffset: 0.02
+  clipDisableDistance: 0.1
 --- !u!1 &1095419141
 GameObject:
   m_ObjectHideFlags: 0
@@ -1026,6 +1028,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: HubFromVitryaky
   pairedPreloader: {fileID: 0}
+  cooldown: 0.5
 --- !u!1 &1110451058
 GameObject:
   m_ObjectHideFlags: 0

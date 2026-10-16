@@ -168,6 +168,8 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToCinema
   destinationPortal: {fileID: 1332333228}
   portalCamera: {fileID: 571552275}
+  clipOffset: 0.02
+  clipDisableDistance: 0.1
 --- !u!114 &571552273
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -607,6 +609,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: HubFromCinema
   pairedPreloader: {fileID: 0}
+  cooldown: 0.5
 --- !u!65 &1421599448
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -645,7 +648,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &2030906635
 Light:
   m_ObjectHideFlags: 0

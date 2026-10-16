@@ -19,6 +19,7 @@ public class PortalTeleporter : MonoBehaviour
     private void OnTriggerEnter(Collider other) => TryTeleport(other);
     private void OnTriggerStay(Collider other) => TryTeleport(other);
 
+    [SerializeField] private AtmospherePreset atmosphereOnArrival;
     private void TryTeleport(Collider other)
     {
         if (!other.CompareTag("Player")) return;
@@ -36,6 +37,9 @@ public class PortalTeleporter : MonoBehaviour
         other.transform.SetPositionAndRotation(targetSpawn.position, targetSpawn.rotation);
 
         if (cc != null) cc.enabled = true;
+
+        if (atmosphereOnArrival != null)
+            AtmosphereController.Instance?.Set(atmosphereOnArrival);
 
         other.GetComponent<CarrySystem>()?.HandlePortalTeleport();
     }

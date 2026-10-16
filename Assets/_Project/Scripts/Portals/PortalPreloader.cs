@@ -102,7 +102,7 @@ public class PortalPreloader : MonoBehaviour
         {
             root.transform.position += destinationWorldOffset;
         }
-
+        Physics.SyncTransforms();
         SetCamerasActive(true);
     }
 

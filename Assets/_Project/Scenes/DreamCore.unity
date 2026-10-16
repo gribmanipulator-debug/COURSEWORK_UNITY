@@ -136,7 +136,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &108851815
 Light:
   m_ObjectHideFlags: 0
@@ -593,6 +593,8 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToDreamcore
   destinationPortal: {fileID: 722631887}
   portalCamera: {fileID: 1090994302}
+  clipOffset: 0.02
+  clipDisableDistance: 0.1
 --- !u!114 &1090994300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -743,6 +745,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: HubFromDreamcore
   pairedPreloader: {fileID: 0}
+  cooldown: 0.5
 --- !u!65 &1183893724
 BoxCollider:
   m_ObjectHideFlags: 0
