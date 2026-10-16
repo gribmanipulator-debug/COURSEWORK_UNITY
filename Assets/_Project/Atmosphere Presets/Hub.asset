@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5d957241e2648643a94a46946fe99ed, type: 3}
   m_Name: Hub
   m_EditorClassIdentifier: Assembly-CSharp::AtmospherePreset
-  skybox: {fileID: 0}
+  skybox: {fileID: 2100000, guid: 0eef7e8bfaf01c74291f71c29d31c8a0, type: 2}
   fogColor: {r: 0, g: 0, b: 0, a: 1}
   fogDensity: 0.004
   ambientColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
