@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Hub
   m_EditorClassIdentifier: Assembly-CSharp::AtmospherePreset
   skybox: {fileID: 2100000, guid: 0eef7e8bfaf01c74291f71c29d31c8a0, type: 2}
-  fogColor: {r: 0, g: 0, b: 0, a: 1}
-  fogDensity: 0.004
-  ambientColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
-  heightFogColor: {r: 0, g: 0, b: 0, a: 0}
+  fogColor: {r: 0.0851533, g: 0.084136635, b: 0.14716971, a: 1}
+  fogDensity: 0.0015
+  ambientColor: {r: 0.10126734, g: 0.10126734, b: 0.12452829, a: 1}
+  heightFogColor: {r: 0.19245279, g: 0.19245279, b: 0.19245279, a: 0.69411767}
   heightFogBottomY: -40
   heightFogTopY: -2
