@@ -31,7 +31,7 @@ public class MonitorUIController : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        defaultFOV = playerCamera.fieldOfView;
+        defaultFOV = playerCamera != null ? playerCamera.fieldOfView : 60f;
         controls = new PlayerControls();
         HideAllPanels();
     }
@@ -143,10 +143,10 @@ public class MonitorUIController : MonoBehaviour
 
     private void HideAllPanels()
     {
-        cameraFeedPanel.SetActive(false);
-        sectorStatusPanel.SetActive(false);
-        signalProcessingPanel.SetActive(false);
-        messagesPanel.SetActive(false);
+        if (cameraFeedPanel != null) cameraFeedPanel.SetActive(false);
+        if (sectorStatusPanel != null) sectorStatusPanel.SetActive(false);
+        if (signalProcessingPanel != null) signalProcessingPanel.SetActive(false);
+        if (messagesPanel != null) messagesPanel.SetActive(false);
     }
 
     private GameObject GetPanel(MonitorType type)

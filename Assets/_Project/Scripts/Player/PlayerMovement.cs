@@ -68,7 +68,12 @@ public class PlayerMovement : MonoBehaviour
     {
         // moveInput.x = вліво/вправо (A/D), moveInput.y = вперед/назад (W/S)
         // transform.right та transform.forward беруть напрямок ВЖЕ з урахуванням повороту персонажа
-        Vector3 moveDirection = transform.right * moveInput.x + transform.forward * moveInput.y;
+                Vector2 input = moveInput;
+        if (controls != null && input == Vector2.zero)
+        {
+            try { input = controls.Player.Move.ReadValue<Vector2>(); } catch {}
+        }
+        Vector3 moveDirection = transform.right * input.x + transform.forward * input.y;
 
         float currentSpeed = sprintHeld ? sprintSpeed : walkSpeed;
 
