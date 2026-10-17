@@ -38,8 +38,11 @@ public class PortalTeleporter : MonoBehaviour
 
         if (cc != null) cc.enabled = true;
 
-        if (atmosphereOnArrival != null)
-            AtmosphereController.Instance?.Set(atmosphereOnArrival);
+        if (AtmosphereController.Instance != null)
+        {
+            if (atmosphereOnArrival != null) AtmosphereController.Instance.Set(atmosphereOnArrival);
+            else AtmosphereController.Instance.SetHub();
+        }
 
         other.GetComponent<CarrySystem>()?.HandlePortalTeleport();
     }

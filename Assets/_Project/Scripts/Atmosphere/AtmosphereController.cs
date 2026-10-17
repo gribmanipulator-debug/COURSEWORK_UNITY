@@ -25,4 +25,5 @@ public class AtmosphereController : MonoBehaviour
     {
         if (current != null) current.Apply();
     }
+    public void SetHub() => Set(hubPreset);
 }

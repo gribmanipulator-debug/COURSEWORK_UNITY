@@ -818,6 +818,7 @@ GameObject:
   - component: {fileID: 1079999736}
   - component: {fileID: 1079999735}
   - component: {fileID: 1079999739}
+  - component: {fileID: 1079999740}
   m_Layer: 0
   m_Name: PortalCamera
   m_TagString: Untagged
@@ -960,6 +961,20 @@ MonoBehaviour:
   portalCamera: {fileID: 1079999737}
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  useObliqueClip: 1
+--- !u!114 &1079999740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079999734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
+  preset: {fileID: 11400000, guid: 21525637737ee5d4b960ae728a003f0c, type: 2}
 --- !u!1 &1095419141
 GameObject:
   m_ObjectHideFlags: 0
@@ -1029,6 +1044,7 @@ MonoBehaviour:
   destinationSpawnAnchorId: HubFromVitryaky
   pairedPreloader: {fileID: 0}
   cooldown: 0.5
+  atmosphereOnArrival: {fileID: 0}
 --- !u!1 &1110451058
 GameObject:
   m_ObjectHideFlags: 0

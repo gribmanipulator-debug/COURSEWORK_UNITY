@@ -18,6 +18,8 @@ public class PortalCameraSync : MonoBehaviour
     [SerializeField] private float clipOffset = 0.02f;
     [SerializeField] private float clipDisableDistance = 0.1f;
 
+    [SerializeField] private bool useObliqueClip = true;
+
     private Camera playerCamera;
     private Transform sourcePortal;
 
@@ -43,32 +45,39 @@ public class PortalCameraSync : MonoBehaviour
         Matrix4x4 flip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
 
         Matrix4x4 result = dst * flip * src.inverse * cam;
-        portalCamera.transform.SetPositionAndRotation(result.GetColumn(3), result.rotation);
+        Vector3 pos = result.GetColumn(3);
+        if (float.IsNaN(pos.x) || float.IsNaN(pos.y) || float.IsNaN(pos.z) ||
+            float.IsInfinity(pos.x) || float.IsInfinity(pos.y) || float.IsInfinity(pos.z)) return;
+
+        portalCamera.transform.SetPositionAndRotation(pos, result.rotation);
 
         UpdateProjection();
     }
 
     private void UpdateProjection()
     {
-        // Проєкція береться з камери гравця: збігаються FOV і пропорції екрана
-        Matrix4x4 baseProjection = playerCamera.projectionMatrix;
-        portalCamera.projectionMatrix = baseProjection;
+        portalCamera.projectionMatrix = playerCamera.projectionMatrix;
+        if (!useObliqueClip) return;
 
         Transform plane = destinationPortal;
         Vector3 toPlane = plane.position - portalCamera.transform.position;
-        float side = Mathf.Sign(Vector3.Dot(plane.forward, toPlane));
-        Vector3 normal = plane.forward * side; // нормаль дивиться від камери
+        float dot = Vector3.Dot(plane.forward, toPlane);
+
+        // Камера майже в площині порталу: косе відсікання нестабільне
+        if (Mathf.Abs(dot) < 0.2f) return;
+
+        Vector3 normal = plane.forward * Mathf.Sign(dot);
 
         Matrix4x4 worldToCam = portalCamera.worldToCameraMatrix;
         Vector3 camSpacePos = worldToCam.MultiplyPoint(plane.position);
         Vector3 camSpaceNormal = worldToCam.MultiplyVector(normal).normalized;
         float camSpaceDist = -Vector3.Dot(camSpacePos, camSpaceNormal) + clipOffset;
 
-        // Дуже близько до площини косе відсікання дає артефакти, тому вимикаємо
-        if (Mathf.Abs(camSpaceDist) > clipDisableDistance)
-        {
-            Vector4 clipPlane = new Vector4(camSpaceNormal.x, camSpaceNormal.y, camSpaceNormal.z, camSpaceDist);
-            portalCamera.projectionMatrix = portalCamera.CalculateObliqueMatrix(clipPlane);
-        }
+        if (Mathf.Abs(camSpaceDist) <= clipDisableDistance) return;
+
+        Vector4 clipPlane = new Vector4(camSpaceNormal.x, camSpaceNormal.y, camSpaceNormal.z, camSpaceDist);
+        if (float.IsNaN(clipPlane.x) || float.IsNaN(clipPlane.w)) return;
+
+        portalCamera.projectionMatrix = portalCamera.CalculateObliqueMatrix(clipPlane);
     }
 }

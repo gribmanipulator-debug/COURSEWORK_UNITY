@@ -367,6 +367,7 @@ MonoBehaviour:
   portalCamera: {fileID: 99179423}
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  useObliqueClip: 1
 --- !u!114 &99179422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1638,9 +1639,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: VitryakyEntry
-  pairedPreloader: {fileID: 0}
+  pairedPreloader: {fileID: 406451228}
   cooldown: 0.5
-  atmosphereOnArrival: {fileID: 0}
+  atmosphereOnArrival: {fileID: 11400000, guid: 21525637737ee5d4b960ae728a003f0c, type: 2}
 --- !u!1 &939995447
 GameObject:
   m_ObjectHideFlags: 0
@@ -2659,6 +2660,7 @@ MonoBehaviour:
   portalCamera: {fileID: 1455586529}
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  useObliqueClip: 1
 --- !u!114 &1455586532
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2671,7 +2673,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
-  preset: {fileID: 11400000, guid: 21525637737ee5d4b960ae728a003f0c, type: 2}
+  preset: {fileID: 11400000, guid: a60fcfb6bd3dc3a4a8fd9d31185257e6, type: 2}
 --- !u!1 &1459941217
 GameObject:
   m_ObjectHideFlags: 0
@@ -3925,6 +3927,7 @@ MonoBehaviour:
   portalCamera: {fileID: 1859478348}
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  useObliqueClip: 1
 --- !u!114 &1859478346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4451,6 +4454,7 @@ MonoBehaviour:
   portalCamera: {fileID: 2007766046}
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  useObliqueClip: 1
 --- !u!114 &2007766044
 MonoBehaviour:
   m_ObjectHideFlags: 0
