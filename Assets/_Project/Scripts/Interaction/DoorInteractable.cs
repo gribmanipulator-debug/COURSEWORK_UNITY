@@ -6,21 +6,25 @@ public class DoorInteractable : MonoBehaviour, IInteractable
 
     private void Awake()
     {
-        // GetComponentInParent, а не GetComponent - ≥ без [RequireComponent(typeof(Door))] зверху.
-        // якщо ваша модель дверей нахилена ≥ довелось зробити окремий DoorPivot (чисту точку
-        // обертанн€) - Door висить саме на DoorPivot, а DoorInteractable лишаЇтьс€ на мешi
-        // разом ≥з Collider. GetComponent шукав би Door на тому самому об'Їкт≥ й не знаходив,
-        // а [RequireComponent] заважав би взагал≥ прибрати Door з меша при перенос≥ на DoorPivot
         door = GetComponentInParent<Door>();
+
+        if (door == null)
+        {
+            Debug.LogError(
+                $"DoorInteractable на '{name}' не знайшов компонент Door у себе чи в батьках. " +
+                "ƒодай Door на цей чи батьк≥вський об'Їкт, або прибери DoorInteractable.", this);
+        }
     }
 
     public void Interact(PlayerInteractor interactor)
     {
+        if (door == null) return;
         door.Toggle();
     }
 
     public CursorIconType GetCursorIconType()
     {
+        if (door == null) return CursorIconType.Default;
         return door.IsLocked ? CursorIconType.LockedDoor : CursorIconType.Door;
     }
 }

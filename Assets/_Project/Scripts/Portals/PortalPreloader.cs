@@ -17,6 +17,10 @@ public class PortalPreloader : MonoBehaviour
     [Header("Зона завантаження (локальні розміри, менша за BoxCollider)")]
     [SerializeField] private Vector3 loadZoneSize = new Vector3(4f, 4f, 4f);
 
+    [Header("Дозвіл від броньованих дверей")]
+    [SerializeField] private bool requireDoorPermission = true;
+    private bool loadAllowed;
+
     private BoxCollider zone;
     private Transform playerInside;
     private bool isSceneLoaded = false;
@@ -45,6 +49,7 @@ public class PortalPreloader : MonoBehaviour
 
     private void Update()
     {
+        if (requireDoorPermission && !loadAllowed) return;
         if (playerInside == null || isSceneLoaded) return;
 
         Vector3 local = transform.InverseTransformPoint(playerInside.position) - zone.center;
@@ -69,7 +74,6 @@ public class PortalPreloader : MonoBehaviour
         if (!other.CompareTag("Player")) return;
 
         playerInside = null;
-
         if (!isSceneLoaded) return;
 
         if (ignoreNextExit)
@@ -78,12 +82,7 @@ public class PortalPreloader : MonoBehaviour
             return;
         }
 
-        Scene scene = SceneManager.GetSceneByName(destinationSceneName);
-        if (scene.IsValid() && scene.isLoaded)
-        {
-            SceneManager.UnloadSceneAsync(destinationSceneName);
-        }
-        isSceneLoaded = false;
+        UnloadDestination();
     }
 
     private void LoadDestination()
@@ -95,6 +94,11 @@ public class PortalPreloader : MonoBehaviour
 
     private void OnSceneLoaded(AsyncOperation op)
     {
+        if (requireDoorPermission && !loadAllowed)
+        {
+            UnloadDestination();   // двері встигли зачинити, поки сцена вантажилась
+            return;
+        }
         Scene scene = SceneManager.GetSceneByName(destinationSceneName);
         if (!scene.IsValid()) return;
 
@@ -127,6 +131,30 @@ public class PortalPreloader : MonoBehaviour
         {
             if (cam != null) cam.SetActive(active);
         }
+    }
+
+    public void SetLoadAllowed(bool allowed)
+    {
+        loadAllowed = allowed;
+
+        if (allowed)
+        {
+            if (!isSceneLoaded) LoadDestination();
+        }
+        else
+        {
+            UnloadDestination();
+        }
+    }
+
+    private void UnloadDestination()
+    {
+        Scene scene = SceneManager.GetSceneByName(destinationSceneName);
+        if (scene.IsValid() && scene.isLoaded)
+        {
+            SceneManager.UnloadSceneAsync(destinationSceneName);
+        }
+        isSceneLoaded = false;
     }
 
     private void OnDrawGizmosSelected()

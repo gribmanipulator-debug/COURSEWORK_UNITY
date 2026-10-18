@@ -46,6 +46,9 @@ public class PlayerMovement : MonoBehaviour
         controls.Player.Move.performed -= OnMovePerformed;
         controls.Player.Move.canceled -= OnMoveCanceled;
         controls.Player.Disable();
+
+        moveInput = Vector2.zero;
+        sprintHeld = false;
     }
 
     private void OnMovePerformed(InputAction.CallbackContext ctx)

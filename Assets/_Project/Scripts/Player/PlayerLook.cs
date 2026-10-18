@@ -37,6 +37,7 @@ public class PlayerLook : MonoBehaviour
     private void OnDisable()
     {
         controls.Player.Disable();
+        lookInput = Vector2.zero;
     }
 
     private void Update()

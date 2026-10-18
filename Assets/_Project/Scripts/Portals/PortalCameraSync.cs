@@ -56,7 +56,11 @@ public class PortalCameraSync : MonoBehaviour
 
     private void UpdateProjection()
     {
-        portalCamera.projectionMatrix = playerCamera.projectionMatrix;
+        // FOV і пропорції гравця, але власні near/far цієї камери
+        portalCamera.projectionMatrix = Matrix4x4.Perspective(
+            playerCamera.fieldOfView, playerCamera.aspect,
+            portalCamera.nearClipPlane, portalCamera.farClipPlane);
+
         if (!useObliqueClip) return;
 
         Transform plane = destinationPortal;

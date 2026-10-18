@@ -1,69 +1,146 @@
-//чіпляється на Managers
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Єдине місце, яке блокує керування гравцем (рух, камера, взаємодія, перенесення предметів)
-/// </summary>
 public class PlayerControlLock : MonoBehaviour
 {
     public static PlayerControlLock Instance { get; private set; }
 
-    [Header("Що блокується")]
+    [Header("Що вимикати під час взаємодії")]
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private PlayerLook playerLook;
     [SerializeField] private PlayerInteractor playerInteractor;
     [SerializeField] private CarrySystem carrySystem;
+    [SerializeField] private CameraMovementEffects cameraEffects;
 
-    [Tooltip("Додаткові компоненти, які теж вимикаються на час блокування: CameraMovementEffects, CameraStepSmoother")]
-    [SerializeField] private Behaviour[] extraBehaviours;
+    [Header("Камера")]
+    [SerializeField] private Transform cameraHolder;
 
-    // власник блокування -> чи потрібен йому вільний курсор.
-    // Власники (стілець, монітори) живуть у Hub, тому не зникають під час гри
-    private readonly Dictionary<Object, bool> locks = new();
+    // власник -> чи потрібен йому курсор
+    private readonly Dictionary<object, bool> owners = new();
+    private readonly List<object> deadBuffer = new();
 
-    public bool IsLocked => locks.Count > 0;
+    private Vector3 savedLocalPos;
+    private Quaternion savedLocalRot;
+    private bool hasSavedPose;
 
-    private void Awake()
+    public bool IsLocked => owners.Count > 0;
+
+    private void Awake() => Instance = this;
+
+    // Повторний Lock від того самого власника лише оновлює, чи потрібен курсор
+    public void Lock(object owner, bool showCursor = false)
     {
-        Instance = this;
-
-        // Якщо поле не заповнене в Inspector - пробуємо знайти самі
-        if (playerMovement == null) playerMovement = FindFirstObjectByType<PlayerMovement>();
-        if (playerLook == null) playerLook = FindFirstObjectByType<PlayerLook>();
-        if (playerInteractor == null) playerInteractor = FindFirstObjectByType<PlayerInteractor>();
-        if (carrySystem == null) carrySystem = FindFirstObjectByType<CarrySystem>();
-    }
-
-    public void Lock(Object owner, bool freeCursor)
-    {
-        locks[owner] = freeCursor; // повторний виклик того ж власника просто міняє режим курсора
+        if (owner == null) return;
+        owners[owner] = showCursor;
         Apply();
     }
 
-    public void Unlock(Object owner)
+    public void Unlock(object owner)
     {
-        if (locks.Remove(owner)) Apply();
+        if (owner != null && owners.Remove(owner)) Apply();
+    }
+
+    // Псевдоніми (використовують двері з минулих повідомлень)
+    public void Acquire(object owner, bool showCursor = false) => Lock(owner, showCursor);
+    public void Release(object owner) => Unlock(owner);
+
+    private void Update()
+    {
+        // Власник знищений без Unlock (наприклад, вивантажилась сцена): не залишаємо гравця заблокованим
+        if (owners.Count > 0 && PruneDeadOwners()) Apply();
+    }
+
+    private bool PruneDeadOwners()
+    {
+        deadBuffer.Clear();
+        foreach (object o in owners.Keys)
+        {
+            if (o is UnityEngine.Object u && u == null) deadBuffer.Add(o);
+        }
+        foreach (object d in deadBuffer) owners.Remove(d);
+        return deadBuffer.Count > 0;
     }
 
     private void Apply()
     {
-        bool controlsEnabled = locks.Count == 0;
+        bool free = owners.Count == 0;
+        bool showCursor = false;
+        foreach (bool v in owners.Values) showCursor |= v;
 
-        if (playerMovement != null) playerMovement.enabled = controlsEnabled;
-        if (playerLook != null) playerLook.enabled = controlsEnabled;
-        if (playerInteractor != null) playerInteractor.enabled = controlsEnabled;
-        if (carrySystem != null) carrySystem.enabled = controlsEnabled;
+        SetEnabled(playerMovement, free);
+        SetEnabled(playerLook, free);
+        SetEnabled(playerInteractor, free);
+        SetEnabled(carrySystem, free);
+        SetEnabled(cameraEffects, free);
 
-        foreach (Behaviour b in extraBehaviours)
+        // Після SetEnabled: PlayerLook.OnEnable сам блокує курсор
+        Cursor.lockState = showCursor ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = showCursor;
+    }
+
+    private static void SetEnabled(Behaviour b, bool value)
+    {
+        if (b != null) b.enabled = value;
+    }
+
+    // ---- Рух камери до точки й назад (використовують двері й папірець) ----
+
+    public IEnumerator FocusRoutine(object owner, Transform viewPoint, float duration, bool showCursorAfter)
+    {
+        if (!hasSavedPose)
         {
-            if (b != null) b.enabled = controlsEnabled;
+            savedLocalPos = cameraHolder.localPosition;
+            savedLocalRot = cameraHolder.localRotation;
+            hasSavedPose = true;
         }
 
-        bool freeCursor = false;
-        foreach (bool wantsFree in locks.Values) freeCursor |= wantsFree;
+        Lock(owner, false);
 
-        Cursor.lockState = freeCursor ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = freeCursor;
+        Vector3 p0 = cameraHolder.position;
+        Quaternion r0 = cameraHolder.rotation;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t);
+            cameraHolder.SetPositionAndRotation(
+                Vector3.Lerp(p0, viewPoint.position, k),
+                Quaternion.Slerp(r0, viewPoint.rotation, k));
+            yield return null;
+        }
+
+        cameraHolder.SetPositionAndRotation(viewPoint.position, viewPoint.rotation);
+
+        if (showCursorAfter) Lock(owner, true);
+    }
+
+    public IEnumerator ReleaseRoutine(object owner, float duration)
+    {
+        if (!hasSavedPose)
+        {
+            Unlock(owner);
+            yield break;
+        }
+
+        Lock(owner, false);
+
+        Transform parent = cameraHolder.parent;
+        Vector3 p0 = cameraHolder.position;
+        Quaternion r0 = cameraHolder.rotation;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t);
+            cameraHolder.SetPositionAndRotation(
+                Vector3.Lerp(p0, parent.TransformPoint(savedLocalPos), k),
+                Quaternion.Slerp(r0, parent.rotation * savedLocalRot, k));
+            yield return null;
+        }
+
+        cameraHolder.localPosition = savedLocalPos;
+        cameraHolder.localRotation = savedLocalRot;
+        hasSavedPose = false;
+
+        Unlock(owner);
     }
 }
