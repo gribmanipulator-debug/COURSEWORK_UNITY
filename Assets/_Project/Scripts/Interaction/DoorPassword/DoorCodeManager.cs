@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -8,7 +8,7 @@ public class DoorCodeManager : MonoBehaviour
 {
     public static DoorCodeManager Instance { get; private set; }
 
-    // Без голосних, Q, Y, L: випадкові слова не складаються, схожі літери не плутаються
+    // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, Q, Y, L: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     public const string Alphabet = "BCDFGHJKMNPRSTVWXZ";
 
     [Serializable]
@@ -16,7 +16,7 @@ public class DoorCodeManager : MonoBehaviour
     {
         public string doorId;
         [Range(3, 4)] public int length;
-        [Tooltip("Якщо заповнено, код статичний (наприклад, для навчальної зміни)")]
+        [Tooltip("пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ)")]
         public string fixedCode;
     }
 
@@ -26,7 +26,7 @@ public class DoorCodeManager : MonoBehaviour
     [SerializeField] private bool debugLogCodes = true;
 
     public event Action OnCodesChanged;
-    public event Action<string> OnCodeRevealed;   // для екрана дешифратора
+    public event Action<string> OnCodeRevealed;   // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
 
     private readonly Dictionary<string, string> codes = new();
     private readonly HashSet<string> revealed = new();
@@ -39,7 +39,7 @@ public class DoorCodeManager : MonoBehaviour
         GenerateForShift(startShift);
     }
 
-    // Викликати на початку кожної зміни
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
     public void GenerateForShift(int shiftIndex)
     {
         var rng = new System.Random(baseSeed * 31 + shiftIndex);
@@ -84,7 +84,7 @@ public class DoorCodeManager : MonoBehaviour
     public bool CheckAscii(string doorId, string digits) =>
         codes.TryGetValue(doorId, out string c) && ToAscii(c) == digits.Trim();
 
-    // ---------- Літери (для звичайної клавіатури й листів) ----------
+    // ---------- ЛіпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ) ----------
 
     public int GetLength(string doorId) =>
         codes.TryGetValue(doorId, out string c) ? c.Length : 3;
@@ -103,9 +103,12 @@ public class DoorCodeManager : MonoBehaviour
                 : m.Value);
     }
 
-    // ---------- Для екрана дешифратора (UI-дизайнер підключить пізніше) ----------
+    // ---------- пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (UI-пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ) ----------
 
     public bool IsRevealed(string doorId) => revealed.Contains(doorId);
+
+    public bool TryGetCode(string doorId, out string code) =>
+        codes.TryGetValue(doorId, out code);
 
     public bool TryGetRevealedCode(string doorId, out string code)
     {
@@ -119,7 +122,7 @@ public class DoorCodeManager : MonoBehaviour
         OnCodeRevealed?.Invoke(doorId);
     }
 
-    // ---------- Для тестування ----------
+    // ---------- пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ----------
 
     public IEnumerable<string> DebugLines()
     {

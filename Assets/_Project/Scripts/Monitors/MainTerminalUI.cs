@@ -31,10 +31,14 @@ public class MainTerminalUI : MonoBehaviour
     public Image btnReport;
 
     [Header("Спрайти станів кнопок вкладок (Default та Active)")]
-    public Sprite sprBtnSignalsDefault, sprBtnSignalsActive;
-    public Sprite sprBtnCamerasDefault, sprBtnCamerasActive;
-    public Sprite sprBtnTasksDefault, sprBtnTasksActive;
-    public Sprite sprBtnReportDefault, sprBtnReportActive;
+    public Sprite sprBtnSignalsDefault;
+    public Sprite sprBtnSignalsActive;
+    public Sprite sprBtnCamerasDefault;
+    public Sprite sprBtnCamerasActive;
+    public Sprite sprBtnTasksDefault;
+    public Sprite sprBtnTasksActive;
+    public Sprite sprBtnReportDefault;
+    public Sprite sprBtnReportActive;
 
     [Header("Поточна зміна (Shift 1, 2, 3, 4)")]
     [Range(1, 4)]
@@ -42,10 +46,10 @@ public class MainTerminalUI : MonoBehaviour
     public TargetRoom currentTargetRoom = TargetRoom.Windmills;
 
     [Header("Окремі об'єкти каналів у Hierarchy (Опціонально)")]
-    public GameObject channelObjectShift1; // Об'єкт для Каналу 1
-    public GameObject channelObjectShift2; // Об'єкт для Каналу 2
-    public GameObject channelObjectShift3; // Об'єкт для Каналу 3
-    public GameObject channelObjectShiftSecret; // Об'єкт для Секретного каналу
+    public GameObject channelObjectShift1;
+    public GameObject channelObjectShift2;
+    public GameObject channelObjectShift3;
+    public GameObject channelObjectShiftSecret;
 
     [Header("Канал сигналу (Channel Bar)")]
     public Image channelBarImage;
@@ -55,8 +59,8 @@ public class MainTerminalUI : MonoBehaviour
     public Sprite sprSecretDefault, sprSecretActive;
 
     [Header("Вибір каналу (Dropdown / Список)")]
-    public GameObject channelDropdownPanel; // Спливаюча панель списку каналів
-    public TMP_Dropdown channelDropdown;   // Або стандартний компонент TMP Dropdown
+    public GameObject channelDropdownPanel;
+    public TMP_Dropdown channelDropdown;
 
     [Header("Дешифрований код дверей (Code Decryption)")]
     public Image codeDisplayImage;
@@ -66,10 +70,8 @@ public class MainTerminalUI : MonoBehaviour
     public Sprite sprCodeStreet;
     public Sprite sprCodeSecret;
 
-    [Header("Генерація 3-буквеного коду дверей")]
-    [Tooltip("Використовувати кирилицю (А, Б, В...) чи латиницю (A, B, C...)")]
-    public bool useCyrillicAlphabet = true;
-    public TextMeshProUGUI textDecryptedCode; // Текстовий об'єкт для коду на екрані (наприклад 'А  Б  В')
+    [Header("Відображення коду дверей")]
+    public TextMeshProUGUI textDecryptedCode; // Текстовий об'єкт для коду на екрані (наприклад 'K  D  M')
     public string CurrentDoorCode { get; private set; } = "*  *  *";
     public string CleanDoorCode => CurrentDoorCode.Replace(" ", "").Replace("-", "").Trim();
 
@@ -99,7 +101,7 @@ public class MainTerminalUI : MonoBehaviour
     [Header("Камери")]
     public RawImage cameraDisplay;
     public RenderTexture[] cameraFeeds;
-    public TextMeshProUGUI textCameraName;    // Текст назви камери (наприклад: '● КАМЕРА 0 // ВУЗОЛ')
+    public TextMeshProUGUI textCameraName;
 
     [Header("Назви камер")]
     public string[] cameraTitles = new string[]
@@ -119,10 +121,6 @@ public class MainTerminalUI : MonoBehaviour
     public TextMeshProUGUI textDoorLocation;
     public GameObject unlockedDoorAlertPanel;
 
-    private static readonly char[] CyrillicLetters = { 'А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ж', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Х', 'Ц', 'Ч', 'Ш' };
-    private static readonly char[] LatinLetters = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z' };
-
-    private bool isPlayerUsingTerminal = false;
     private bool isMatched = false;
 
     private void Awake()
@@ -132,9 +130,6 @@ public class MainTerminalUI : MonoBehaviour
 
     private void OnEnable()
     {
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
         if (PlayerControlLock.Instance != null)
         {
             PlayerControlLock.Instance.Lock(this, true);
@@ -162,10 +157,16 @@ public class MainTerminalUI : MonoBehaviour
         if (sliderGain != null) sliderGain.onValueChanged.AddListener(_ => OnSlidersChanged());
         if (sliderPhase != null) sliderPhase.onValueChanged.AddListener(_ => OnSlidersChanged());
 
-        // 3. Якщо призначено Dropdown - підключаємо його
+        // 3. Підключення Dropdown, якщо є
         if (channelDropdown != null)
         {
             channelDropdown.onValueChanged.AddListener(SelectChannel);
+        }
+
+        // Якщо в проекті є DoorCodeManager - підписуємось на оновлення кодів
+        if (DoorCodeManager.Instance != null)
+        {
+            DoorCodeManager.Instance.OnCodesChanged += GenerateNewDoorCode;
         }
 
         ApplyRoomSettings();
@@ -173,12 +174,19 @@ public class MainTerminalUI : MonoBehaviour
         OpenTab("signals");
     }
 
+    private void OnDestroy()
+    {
+        if (DoorCodeManager.Instance != null)
+        {
+            DoorCodeManager.Instance.OnCodesChanged -= GenerateNewDoorCode;
+        }
+    }
+
     private void SetupNavButton(Image btnImg, UnityEngine.Events.UnityAction action)
     {
         if (btnImg == null) return;
-        btnImg.color = Color.white; // Завжди чистий білий колір без затемнення
+        btnImg.color = Color.white;
 
-        // Вимикаємо блокування кліків дочірнім текстом
         TextMeshProUGUI tmp = btnImg.GetComponentInChildren<TextMeshProUGUI>();
         if (tmp != null) tmp.raycastTarget = false;
 
@@ -192,23 +200,12 @@ public class MainTerminalUI : MonoBehaviour
 
     void Update()
     {
-        if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-
         // Магнітне автопритягування хвилі при близькому зведенні
         if (isMatched && enableMagneticSnap && wavePlayer != null)
         {
             wavePlayer.frequency = Mathf.Lerp(wavePlayer.frequency, targetFrequency, Time.deltaTime * 8f);
             wavePlayer.amplitude = Mathf.Lerp(wavePlayer.amplitude, targetGain, Time.deltaTime * 8f);
             wavePlayer.phase = Mathf.Lerp(wavePlayer.phase, targetPhase, Time.deltaTime * 8f);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Escape))
-        {
-            ExitTerminal();
         }
     }
 
@@ -224,46 +221,43 @@ public class MainTerminalUI : MonoBehaviour
         if (panelTasks != null) panelTasks.SetActive(false);
         if (panelReport != null) panelReport.SetActive(false);
 
-        // Скидаємо всі кнопки на дефолтні спрайти
-        SetTabVisual(btnSignals, sprBtnSignalsDefault, false);
-        SetTabVisual(btnCameras, sprBtnCamerasDefault, false);
-        SetTabVisual(btnTasks, sprBtnTasksDefault, false);
-        SetTabVisual(btnReport, sprBtnReportDefault, false);
+        string lower = tabName.ToLower();
 
-        switch (tabName.ToLower())
+        // Перемикаємо візуальний стан кожної кнопки (активна світиться, інші дефолтні)
+        SetTabVisual(btnSignals, sprBtnSignalsActive, sprBtnSignalsDefault, lower == "signals");
+        SetTabVisual(btnCameras, sprBtnCamerasActive, sprBtnCamerasDefault, lower == "cameras");
+        SetTabVisual(btnTasks, sprBtnTasksActive, sprBtnTasksDefault, lower == "tasks");
+        SetTabVisual(btnReport, sprBtnReportActive, sprBtnReportDefault, lower == "report");
+
+        switch (lower)
         {
             case "signals":
                 if (panelSignals != null) panelSignals.SetActive(true);
-                SetTabVisual(btnSignals, sprBtnSignalsActive, true);
                 break;
             case "cameras":
                 if (panelCameras != null) panelCameras.SetActive(true);
-                SetTabVisual(btnCameras, sprBtnCamerasActive, true);
                 break;
             case "tasks":
                 if (panelTasks != null) panelTasks.SetActive(true);
-                SetTabVisual(btnTasks, sprBtnTasksActive, true);
                 break;
             case "report":
                 if (panelReport != null) panelReport.SetActive(true);
-                SetTabVisual(btnReport, sprBtnReportActive, true);
                 break;
         }
     }
 
-    private void SetTabVisual(Image btnImage, Sprite activeOrDefSprite, bool isActive)
+    private void SetTabVisual(Image btnImage, Sprite activeSprite, Sprite defaultSprite, bool isActive)
     {
         if (btnImage == null) return;
-        btnImage.color = Color.white; // Завжди яскравий колір
-        if (activeOrDefSprite != null)
+        btnImage.color = Color.white; // Завжди чистий білий колір
+
+        Sprite target = isActive ? activeSprite : defaultSprite;
+        if (target != null)
         {
-            btnImage.sprite = activeOrDefSprite;
+            btnImage.sprite = target;
         }
     }
 
-    /// <summary>
-    /// Відкрити / закрити список каналів
-    /// </summary>
     public void ToggleChannelDropdown()
     {
         if (channelDropdownPanel != null)
@@ -272,9 +266,6 @@ public class MainTerminalUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Вибір каналу за індексом (0 - Вітряки, 1 - Коридори, 2 - Місто, 3 - Секретна)
-    /// </summary>
     public void SelectChannel(int index)
     {
         switch (index)
@@ -291,20 +282,31 @@ public class MainTerminalUI : MonoBehaviour
         }
     }
 
-    public void GenerateNewDoorCode()
+    private static string DoorIdFor(TargetRoom room)
     {
-        char[] alphabet = useCyrillicAlphabet ? CyrillicLetters : LatinLetters;
-        char c1 = alphabet[Random.Range(0, alphabet.Length)];
-        char c2 = alphabet[Random.Range(0, alphabet.Length)];
-        char c3 = alphabet[Random.Range(0, alphabet.Length)];
-        CurrentDoorCode = $"{c1} {c2} {c3}";
-        Debug.Log($"[ECHO-OS] Згенеровано новий код доступу для {currentTargetRoom}: {CurrentDoorCode} (Чистий код: {CleanDoorCode})");
+        switch (room)
+        {
+            case TargetRoom.Windmills: return "Windmills";
+            case TargetRoom.Corridors: return "Dreamcore";
+            case TargetRoom.Street:    return "Street";
+            default:                   return "Secret";
+        }
     }
 
-    public void SetTargetRoom(TargetRoom room)
+    /// <summary>
+    /// Отримання коду дверей з DoorCodeManager
+    /// </summary>
+    public void GenerateNewDoorCode()
     {
-        currentTargetRoom = room;
-        ApplyRoomSettings();
+        string doorId = DoorIdFor(currentTargetRoom);
+
+        if (DoorCodeManager.Instance != null &&
+            DoorCodeManager.Instance.TryGetCode(doorId, out string code))
+        {
+            // "KDM" -> "K  D  M" для виведення на екран
+            CurrentDoorCode = string.Join("  ", code.ToCharArray());
+            Debug.Log($"[ECHO-OS] Код дверей з DoorCodeManager для {doorId}: {CurrentDoorCode}");
+        }
     }
 
     public void SetShift(int shift)
@@ -320,11 +322,16 @@ public class MainTerminalUI : MonoBehaviour
         ApplyRoomSettings();
     }
 
+    public void SetTargetRoom(TargetRoom room)
+    {
+        currentTargetRoom = room;
+        ApplyRoomSettings();
+    }
+
     public void ApplyRoomSettings()
     {
         GenerateNewDoorCode();
 
-        // Якщо в Hierarchy створені окремі об'єкти під кожен канал - вмикаємо потрібний
         if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Windmills);
         if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Corridors);
         if (channelObjectShift3 != null) channelObjectShift3.SetActive(currentTargetRoom == TargetRoom.Street);
@@ -368,19 +375,21 @@ public class MainTerminalUI : MonoBehaviour
         OnSlidersChanged();
     }
 
-    /// <summary>
-    /// Оновлення показників частот зі слайдерів з урахуванням похибки та автоналаштування
-    /// </summary>
     public void OnSlidersChanged()
     {
         if (sliderFrequency == null || sliderGain == null || sliderPhase == null) return;
 
-        // Перевірка з урахуванням допустимої похибки (tolerance)
         bool freqNear = Mathf.Abs(sliderFrequency.value - targetFrequency) <= toleranceFrequency;
         bool gainNear = Mathf.Abs(sliderGain.value - targetGain) <= toleranceGain;
         bool phaseNear = Mathf.Abs(sliderPhase.value - targetPhase) <= tolerancePhase;
 
         isMatched = freqNear && gainNear && phaseNear;
+
+        // Повідомляємо DoorCodeManager про відкриття коду
+        if (isMatched && DoorCodeManager.Instance != null)
+        {
+            DoorCodeManager.Instance.Reveal(DoorIdFor(currentTargetRoom));
+        }
 
         if (wavePlayer != null && !isMatched)
         {
@@ -398,7 +407,7 @@ public class MainTerminalUI : MonoBehaviour
         if (textPhaseVal != null)
             textPhaseVal.text = $"{sliderPhase.value:F0}°";
 
-        // Оновлюємо смугу каналу
+        // Оновлюємо Channel Bar
         if (channelBarImage != null)
         {
             switch (currentTargetRoom)
@@ -418,7 +427,7 @@ public class MainTerminalUI : MonoBehaviour
             }
         }
 
-        // Оновлюємо картинку та текст дешифратора
+        // Оновлюємо картинку дешифратора
         if (codeDisplayImage != null)
         {
             if (isMatched)
@@ -445,10 +454,9 @@ public class MainTerminalUI : MonoBehaviour
             }
         }
 
+        // Оновлюємо текст розшифрованого коду
         if (textDecryptedCode != null)
         {
-            // Поки не розшифровано - залишаємо порожнім (на картинці вже намальовані зірочки)
-            // Коли частоти збіглися - показуємо розшифровані 3 букви!
             textDecryptedCode.text = isMatched ? CurrentDoorCode : "";
             textDecryptedCode.color = new Color(0.29f, 0.96f, 0.15f, 1f);
         }
@@ -480,13 +488,11 @@ public class MainTerminalUI : MonoBehaviour
 
     public void EnterTerminal()
     {
-        isPlayerUsingTerminal = true;
         gameObject.SetActive(true);
     }
 
     public void ExitTerminal()
     {
-        isPlayerUsingTerminal = false;
         gameObject.SetActive(false);
 
         if (WorkstationChair.Instance != null)
