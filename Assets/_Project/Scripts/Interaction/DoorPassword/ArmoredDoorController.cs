@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class ArmoredDoorController : MonoBehaviour
 {
@@ -11,32 +12,51 @@ public class ArmoredDoorController : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => openDoor = null;
 
+    public enum LocalAxis { X, Y, Z }
+
     [SerializeField] private string doorId = "Windmills";
     [SerializeField] private PortalPreloader preloader;
 
     [Header("Стулка (pivot на петлі!)")]
     [SerializeField] private Transform doorLeaf;
-    [SerializeField] private Vector3 openPositionOffset = Vector3.zero;
-    [SerializeField] private Vector3 openEulerOffset = new Vector3(0f, 100f, 0f);
-    [Tooltip("Яка частина ходу вентиля йде на засуви, поки стулка ще стоїть")]
-    [Range(0f, 0.9f)][SerializeField] private float boltPhase = 0.35f;
+    [FormerlySerializedAs("openEulerOffset")]
+    [SerializeField] private Vector3 leafOpenEuler = new Vector3(0f, 90f, 0f);
+    [FormerlySerializedAs("openPositionOffset")]
+    [SerializeField] private Vector3 leafOpenPosition = Vector3.zero;
+    [Tooltip("Скільки секунд відчиняється стулка")]
+    [SerializeField] private float leafOpenTime = 1.2f;
 
     [Header("Вентиль")]
     [SerializeField] private Transform valveVisual;
-    [SerializeField] private Vector3 valveAxis = Vector3.forward;
-    [Tooltip("Якщо вентиль крутиться не в той бік, зроби від'ємним")]
-    [SerializeField] private float valveTotalTurns = 3f;
-    [Tooltip("Частка повного ходу за секунду")]
-    [SerializeField] private float valveSpeed = 0.12f;
+    [Tooltip("Локальна вісь вентиля, що дивиться НАЗОВНІ з його лицьової сторони")]
+    [SerializeField] private LocalAxis valveAxis = LocalAxis.Z;
+    [FormerlySerializedAs("valveTotalTurns")]
+    [Tooltip("Скільки обертів до повного відкриття засувів. Від'ємне значення міняє напрямок")]
+    [SerializeField] private float valveTurns = 3f;
+    [Tooltip("Частка повного ходу за секунду: 0.2 = 5 секунд від краю до краю")]
+    [SerializeField] private float valveSpeed = 0.2f;
+
+    [Header("Засуви (необов'язково)")]
+    [SerializeField] private Transform[] bolts;
+    [SerializeField] private Vector3 boltSlideOffset = new Vector3(0f, 0.1f, 0f);
 
     public string DoorId => doorId;
     public bool IsUnlocked { get; private set; }
     public float ValveProgress { get; private set; }
     public float ValveSpeed => valveSpeed;
+    public bool BoltsRetracted => ValveProgress >= 0.999f;
+    public bool LeafOpenOrMoving => leafAmount > 0.01f || leafTarget > 0.5f;
 
     private Vector3 leafClosedPos;
     private Quaternion leafClosedRot;
     private Quaternion valveClosedRot;
+    private Vector3[] boltClosedPos;
+
+    private float leafAmount;
+    private float leafTarget;
+
+    private string lastSayText;
+    private float lastSayTime = -10f;
 
     private void Awake()
     {
@@ -45,7 +65,15 @@ public class ArmoredDoorController : MonoBehaviour
             leafClosedPos = doorLeaf.localPosition;
             leafClosedRot = doorLeaf.localRotation;
         }
+
         if (valveVisual != null) valveClosedRot = valveVisual.localRotation;
+
+        if (bolts != null)
+        {
+            boltClosedPos = new Vector3[bolts.Length];
+            for (int i = 0; i < bolts.Length; i++)
+                if (bolts[i] != null) boltClosedPos[i] = bolts[i].localPosition;
+        }
     }
 
     private void Start()
@@ -59,6 +87,15 @@ public class ArmoredDoorController : MonoBehaviour
         if (DoorCodeManager.Instance != null)
             DoorCodeManager.Instance.OnCodesChanged -= HandleCodesChanged;
         if (openDoor == this) openDoor = null;
+    }
+
+    private void Update()
+    {
+        if (Mathf.Approximately(leafAmount, leafTarget)) return;
+
+        leafAmount = Mathf.MoveTowards(leafAmount, leafTarget,
+            Time.deltaTime / Mathf.Max(leafOpenTime, 0.05f));
+        ApplyLeaf();
     }
 
     // Нова зміна = нові коди: зачинені двері блокуються знову
@@ -80,6 +117,10 @@ public class ArmoredDoorController : MonoBehaviour
 
     public void Say(string message)
     {
+        if (message == lastSayText && Time.unscaledTime - lastSayTime < 1.5f) return;
+        lastSayText = message;
+        lastSayTime = Time.unscaledTime;
+
         Debug.Log($"[ArmoredDoor {doorId}] {message}");
         OnMessage?.Invoke(message);
     }
@@ -90,40 +131,79 @@ public class ArmoredDoorController : MonoBehaviour
         if (preloader != null) preloader.SetLoadAllowed(true);
     }
 
-    public void SetValveProgress(float value)
+    // Повертає false, якщо рух заблоковано (стулка відчинена)
+    public bool SetValveProgress(float value)
     {
-        float old = ValveProgress;
-        ValveProgress = Mathf.Clamp01(value);
+        value = Mathf.Clamp01(value);
 
-        if (old <= 0f && ValveProgress > 0f)
+        if (value < ValveProgress && LeafOpenOrMoving)
+        {
+            Say("СПОЧАТКУ ЗАЧИНІТЬ ДВЕРІ");
+            return false;
+        }
+
+        float old = ValveProgress;
+        ValveProgress = value;
+
+        if (old <= 0f && value > 0f)
         {
             openDoor = this;
             if (preloader != null) preloader.SetLoadAllowed(true);
         }
-        else if (old > 0f && ValveProgress <= 0f)
+        else if (old > 0f && value <= 0f)
         {
             if (openDoor == this) openDoor = null;
             if (preloader != null) preloader.SetLoadAllowed(false);
         }
 
-        ApplyVisuals();
+        ApplyValve();
+        return true;
     }
 
-    private void ApplyVisuals()
+    // Викликається, коли гравець натискає E на стулці
+    public void TryToggleLeaf()
     {
-        float doorK = Mathf.Clamp01((ValveProgress - boltPhase) / Mathf.Max(1f - boltPhase, 0.01f));
-        doorK = Mathf.SmoothStep(0f, 1f, doorK);
-
-        if (doorLeaf != null)
+        if (!IsUnlocked)
         {
-            doorLeaf.localPosition = leafClosedPos + openPositionOffset * doorK;
-            doorLeaf.localRotation = leafClosedRot * Quaternion.Euler(openEulerOffset * doorK);
+            Say("ЗАБЛОКОВАНО. ВВЕДІТЬ КОД ДОСТУПУ");
+            return;
         }
 
+        if (!BoltsRetracted)
+        {
+            Say("ЗАСУВИ ЗАКРИТІ. ВІДКРУТІТЬ ВЕНТИЛЬ");
+            return;
+        }
+
+        leafTarget = leafTarget > 0.5f ? 0f : 1f;
+    }
+
+    private void ApplyLeaf()
+    {
+        if (doorLeaf == null) return;
+
+        float k = Mathf.SmoothStep(0f, 1f, leafAmount);
+        doorLeaf.localPosition = leafClosedPos + leafOpenPosition * k;
+        doorLeaf.localRotation = leafClosedRot * Quaternion.Euler(leafOpenEuler * k);
+    }
+
+    private void ApplyValve()
+    {
         if (valveVisual != null)
         {
+            Vector3 axis = valveAxis == LocalAxis.X ? Vector3.right
+                         : valveAxis == LocalAxis.Y ? Vector3.up
+                         : Vector3.forward;
+
             valveVisual.localRotation = valveClosedRot *
-                Quaternion.AngleAxis(ValveProgress * valveTotalTurns * 360f, valveAxis);
+                Quaternion.AngleAxis(ValveProgress * valveTurns * 360f, axis);
+        }
+
+        if (bolts != null && boltClosedPos != null)
+        {
+            for (int i = 0; i < bolts.Length; i++)
+                if (bolts[i] != null)
+                    bolts[i].localPosition = boltClosedPos[i] + boltSlideOffset * ValveProgress;
         }
     }
 }

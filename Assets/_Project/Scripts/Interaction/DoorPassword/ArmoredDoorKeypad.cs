@@ -18,6 +18,8 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
     [SerializeField] private AudioClip successClip;
     [SerializeField] private AudioClip errorClip;
 
+    [SerializeField] private bool debugClicks = true;
+
     private PlayerControls controls;
     private string input = "";
     private bool active;
@@ -140,11 +142,38 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
         if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
 
         Camera cam = Camera.main;
-        if (cam == null) return;
+        if (cam == null)
+        {
+            Debug.LogError("[Keypad] Camera.main не знайдено: перевір тег MainCamera", this);
+            return;
+        }
 
         Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
-        if (!Physics.Raycast(ray, out RaycastHit hit, buttonRange, ~0, QueryTriggerInteraction.Ignore)) return;
-        if (!hit.collider.TryGetComponent(out KeypadButton3D button)) return;
+        RaycastHit[] hits = Physics.RaycastAll(ray, buttonRange, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        KeypadButton3D button = null;
+        foreach (RaycastHit h in hits)
+        {
+            KeypadButton3D b = h.collider.GetComponentInParent<KeypadButton3D>();
+            if (b != null) { button = b; break; }
+
+            if (h.collider.CompareTag("Player")) continue;                 // сам гравець
+            if (h.collider.transform.IsChildOf(transform)) continue;       // корпус панелі не закриває кнопки
+            break;                                                         // щось інше стоїть на шляху
+        }
+
+        if (button == null)
+        {
+            if (debugClicks)
+            {
+                string names = hits.Length == 0 ? "нічого" : string.Join(", ", System.Array.ConvertAll(hits, x => x.collider.name));
+                Debug.Log($"[Keypad] Клік не влучив у кнопку. Промінь бачить: {names}");
+            }
+            return;
+        }
+
+        if (debugClicks) Debug.Log($"[Keypad] Натиснуто {button.name} (цифра {button.Digit})");
 
         button.Press();
         Play(buttonClip);

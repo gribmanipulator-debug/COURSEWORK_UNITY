@@ -7,12 +7,18 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
     [SerializeField] private ArmoredDoorController door;
     [Tooltip("Порожній об'єкт перед вентилем. Його синя вісь Z має дивитись НА вентиль")]
     [SerializeField] private Transform viewPoint;
+    [Tooltip("Скільки секунд вентиль розганяється й гальмується (менше = різкіше)")]
+    [SerializeField] private float responseTime = 0.25f;
 
     private PlayerControls controls;
     private bool active;
     private bool closeRequested;
 
-    private void Awake() => controls = new PlayerControls();
+    private void Awake()
+    {
+        controls = new PlayerControls();
+        if (door == null) door = GetComponentInParent<ArmoredDoorController>();
+    }
 
     private void OnEnable()
     {
@@ -37,6 +43,12 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
     {
         if (active) return;
 
+        if (door == null || viewPoint == null || PlayerControlLock.Instance == null)
+        {
+            Debug.LogError("ArmoredDoorValve: заповни Door і View Point, а PlayerControlLock має бути на Player", this);
+            return;
+        }
+
         if (!door.IsUnlocked)
         {
             door.Say("ЗАБЛОКОВАНО. ВВЕДІТЬ КОД ДОСТУПУ");
@@ -52,8 +64,11 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
         StartCoroutine(Session());
     }
 
-    public CursorIconType GetCursorIconType() =>
-        door.IsUnlocked ? CursorIconType.Door : CursorIconType.LockedDoor;
+    public CursorIconType GetCursorIconType()
+    {
+        if (door == null) return CursorIconType.Default;
+        return door.IsUnlocked ? CursorIconType.Door : CursorIconType.LockedDoor;
+    }
 
     private IEnumerator Session()
     {
@@ -62,14 +77,18 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
 
         yield return PlayerControlLock.Instance.FocusRoutine(this, viewPoint, 0.5f, false);
 
+        float smoothed = 0f;
+
         while (!closeRequested)
         {
-            // A = -1 відчиняє, D = +1 зачиняє
+            // A = -1 відкручує (засуви відходять), D = +1 закручує
             float x = controls.Player.Move.ReadValue<Vector2>().x;
+            smoothed = Mathf.MoveTowards(smoothed, x, Time.deltaTime / Mathf.Max(responseTime, 0.01f));
 
-            if (Mathf.Abs(x) > 0.1f)
+            if (Mathf.Abs(smoothed) > 0.01f)
             {
-                door.SetValveProgress(door.ValveProgress - x * door.ValveSpeed * Time.deltaTime);
+                bool ok = door.SetValveProgress(door.ValveProgress - smoothed * door.ValveSpeed * Time.deltaTime);
+                if (!ok) smoothed = 0f;
             }
 
             yield return null;
