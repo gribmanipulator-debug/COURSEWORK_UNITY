@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
@@ -29,6 +29,9 @@ public class MainTerminalUI : MonoBehaviour
     public Image btnCameras;
     public Image btnTasks;
     public Image btnReport;
+
+    [Header("Кнопка виходу з терміналу (Exit Button)")]
+    public Button btnExit;
 
     [Header("Спрайти станів кнопок вкладок (Default та Active)")]
     public Sprite sprBtnSignalsDefault;
@@ -151,6 +154,24 @@ public class MainTerminalUI : MonoBehaviour
         SetupNavButton(btnCameras, OpenCamerasTab);
         SetupNavButton(btnTasks, OpenTasksTab);
         SetupNavButton(btnReport, OpenReportTab);
+
+        // Підключення кнопки виходу з терміналу
+        if (btnExit == null)
+        {
+            Transform exitTr = transform.Find("Header_Navigation/Btn_Exit") 
+                ?? transform.Find("Btn_Exit") 
+                ?? transform.Find("Button_Exit");
+            if (exitTr != null)
+            {
+                btnExit = exitTr.GetComponent<Button>();
+            }
+        }
+
+        if (btnExit != null)
+        {
+            btnExit.onClick.RemoveListener(ExitTerminal);
+            btnExit.onClick.AddListener(ExitTerminal);
+        }
 
         // 2. Автоматично чіпляємо слухачі на повзунки
         if (sliderFrequency != null) sliderFrequency.onValueChanged.AddListener(_ => OnSlidersChanged());
@@ -493,11 +514,17 @@ public class MainTerminalUI : MonoBehaviour
 
     public void ExitTerminal()
     {
-        gameObject.SetActive(false);
-
         if (WorkstationChair.Instance != null)
         {
             WorkstationChair.Instance.ExitMainTerminal();
+        }
+        else
+        {
+            gameObject.SetActive(false);
+            if (PlayerControlLock.Instance != null)
+            {
+                PlayerControlLock.Instance.Unlock(this);
+            }
         }
     }
 }

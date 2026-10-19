@@ -197,7 +197,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         controls.Workstation.LookLeft.performed += OnLookLeft;
         controls.Workstation.LookRight.performed += OnLookRight;
         controls.Workstation.Confirm.performed += OnConfirm;
-        controls.Workstation.Leave.performed += OnLeave;
+        controls.Workstation.Leave.performed += OnLeave; // Тільки клавіша Q
     }
 
     private void Start()
@@ -373,8 +373,9 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private bool CanEnterCurrentMonitor()
     {
+        if (IsLookingAtMainMonitor() && terminalCanvas != null) return true;
         if (GetCurrentMonitorData() != null) return true;
-        return IsLookingAtMainMonitor() && terminalCanvas != null;
+        return false;
     }
 
     private void UpdatePromptsVisibility()
@@ -387,6 +388,13 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void EnterCurrentMonitor()
     {
+        // Якщо дивимось на головний монітор — відкриваємо MainTerminalUI
+        if (IsLookingAtMainMonitor() && terminalCanvas != null)
+        {
+            EnterMainTerminal();
+            return;
+        }
+
         MonitorInteractable monitor = GetCurrentMonitorData();
 
         if (monitor != null && MonitorUIController.Instance != null)
@@ -398,10 +406,6 @@ public class WorkstationChair : MonoBehaviour, IInteractable
             currentState = ChairState.InTerminal;
             HidePrompts();
             PlayerControlLock.Instance.Lock(this, true); // потрібен вільний курсор для кліків по UI
-        }
-        else if (IsLookingAtMainMonitor() && terminalCanvas != null)
-        {
-            EnterMainTerminal();
         }
     }
 
