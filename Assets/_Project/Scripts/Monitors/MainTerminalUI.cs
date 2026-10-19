@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -93,12 +94,12 @@ public class MainTerminalUI : MonoBehaviour
 
     [Header("Похибка та магнітне автодоведення (Game Feel)")]
     [Tooltip("Допустима похибка частоти (МГц)")]
-    public float toleranceFrequency = 3.5f;
+    public float toleranceFrequency = 8.0f;
     [Tooltip("Допустима похибка підсилення (dB)")]
-    public float toleranceGain = 6.0f;
+    public float toleranceGain = 10.0f;
     [Tooltip("Допустима похибка фази (градуси)")]
-    public float tolerancePhase = 35f;
-    [Tooltip("Магнітне притягування хвилі при близькому налаштуванні")]
+    public float tolerancePhase = 60.0f;
+    [Tooltip("Магнітне притягування хвилі та слайдерів при близькому налаштуванні")]
     public bool enableMagneticSnap = true;
 
     [Header("Камери")]
@@ -116,6 +117,27 @@ public class MainTerminalUI : MonoBehaviour
         "● КАМЕРА ? // СЕКРЕТНА"
     };
 
+    [Header("Кнопки камер (Camera Buttons)")]
+    public Image btnCam0;
+    public Image btnCam1;
+    public Image btnCam2;
+    public Image btnCam3;
+    public Image btnCamSecret;
+
+    [Header("Спрайти станів кнопок камер (Default та Active)")]
+    public Sprite sprBtnCam0Default;
+    public Sprite sprBtnCam0Active;
+    public Sprite sprBtnCam1Default;
+    public Sprite sprBtnCam1Active;
+    public Sprite sprBtnCam2Default;
+    public Sprite sprBtnCam2Active;
+    public Sprite sprBtnCam3Default;
+    public Sprite sprBtnCam3Active;
+    public Sprite sprBtnCamSecretDefault;
+    public Sprite sprBtnCamSecretActive;
+
+    public int currentCameraIndex = 0;
+
     [Header("Цільові параметри поточної передачі HQ")]
     public float targetFrequency = 44.1f;
     public float targetGain = 25f;
@@ -126,9 +148,23 @@ public class MainTerminalUI : MonoBehaviour
 
     private bool isMatched = false;
 
+    [Header("CRT Ефект увімкнення екрана")]
+    [Tooltip("Тривалість ефекту увімкнення монітора (секунди)")]
+    public float screenTurnOnDuration = 0.25f;
+    [Tooltip("Звук увімкнення ЕПТ монітора (клацання / гудіння)")]
+    public AudioClip crtTurnOnSound;
+
+    private CanvasGroup canvasGroup;
+    private Coroutine screenTurnOnCoroutine;
+
     private void Awake()
     {
         Instance = this;
+        canvasGroup = GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            canvasGroup = gameObject.AddComponent<CanvasGroup>();
+        }
     }
 
     private void OnEnable()
@@ -137,6 +173,43 @@ public class MainTerminalUI : MonoBehaviour
         {
             PlayerControlLock.Instance.Lock(this, true);
         }
+
+        if (canvasGroup != null)
+        {
+            if (screenTurnOnCoroutine != null) StopCoroutine(screenTurnOnCoroutine);
+            screenTurnOnCoroutine = StartCoroutine(CRTTurnOnRoutine());
+        }
+    }
+
+    private IEnumerator CRTTurnOnRoutine()
+    {
+        if (crtTurnOnSound != null)
+        {
+            AudioSource.PlayClipAtPoint(crtTurnOnSound, transform.position, 0.7f);
+        }
+
+        canvasGroup.alpha = 0f;
+        float elapsed = 0f;
+
+        // Швидке CRT розгортання свічення (люмінофор)
+        while (elapsed < screenTurnOnDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / screenTurnOnDuration);
+
+            // Аутентична крива ввімкнення: швидкий сплеск яскравості -> легке коливання -> плавна стабілізація на 1.0
+            float alpha = Mathf.SmoothStep(0f, 1f, t);
+            if (t > 0.1f && t < 0.3f)
+            {
+                alpha = Mathf.Lerp(0.35f, 0.85f, (t - 0.1f) / 0.2f);
+            }
+
+            canvasGroup.alpha = alpha;
+            yield return null;
+        }
+
+        canvasGroup.alpha = 1f;
+        screenTurnOnCoroutine = null;
     }
 
     private void OnDisable()
@@ -173,6 +246,9 @@ public class MainTerminalUI : MonoBehaviour
             btnExit.onClick.AddListener(ExitTerminal);
         }
 
+        // Автоматичне підключення кнопок камер
+        SetupCameraButtons();
+
         // 2. Автоматично чіпляємо слухачі на повзунки
         if (sliderFrequency != null) sliderFrequency.onValueChanged.AddListener(_ => OnSlidersChanged());
         if (sliderGain != null) sliderGain.onValueChanged.AddListener(_ => OnSlidersChanged());
@@ -193,6 +269,31 @@ public class MainTerminalUI : MonoBehaviour
         ApplyRoomSettings();
         SwitchCamera(0);
         OpenTab("signals");
+    }
+
+    private void SetupCameraButtons()
+    {
+        if (btnCam0 == null) btnCam0 = transform.Find("Panel_Cameras/Btn_Cam0_Node")?.GetComponent<Image>();
+        if (btnCam1 == null) btnCam1 = transform.Find("Panel_Cameras/Btn_Cam1_Windmills")?.GetComponent<Image>();
+        if (btnCam2 == null) btnCam2 = transform.Find("Panel_Cameras/Btn_Cam2_Corridors")?.GetComponent<Image>();
+        if (btnCam3 == null) btnCam3 = transform.Find("Panel_Cameras/Btn_Cam3_City")?.GetComponent<Image>();
+        if (btnCamSecret == null) btnCamSecret = transform.Find("Panel_Cameras/Btn_Cam_Secret")?.GetComponent<Image>();
+
+        SetupCamClick(btnCam0, 0);
+        SetupCamClick(btnCam1, 1);
+        SetupCamClick(btnCam2, 2);
+        SetupCamClick(btnCam3, 3);
+        SetupCamClick(btnCamSecret, 4);
+    }
+
+    private void SetupCamClick(Image btnImg, int camIndex)
+    {
+        if (btnImg == null) return;
+        Button b = btnImg.GetComponent<Button>();
+        if (b != null && b.onClick.GetPersistentEventCount() == 0)
+        {
+            b.onClick.AddListener(() => SwitchCamera(camIndex));
+        }
     }
 
     private void OnDestroy()
@@ -221,12 +322,29 @@ public class MainTerminalUI : MonoBehaviour
 
     void Update()
     {
-        // Магнітне автопритягування хвилі при близькому зведенні
-        if (isMatched && enableMagneticSnap && wavePlayer != null)
+        // Коли гравець наблизився до цільових значень — сигнал вважається правильним (isMatched),
+        // і слайдери разом з хвилею самі плавно дотягуються до ідеалу
+        if (isMatched && enableMagneticSnap)
         {
-            wavePlayer.frequency = Mathf.Lerp(wavePlayer.frequency, targetFrequency, Time.deltaTime * 8f);
-            wavePlayer.amplitude = Mathf.Lerp(wavePlayer.amplitude, targetGain, Time.deltaTime * 8f);
-            wavePlayer.phase = Mathf.Lerp(wavePlayer.phase, targetPhase, Time.deltaTime * 8f);
+            if (sliderFrequency != null && Mathf.Abs(sliderFrequency.value - targetFrequency) > 0.05f)
+            {
+                sliderFrequency.value = Mathf.MoveTowards(sliderFrequency.value, targetFrequency, Time.deltaTime * 30f);
+            }
+            if (sliderGain != null && Mathf.Abs(sliderGain.value - targetGain) > 0.05f)
+            {
+                sliderGain.value = Mathf.MoveTowards(sliderGain.value, targetGain, Time.deltaTime * 25f);
+            }
+            if (sliderPhase != null && Mathf.Abs(sliderPhase.value - targetPhase) > 0.05f)
+            {
+                sliderPhase.value = Mathf.MoveTowards(sliderPhase.value, targetPhase, Time.deltaTime * 140f);
+            }
+
+            if (wavePlayer != null)
+            {
+                wavePlayer.frequency = Mathf.Lerp(wavePlayer.frequency, targetFrequency, Time.deltaTime * 12f);
+                wavePlayer.amplitude = Mathf.Lerp(wavePlayer.amplitude, targetGain, Time.deltaTime * 12f);
+                wavePlayer.phase = Mathf.Lerp(wavePlayer.phase, targetPhase, Time.deltaTime * 12f);
+            }
         }
     }
 
@@ -257,6 +375,7 @@ public class MainTerminalUI : MonoBehaviour
                 break;
             case "cameras":
                 if (panelCameras != null) panelCameras.SetActive(true);
+                SwitchCamera(currentCameraIndex);
                 break;
             case "tasks":
                 if (panelTasks != null) panelTasks.SetActive(true);
@@ -276,6 +395,16 @@ public class MainTerminalUI : MonoBehaviour
         if (target != null)
         {
             btnImage.sprite = target;
+        }
+
+        Button b = btnImage.GetComponent<Button>();
+        if (b != null && b.transition == Selectable.Transition.SpriteSwap)
+        {
+            var ss = b.spriteState;
+            ss.highlightedSprite = activeSprite != null ? activeSprite : target;
+            ss.pressedSprite = activeSprite != null ? activeSprite : target;
+            ss.selectedSprite = target;
+            b.spriteState = ss;
         }
     }
 
@@ -358,31 +487,54 @@ public class MainTerminalUI : MonoBehaviour
         if (channelObjectShift3 != null) channelObjectShift3.SetActive(currentTargetRoom == TargetRoom.Street);
         if (channelObjectShiftSecret != null) channelObjectShiftSecret.SetActive(currentTargetRoom == TargetRoom.Secret);
 
+        if (channelBarImage != null)
+        {
+            switch (currentTargetRoom)
+            {
+                case TargetRoom.Windmills:
+                    if (sprCh1Default != null) channelBarImage.sprite = sprCh1Default;
+                    break;
+                case TargetRoom.Corridors:
+                    if (sprCh2Default != null) channelBarImage.sprite = sprCh2Default;
+                    break;
+                case TargetRoom.Street:
+                    if (sprCh3Default != null) channelBarImage.sprite = sprCh3Default;
+                    break;
+                case TargetRoom.Secret:
+                    if (sprSecretDefault != null) channelBarImage.sprite = sprSecretDefault;
+                    break;
+            }
+        }
+
+        GenerateRandomTargetSignal();
+    }
+
+    /// <summary>
+    /// Генерує випадкові цільові параметри осцилограми кожного разу, коли шукається новий сигнал
+    /// </summary>
+    public void GenerateRandomTargetSignal()
+    {
         switch (currentTargetRoom)
         {
             case TargetRoom.Windmills:
-                targetFrequency = 44.1f;
-                targetGain = 25f;
-                targetPhase = 180f;
-                if (channelBarImage != null && sprCh1Default != null) channelBarImage.sprite = sprCh1Default;
+                targetFrequency = Mathf.Round(Random.Range(25f, 50f) * 2f) / 2f;
+                targetGain = Mathf.Round(Random.Range(15f, 35f));
+                targetPhase = Mathf.Round(Random.Range(0f, 24f)) * 15f;
                 break;
             case TargetRoom.Corridors:
-                targetFrequency = 62.5f;
-                targetGain = 35f;
-                targetPhase = 90f;
-                if (channelBarImage != null && sprCh2Default != null) channelBarImage.sprite = sprCh2Default;
+                targetFrequency = Mathf.Round(Random.Range(45f, 70f) * 2f) / 2f;
+                targetGain = Mathf.Round(Random.Range(20f, 40f));
+                targetPhase = Mathf.Round(Random.Range(0f, 24f)) * 15f;
                 break;
             case TargetRoom.Street:
-                targetFrequency = 88.0f;
-                targetGain = 40f;
-                targetPhase = 270f;
-                if (channelBarImage != null && sprCh3Default != null) channelBarImage.sprite = sprCh3Default;
+                targetFrequency = Mathf.Round(Random.Range(65f, 92f) * 2f) / 2f;
+                targetGain = Mathf.Round(Random.Range(25f, 48f));
+                targetPhase = Mathf.Round(Random.Range(0f, 24f)) * 15f;
                 break;
             case TargetRoom.Secret:
-                targetFrequency = 13.3f;
-                targetGain = 50f;
-                targetPhase = 0f;
-                if (channelBarImage != null && sprSecretDefault != null) channelBarImage.sprite = sprSecretDefault;
+                targetFrequency = Mathf.Round(Random.Range(12f, 28f) * 2f) / 2f;
+                targetGain = Mathf.Round(Random.Range(30f, 50f));
+                targetPhase = Mathf.Round(Random.Range(0f, 24f)) * 15f;
                 break;
         }
 
@@ -393,6 +545,23 @@ public class MainTerminalUI : MonoBehaviour
             waveTarget.phase = targetPhase;
         }
 
+        // Встановлюємо початкове положення слайдерів гравця з помітним зміщенням від цілі,
+        // щоб потрібно було провести налаштування
+        if (sliderFrequency != null)
+        {
+            float offset = (targetFrequency > 55f) ? -28f : 28f;
+            sliderFrequency.value = Mathf.Clamp(targetFrequency + offset, 10f, 100f);
+        }
+        if (sliderGain != null)
+        {
+            sliderGain.value = Mathf.Clamp(targetGain - 18f, 0f, 50f);
+        }
+        if (sliderPhase != null)
+        {
+            sliderPhase.value = (targetPhase + 180f) % 360f;
+        }
+
+        isMatched = false;
         OnSlidersChanged();
     }
 
@@ -496,6 +665,8 @@ public class MainTerminalUI : MonoBehaviour
 
     public void SwitchCamera(int index)
     {
+        currentCameraIndex = index;
+
         if (cameraFeeds != null && index >= 0 && index < cameraFeeds.Length && cameraDisplay != null)
         {
             cameraDisplay.texture = cameraFeeds[index];
@@ -505,6 +676,13 @@ public class MainTerminalUI : MonoBehaviour
         {
             textCameraName.text = cameraTitles[index];
         }
+
+        // Оновлюємо візуальний стан кнопок камер: обрана кнопка стає активною і світиться, інші — дефолтні
+        SetTabVisual(btnCam0, sprBtnCam0Active, sprBtnCam0Default, index == 0);
+        SetTabVisual(btnCam1, sprBtnCam1Active, sprBtnCam1Default, index == 1);
+        SetTabVisual(btnCam2, sprBtnCam2Active, sprBtnCam2Default, index == 2);
+        SetTabVisual(btnCam3, sprBtnCam3Active, sprBtnCam3Default, index == 3);
+        SetTabVisual(btnCamSecret, sprBtnCamSecretActive, sprBtnCamSecretDefault, index == 4);
     }
 
     public void EnterTerminal()

@@ -37,6 +37,20 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     [SerializeField] private float monitorSwitchSpeed = 0.35f;
     [SerializeField] private AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
+    [Header("Зум та наближення до головного монітора")]
+    [Tooltip("Тривалість анімації наближення камери до монітора")]
+    [SerializeField] private float terminalZoomDuration = 0.38f;
+
+    [Tooltip("Кут огляду (FOV) камери під час роботи за терміналом")]
+    [SerializeField] private float terminalZoomFOV = 32f;
+
+    [Tooltip("Частка наближення камери вперед до монітора (0.25 = на 25% ближче до екрана)")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float terminalForwardStep = 0.25f;
+
+    [Tooltip("Крива згладжування наближення")]
+    [SerializeField] private AnimationCurve terminalZoomCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
+
     [Header("Підказки та Інтерфейс")]
     [Tooltip("Підказка 'Натисніть E щоб увійти' (видима, коли дивимось на монітор, у який можна зайти)")]
     [SerializeField] private GameObject enterPromptUI;
@@ -77,6 +91,12 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     private int currentMonitorIndex;
     private int ignoreLeaveUntilFrame = -1; // той самий Q/Esc, що закрив панель, не повинен одразу підняти зі стільця
     private Coroutine monitorRotateCoroutine;
+
+    private Camera playerCamera;
+    private float defaultFOV = 60f;
+    private Vector3 sittingDeskPos;
+    private Quaternion sittingDeskRot;
+    private Coroutine terminalZoomCoroutine;
 
     public ChairState State => currentState;
 
@@ -192,6 +212,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     private void OnEnable()
     {
         Instance = this;
+        if (controls == null) controls = new PlayerControls();
 
         // Карту Workstation вмикаємо лише коли гравець сидить (див. SitDownRoutine)
         controls.Workstation.LookLeft.performed += OnLookLeft;
@@ -202,6 +223,12 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void Start()
     {
+        if (playerCamera == null && Camera.main != null)
+        {
+            playerCamera = Camera.main;
+            defaultFOV = playerCamera.fieldOfView;
+        }
+
         // У Start, а не в OnEnable: до цього моменту всі Awake вже відпрацювали, Instance контролера існує
         if (MonitorUIController.Instance != null)
             MonitorUIController.Instance.PanelClosed += OnPanelClosed;
@@ -209,11 +236,14 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void OnDisable()
     {
-        controls.Workstation.LookLeft.performed -= OnLookLeft;
-        controls.Workstation.LookRight.performed -= OnLookRight;
-        controls.Workstation.Confirm.performed -= OnConfirm;
-        controls.Workstation.Leave.performed -= OnLeave;
-        controls.Workstation.Disable();
+        if (controls != null)
+        {
+            controls.Workstation.LookLeft.performed -= OnLookLeft;
+            controls.Workstation.LookRight.performed -= OnLookRight;
+            controls.Workstation.Confirm.performed -= OnConfirm;
+            controls.Workstation.Leave.performed -= OnLeave;
+            controls.Workstation.Disable();
+        }
     }
 
     private void OnDestroy()
@@ -409,30 +439,130 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         }
     }
 
-    /// <summary>Вхід у запасний Canvas головного монітора (можна викликати й з кнопки UI).</summary>
+    /// <summary>Вхід у Canvas головного монітора з кінематографічним наближенням.</summary>
     public void EnterMainTerminal()
     {
-        if (currentState != ChairState.SittingDesk) return;
+        if (currentState != ChairState.SittingDesk || isTransitioning) return;
+
+        if (terminalZoomCoroutine != null) StopCoroutine(terminalZoomCoroutine);
+        terminalZoomCoroutine = StartCoroutine(EnterTerminalRoutine());
+    }
+
+    private IEnumerator EnterTerminalRoutine()
+    {
+        isTransitioning = true;
+        HidePrompts();
+
+        if (playerCamera == null && Camera.main != null) playerCamera = Camera.main;
+        if (playerCamera != null && (defaultFOV <= 0f || defaultFOV > 89f)) defaultFOV = playerCamera.fieldOfView;
+
+        sittingDeskPos = cameraHolder.position;
+        sittingDeskRot = cameraHolder.rotation;
+
+        Transform targetMon = GetCurrentMonitorTarget();
+        Vector3 monitorPos = targetMon != null ? targetMon.position : (sittingDeskPos + cameraHolder.forward * 1.5f);
+
+        Vector3 targetZoomPos = Vector3.Lerp(sittingDeskPos, monitorPos, terminalForwardStep);
+        Quaternion targetZoomRot = Quaternion.LookRotation(monitorPos - targetZoomPos);
+
+        float startFOV = playerCamera != null ? playerCamera.fieldOfView : defaultFOV;
+        float targetFOV = terminalZoomFOV;
+
+        float elapsed = 0f;
+        while (elapsed < terminalZoomDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / terminalZoomDuration);
+            float curveT = terminalZoomCurve != null ? terminalZoomCurve.Evaluate(t) : Mathf.SmoothStep(0f, 1f, t);
+
+            cameraHolder.position = Vector3.Lerp(sittingDeskPos, targetZoomPos, curveT);
+            cameraHolder.rotation = Quaternion.Slerp(sittingDeskRot, targetZoomRot, curveT);
+
+            if (playerCamera != null)
+            {
+                playerCamera.fieldOfView = Mathf.Lerp(startFOV, targetFOV, curveT);
+            }
+
+            // На 40% наближення вмикаємо інтерфейс — CRT екран плавно оживає просто під час руху камери
+            if (t >= 0.4f && terminalCanvas != null && !terminalCanvas.activeSelf)
+            {
+                terminalCanvas.SetActive(true);
+            }
+
+            yield return null;
+        }
+
+        cameraHolder.position = targetZoomPos;
+        cameraHolder.rotation = targetZoomRot;
+        if (playerCamera != null) playerCamera.fieldOfView = targetFOV;
+
+        if (terminalCanvas != null && !terminalCanvas.activeSelf)
+        {
+            terminalCanvas.SetActive(true);
+        }
 
         currentState = ChairState.InTerminal;
         panelOpen = false;
-        HidePrompts();
-
-        if (terminalCanvas != null) terminalCanvas.SetActive(true);
-        PlayerControlLock.Instance.Lock(this, true);
+        PlayerControlLock.Instance.Lock(this, true); // вільний курсор для кліків по UI
+        isTransitioning = false;
+        terminalZoomCoroutine = null;
     }
 
-    /// <summary>Вихід із запасного Canvas назад до огляду стільця (можна викликати й з кнопки UI).</summary>
+    /// <summary>Вихід із Canvas назад до огляду стільця з плавним від'їздом камери.</summary>
     public void ExitMainTerminal()
     {
-        if (currentState != ChairState.InTerminal || panelOpen) return;
+        if (currentState != ChairState.InTerminal || panelOpen || isTransitioning) return;
 
-        if (terminalCanvas != null) terminalCanvas.SetActive(false);
+        if (terminalZoomCoroutine != null) StopCoroutine(terminalZoomCoroutine);
+        terminalZoomCoroutine = StartCoroutine(ExitTerminalRoutine());
+    }
+
+    private IEnumerator ExitTerminalRoutine()
+    {
+        isTransitioning = true;
+        PlayerControlLock.Instance.Lock(this, false); // заблокувати курсор
+
+        if (terminalCanvas != null)
+        {
+            terminalCanvas.SetActive(false);
+        }
         SetWorkstationHighlight(false);
 
+        Vector3 startZoomPos = cameraHolder.position;
+        Quaternion startZoomRot = cameraHolder.rotation;
+        float startFOV = playerCamera != null ? playerCamera.fieldOfView : terminalZoomFOV;
+
+        Vector3 targetPos = sittingDeskPos != Vector3.zero ? sittingDeskPos : (sitPosition != null ? sitPosition.position : cameraHolder.position);
+        Quaternion targetRot = sittingDeskRot != Quaternion.identity ? sittingDeskRot : cameraHolder.rotation;
+
+        float targetFOV = defaultFOV > 0f ? defaultFOV : 60f;
+
+        float elapsed = 0f;
+        while (elapsed < terminalZoomDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / terminalZoomDuration);
+            float curveT = terminalZoomCurve != null ? terminalZoomCurve.Evaluate(t) : Mathf.SmoothStep(0f, 1f, t);
+
+            cameraHolder.position = Vector3.Lerp(startZoomPos, targetPos, curveT);
+            cameraHolder.rotation = Quaternion.Slerp(startZoomRot, targetRot, curveT);
+
+            if (playerCamera != null)
+            {
+                playerCamera.fieldOfView = Mathf.Lerp(startFOV, targetFOV, curveT);
+            }
+
+            yield return null;
+        }
+
+        cameraHolder.position = targetPos;
+        cameraHolder.rotation = targetRot;
+        if (playerCamera != null) playerCamera.fieldOfView = targetFOV;
+
         currentState = ChairState.SittingDesk;
-        PlayerControlLock.Instance.Lock(this, false); // курсор знову заблокований
         UpdatePromptsVisibility();
+        isTransitioning = false;
+        terminalZoomCoroutine = null;
     }
 
     // Панель MonitorUIController закрита (Q/Esc або кнопка)
@@ -513,6 +643,8 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
         Vector3 startPos = cameraHolder.position;
         Quaternion startRot = cameraHolder.rotation;
+        float startFOV = playerCamera != null ? playerCamera.fieldOfView : (defaultFOV > 0f ? defaultFOV : 60f);
+        float targetFOV = defaultFOV > 0f ? defaultFOV : 60f;
 
         Transform parent = cameraHolder.parent;
         Vector3 targetPos = parent != null ? parent.TransformPoint(originalCameraLocalPos) : originalCameraLocalPos;
@@ -526,11 +658,18 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
             cameraHolder.position = Vector3.Lerp(startPos, targetPos, t);
             cameraHolder.rotation = Quaternion.Slerp(startRot, targetRot, t);
+
+            if (playerCamera != null)
+            {
+                playerCamera.fieldOfView = Mathf.Lerp(startFOV, targetFOV, t);
+            }
+
             yield return null;
         }
 
         cameraHolder.localPosition = originalCameraLocalPos;
         cameraHolder.localRotation = originalCameraLocalRot;
+        if (playerCamera != null) playerCamera.fieldOfView = targetFOV;
 
         if (crosshair != null) crosshair.SetActive(true);
         PlayerControlLock.Instance.Unlock(this);

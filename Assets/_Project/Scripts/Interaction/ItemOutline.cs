@@ -38,6 +38,10 @@ public class ItemOutline : MonoBehaviour
     [Tooltip("Об'єкти, які підсвічуються разом із цим (наприклад: стілець + монітори)")]
     [SerializeField] private List<ItemOutline> linkedOutlines = new List<ItemOutline>();
 
+    [Header("Виключення з контуру")]
+    [Tooltip("Рендерери, які не повинні отримувати контур (наприклад, скло екрана)")]
+    [SerializeField] private List<Renderer> excludedRenderers = new List<Renderer>();
+
     private Renderer[] targetRenderers;
     private MaterialPropertyBlock propertyBlock;
     private bool isOutlined = false;
@@ -56,13 +60,45 @@ public class ItemOutline : MonoBehaviour
 
     private void Init()
     {
-        targetRenderers = GetComponentsInChildren<Renderer>(true);
         if (outlineMaterial == null)
         {
             #if UNITY_EDITOR
             outlineMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_ItemOutline.mat");
             #endif
         }
+
+        var allRenderers = GetComponentsInChildren<Renderer>(true);
+        var filtered = new List<Renderer>();
+
+        foreach (var r in allRenderers)
+        {
+            if (r == null) continue;
+
+            string n = r.gameObject.name.ToLower();
+            bool isExcluded = n.Contains("screen") || n.Contains("glass") || n.Contains("display") 
+                           || n.Contains("quad") || n.Contains("plane")
+                           || r.GetComponent<NoOutline>() != null 
+                           || r.GetComponentInParent<NoOutline>() != null
+                           || (excludedRenderers != null && excludedRenderers.Contains(r));
+
+            if (isExcluded)
+            {
+                // Якщо на екран випадково потрапив матеріал контуру — негайно знімаємо його
+                if (outlineMaterial != null && r.sharedMaterials != null)
+                {
+                    var mats = new List<Material>(r.sharedMaterials);
+                    if (mats.Remove(outlineMaterial))
+                    {
+                        r.sharedMaterials = mats.ToArray();
+                    }
+                }
+                continue;
+            }
+
+            filtered.Add(r);
+        }
+
+        targetRenderers = filtered.ToArray();
     }
 
     private void OnValidate()
