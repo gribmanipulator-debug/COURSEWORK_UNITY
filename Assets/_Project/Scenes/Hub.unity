@@ -878,9 +878,10 @@ MonoBehaviour:
   sourcePortalAnchorId: CinemaDoorToHub
   destinationPortal: {fileID: 1363462398}
   portalCamera: {fileID: 99179423}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
 --- !u!114 &99179422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1830,6 +1831,7 @@ MonoBehaviour:
   door: {fileID: 4096949752309201464}
   viewPoint: {fileID: 2044477677}
   responseTime: 0.25
+  autoExitDelay: 0.5
 --- !u!1 &366381009
 GameObject:
   m_ObjectHideFlags: 0
@@ -5996,7 +5998,7 @@ Transform:
   m_GameObject: {fileID: 1030050104}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -9.071, y: 1.35, z: -1.429}
+  m_LocalPosition: {x: -9.008, y: 1.35, z: -1.493}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -7947,7 +7949,7 @@ Transform:
   m_GameObject: {fileID: 1327033435}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -1, z: 0, w: 0}
-  m_LocalPosition: {x: -10.045, y: 1.474, z: -0.783}
+  m_LocalPosition: {x: -9.662, y: 1.332, z: -0.783}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9048,9 +9050,10 @@ MonoBehaviour:
   sourcePortalAnchorId: VitryakyDoorToHub
   destinationPortal: {fileID: 1897997702}
   portalCamera: {fileID: 1455586529}
+  useObliqueClip: 0
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
 --- !u!114 &1455586532
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11795,6 +11798,37 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4f4a955ce5fc02e41a6343b3548e6bae, type: 3}
+--- !u!1 &1789325710
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1789325711}
+  m_Layer: 0
+  m_Name: ValvePivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1789325711
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1789325710}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -9.638, y: 1.338, z: -0.771}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3715639821666082957}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1793305536 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ea7998823e0cffe49ab2ad4e640b330a, type: 3}
@@ -12539,9 +12573,10 @@ MonoBehaviour:
   sourcePortalAnchorId: StreetDoorToHub
   destinationPortal: {fileID: 151956557}
   portalCamera: {fileID: 1859478348}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
 --- !u!114 &1859478346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13393,9 +13428,10 @@ MonoBehaviour:
   sourcePortalAnchorId: DreamcoreDoorToHub
   destinationPortal: {fileID: 1716392156}
   portalCamera: {fileID: 2007766046}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
 --- !u!114 &2007766044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13718,7 +13754,7 @@ Transform:
   m_GameObject: {fileID: 2044477676}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -1, z: 0, w: 0}
-  m_LocalPosition: {x: -9.621, y: 1.419, z: -0.364}
+  m_LocalPosition: {x: -9.621, y: 1.419, z: -0.175}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16346,7 +16382,7 @@ Transform:
   m_GameObject: {fileID: 5533886281338701686}
   serializedVersion: 2
   m_LocalRotation: {x: 0.50000006, y: 0.49999988, z: 0.50000006, w: -0.4999999}
-  m_LocalPosition: {x: -9.782355, y: 0.61399823, z: -1.062517}
+  m_LocalPosition: {x: -9.679, y: 0.881, z: -1.063}
   m_LocalScale: {x: 0.031828094, y: 0.031828094, z: 0.031828094}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -16654,7 +16690,7 @@ Transform:
   m_GameObject: {fileID: 1861505418311152518}
   serializedVersion: 2
   m_LocalRotation: {x: 0.50000006, y: -0.50000006, z: 0.49999994, w: -0.5}
-  m_LocalPosition: {x: 5.201454, y: 5.459999, z: 9.033154}
+  m_LocalPosition: {x: 5.201454, y: 5.3, z: 9.033154}
   m_LocalScale: {x: 10, y: 275.43732, z: 50}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18574,7 +18610,7 @@ Transform:
   m_GameObject: {fileID: 1627155279713525872}
   serializedVersion: 2
   m_LocalRotation: {x: -0.5000001, y: -0.49999988, z: -0.5000001, w: -0.49999997}
-  m_LocalPosition: {x: 1.5, y: -10.2, z: 26.4}
+  m_LocalPosition: {x: 1.5, y: -10.2, z: 27.18}
   m_LocalScale: {x: 0.5655384, y: 0.5655384, z: 0.56553835}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -20089,8 +20125,8 @@ Transform:
   m_GameObject: {fileID: 7597416697968653965}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0.00000023040467, z: -0.0000002304047, w: 0.7071067}
-  m_LocalPosition: {x: -24.759754, y: 29.634, z: -61.751087}
-  m_LocalScale: {x: 10, y: 275.43735, z: 57.515}
+  m_LocalPosition: {x: -24.759754, y: 29.634, z: -61.633}
+  m_LocalScale: {x: 10, y: 287.61166, z: 57.515}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 463385099864422393}
@@ -22696,7 +22732,7 @@ Transform:
   m_GameObject: {fileID: 4096949752309201463}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -23.54, y: 22.18, z: -16.137}
+  m_LocalPosition: {x: -23.166, y: 22.219, z: -17.819}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -22706,6 +22742,7 @@ Transform:
   - {fileID: 914689698781650635}
   - {fileID: 8849398500359964511}
   - {fileID: 1327033436}
+  - {fileID: 1789325711}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!33 &3720868385781419656
@@ -23631,16 +23668,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmoredDoorController
   doorId: Windmills
   preloader: {fileID: 406451228}
-  doorLeaf: {fileID: 0}
+  doorLeaf: {fileID: 7698419141865579169}
   leafOpenEuler: {x: 0, y: 100, z: 0}
   leafOpenPosition: {x: 0, y: 0, z: 0}
   leafOpenTime: 1.2
   valveVisual: {fileID: 2021477594}
+  valvePivot: {fileID: 1789325711}
   valveAxis: 2
   valveTurns: 3
   valveSpeed: 0.12
   bolts: []
   boltSlideOffset: {x: 0, y: 0.1, z: 0}
+  debugValveProgress: 0
+  debugLeafAmount: 0
+  debugUnlocked: 0
 --- !u!33 &4120424551562142177
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -25654,8 +25695,8 @@ Transform:
   m_GameObject: {fileID: 2466643142274354184}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000013767877, y: 0.7071068, z: 0.70710677, w: 0.00000013767878}
-  m_LocalPosition: {x: -14.939754, y: 29.634, z: -67.091095}
-  m_LocalScale: {x: 10, y: 275.43735, z: 57.515}
+  m_LocalPosition: {x: -14.939754, y: 29.634, z: -67.257}
+  m_LocalScale: {x: 10, y: 292.62463, z: 57.515}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 463385099864422393}
@@ -28686,7 +28727,7 @@ Transform:
   m_GameObject: {fileID: 4966267929990246667}
   serializedVersion: 2
   m_LocalRotation: {x: 0.50000006, y: -0.50000006, z: 0.49999994, w: -0.5}
-  m_LocalPosition: {x: 5.201454, y: 3.46, z: 8.033154}
+  m_LocalPosition: {x: 5.201454, y: 3.42, z: 8.033154}
   m_LocalScale: {x: 10, y: 275.43732, z: 50}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -28841,7 +28882,8 @@ GameObject:
   - component: {fileID: 7698419141865579169}
   - component: {fileID: 6743472214641038220}
   - component: {fileID: 1144821853646615523}
-  m_Layer: 0
+  - component: {fileID: 7698419141865579170}
+  m_Layer: 7
   m_Name: Cube.011
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31347,6 +31389,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8605728091473598043}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7698419141865579170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6571617286923859372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7232d6a5dc7a9eb45af4b19949999a23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArmoredDoorLeafInteractable
+  door: {fileID: 4096949752309201464}
 --- !u!4 &7712157951881975847
 Transform:
   m_ObjectHideFlags: 0
@@ -33344,8 +33399,8 @@ Transform:
   m_GameObject: {fileID: 3603281968321963435}
   serializedVersion: 2
   m_LocalRotation: {x: 0.50000006, y: 0.49999988, z: 0.50000006, w: -0.49999994}
-  m_LocalPosition: {x: -0.933321, y: -0.89578784, z: 0.24186528}
-  m_LocalScale: {x: 0.5443436, y: 0.5443436, z: 0.20412883}
+  m_LocalPosition: {x: -0.92479324, y: -0.90497935, z: 0.3058691}
+  m_LocalScale: {x: 0.5443436, y: 0.44090748, z: 0.20619057}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7698419141865579169}
@@ -33954,7 +34009,7 @@ Transform:
   m_GameObject: {fileID: 4672125120206882435}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071069, y: 0, z: 0, w: 0.7071067}
-  m_LocalPosition: {x: -9.955737, y: 1.4802073, z: -1.0233134}
+  m_LocalPosition: {x: -9.852, y: 1.747, z: -1.024}
   m_LocalScale: {x: 0.020000003, y: 0.020000003, z: 0.020000003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -34805,7 +34860,7 @@ Transform:
   m_GameObject: {fileID: 7517972994431632985}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: -0.49999994, z: -0.49999997, w: 0.50000006}
-  m_LocalPosition: {x: -19.045103, y: 29.65, z: -57.25617}
+  m_LocalPosition: {x: -19.045103, y: 29.65, z: -56.91}
   m_LocalScale: {x: 9.999999, y: 273.5461, z: 57.515}
   m_ConstrainProportionsScale: 0
   m_Children: []

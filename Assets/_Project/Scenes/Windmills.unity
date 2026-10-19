@@ -909,7 +909,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.5
   far clip plane: 1000
   field of view: 60
   orthographic: 0
@@ -959,9 +959,10 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToVitryaky
   destinationPortal: {fileID: 804970981}
   portalCamera: {fileID: 1079999737}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
 --- !u!114 &1079999740
 MonoBehaviour:
   m_ObjectHideFlags: 0

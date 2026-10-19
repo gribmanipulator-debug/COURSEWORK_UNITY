@@ -9,6 +9,8 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
     [SerializeField] private Transform viewPoint;
     [Tooltip("Скільки секунд вентиль розганяється й гальмується (менше = різкіше)")]
     [SerializeField] private float responseTime = 0.25f;
+    [Tooltip("Скільки секунд утримувати вентиль на краю, щоб вийти автоматично")]
+    [SerializeField] private float autoExitDelay = 0.5f;
 
     private PlayerControls controls;
     private bool active;
@@ -43,9 +45,14 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
     {
         if (active) return;
 
-        if (door == null || viewPoint == null || PlayerControlLock.Instance == null)
+        if (door == null || viewPoint == null)
         {
-            Debug.LogError("ArmoredDoorValve: заповни Door і View Point, а PlayerControlLock має бути на Player", this);
+            Debug.LogError("ArmoredDoorValve: заповни Door і View Point", this);
+            return;
+        }
+        if (PlayerControlLock.Instance == null)
+        {
+            Debug.LogError("PlayerControlLock немає в сцені. Додай його на Player.", this);
             return;
         }
 
@@ -78,6 +85,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
         yield return PlayerControlLock.Instance.FocusRoutine(this, viewPoint, 0.5f, false);
 
         float smoothed = 0f;
+        float endTimer = 0f;
 
         while (!closeRequested)
         {
@@ -89,6 +97,24 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
             {
                 bool ok = door.SetValveProgress(door.ValveProgress - smoothed * door.ValveSpeed * Time.deltaTime);
                 if (!ok) smoothed = 0f;
+            }
+
+            // Дійшли до краю в бік руху: виходимо автоматично
+            bool openEnd = x < -0.1f && door.ValveProgress >= 0.999f;
+            bool closedEnd = x > 0.1f && door.ValveProgress <= 0.001f;
+
+            if (openEnd || closedEnd)
+            {
+                endTimer += Time.deltaTime;
+                if (endTimer >= autoExitDelay)
+                {
+                    door.Say(openEnd ? "ЗАСУВИ ВІДКРИТО. МОЖНА ВІДЧИНЯТИ ДВЕРІ" : "ДВЕРІ ЗАБЛОКОВАНО ЗАСУВАМИ");
+                    break;
+                }
+            }
+            else
+            {
+                endTimer = 0f;
             }
 
             yield return null;

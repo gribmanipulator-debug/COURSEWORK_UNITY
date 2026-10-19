@@ -10,7 +10,11 @@ public class ArmoredDoorController : MonoBehaviour
     public static event Action<string> OnMessage;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => openDoor = null;
+    private static void ResetStatics()
+    {
+        openDoor = null;
+        OnMessage = null;
+    }
 
     public enum LocalAxis { X, Y, Z }
 
@@ -27,8 +31,11 @@ public class ArmoredDoorController : MonoBehaviour
     [SerializeField] private float leafOpenTime = 1.2f;
 
     [Header("Вентиль")]
+    [Tooltip("Меш ручки, який обертається")]
     [SerializeField] private Transform valveVisual;
-    [Tooltip("Локальна вісь вентиля, що дивиться НАЗОВНІ з його лицьової сторони")]
+    [Tooltip("Порожній об'єкт у ЦЕНТРІ колеса, його синя вісь Z дивиться назовні. Вентиль крутиться навколо нього, навіть якщо pivot меша збоку")]
+    [SerializeField] private Transform valvePivot;
+    [Tooltip("Використовується, лише коли Valve Pivot порожній: локальна вісь меша")]
     [SerializeField] private LocalAxis valveAxis = LocalAxis.Z;
     [FormerlySerializedAs("valveTotalTurns")]
     [Tooltip("Скільки обертів до повного відкриття засувів. Від'ємне значення міняє напрямок")]
@@ -40,6 +47,11 @@ public class ArmoredDoorController : MonoBehaviour
     [SerializeField] private Transform[] bolts;
     [SerializeField] private Vector3 boltSlideOffset = new Vector3(0f, 0.1f, 0f);
 
+    [Header("Стан (лише для перегляду в Play Mode)")]
+    [SerializeField] private float debugValveProgress;
+    [SerializeField] private float debugLeafAmount;
+    [SerializeField] private bool debugUnlocked;
+
     public string DoorId => doorId;
     public bool IsUnlocked { get; private set; }
     public float ValveProgress { get; private set; }
@@ -49,7 +61,10 @@ public class ArmoredDoorController : MonoBehaviour
 
     private Vector3 leafClosedPos;
     private Quaternion leafClosedRot;
+    private Vector3 valveClosedPos;
     private Quaternion valveClosedRot;
+    private Vector3 pivotInParent;
+    private Vector3 axisInParent;
     private Vector3[] boltClosedPos;
 
     private float leafAmount;
@@ -64,9 +79,25 @@ public class ArmoredDoorController : MonoBehaviour
         {
             leafClosedPos = doorLeaf.localPosition;
             leafClosedRot = doorLeaf.localRotation;
+
+            if (doorLeaf.gameObject.isStatic)
+                Debug.LogWarning($"[ArmoredDoor {doorId}] Door Leaf позначений Static і не рухатиметься. Зніми галочку Static.", this);
         }
 
-        if (valveVisual != null) valveClosedRot = valveVisual.localRotation;
+        if (valveVisual != null)
+        {
+            valveClosedPos = valveVisual.localPosition;
+            valveClosedRot = valveVisual.localRotation;
+
+            if (valvePivot != null)
+            {
+                Transform parent = valveVisual.parent;
+                pivotInParent = parent != null ? parent.InverseTransformPoint(valvePivot.position) : valvePivot.position;
+                axisInParent = parent != null
+                    ? parent.InverseTransformDirection(valvePivot.forward).normalized
+                    : valvePivot.forward;
+            }
+        }
 
         if (bolts != null)
         {
@@ -91,6 +122,10 @@ public class ArmoredDoorController : MonoBehaviour
 
     private void Update()
     {
+        debugValveProgress = ValveProgress;
+        debugLeafAmount = leafAmount;
+        debugUnlocked = IsUnlocked;
+
         if (Mathf.Approximately(leafAmount, leafTarget)) return;
 
         leafAmount = Mathf.MoveTowards(leafAmount, leafTarget,
@@ -171,7 +206,7 @@ public class ArmoredDoorController : MonoBehaviour
 
         if (!BoltsRetracted)
         {
-            Say("ЗАСУВИ ЗАКРИТІ. ВІДКРУТІТЬ ВЕНТИЛЬ");
+            Say($"ЗАСУВИ ЗАКРИТІ. ВІДКРУТІТЬ ВЕНТИЛЬ ({ValveProgress * 100f:F0}%)");
             return;
         }
 
@@ -191,12 +226,23 @@ public class ArmoredDoorController : MonoBehaviour
     {
         if (valveVisual != null)
         {
-            Vector3 axis = valveAxis == LocalAxis.X ? Vector3.right
-                         : valveAxis == LocalAxis.Y ? Vector3.up
-                         : Vector3.forward;
+            float angle = ValveProgress * valveTurns * 360f;
 
-            valveVisual.localRotation = valveClosedRot *
-                Quaternion.AngleAxis(ValveProgress * valveTurns * 360f, axis);
+            if (valvePivot != null)
+            {
+                // Обертання навколо центру колеса, а не навколо pivot меша
+                Quaternion q = Quaternion.AngleAxis(angle, axisInParent);
+                valveVisual.localRotation = q * valveClosedRot;
+                valveVisual.localPosition = pivotInParent + q * (valveClosedPos - pivotInParent);
+            }
+            else
+            {
+                Vector3 axis = valveAxis == LocalAxis.X ? Vector3.right
+                             : valveAxis == LocalAxis.Y ? Vector3.up
+                             : Vector3.forward;
+
+                valveVisual.localRotation = valveClosedRot * Quaternion.AngleAxis(angle, axis);
+            }
         }
 
         if (bolts != null && boltClosedPos != null)
@@ -206,4 +252,27 @@ public class ArmoredDoorController : MonoBehaviour
                     bolts[i].localPosition = boltClosedPos[i] + boltSlideOffset * ValveProgress;
         }
     }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (valvePivot == null) return;
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(valvePivot.position, 0.03f);
+        Gizmos.DrawLine(valvePivot.position, valvePivot.position + valvePivot.forward * 0.3f);
+    }
+
+    // ---- Тестові команди (Play Mode: ПКМ по заголовку компонента) ----
+
+    [ContextMenu("Test: 1. Розблокувати")]
+    private void TestUnlock() { if (Application.isPlaying) Unlock(); }
+
+    [ContextMenu("Test: 2. Вентиль на 100%")]
+    private void TestValveOpen() { if (Application.isPlaying) SetValveProgress(1f); }
+
+    [ContextMenu("Test: 3. Відчинити/зачинити стулку")]
+    private void TestLeaf() { if (Application.isPlaying) TryToggleLeaf(); }
+
+    [ContextMenu("Test: 4. Вентиль на 0%")]
+    private void TestValveClose() { if (Application.isPlaying) SetValveProgress(0f); }
 }
