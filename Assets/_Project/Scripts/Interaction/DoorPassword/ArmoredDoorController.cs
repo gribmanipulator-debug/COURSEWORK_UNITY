@@ -30,6 +30,15 @@ public class ArmoredDoorController : MonoBehaviour
     [Tooltip("Скільки секунд відчиняється стулка")]
     [SerializeField] private float leafOpenTime = 1.2f;
 
+    public enum LeafAxisMode { WorldUp, LocalX, LocalY, LocalZ, CustomEuler }
+
+    [Tooltip("Навколо чого обертається стулка. WorldUp: навколо вертикалі світу, як у звичайних дверей")]
+    [SerializeField] private LeafAxisMode leafAxisMode = LeafAxisMode.WorldUp;
+    [Tooltip("Кут відчинення в градусах. Від'ємне значення відчиняє в інший бік")]
+    [SerializeField] private float leafOpenAngle = 90f;
+
+    private Vector3 leafAxisInParent;
+
     [Header("Вентиль")]
     [Tooltip("Меш ручки, який обертається")]
     [SerializeField] private Transform valveVisual;
@@ -79,6 +88,10 @@ public class ArmoredDoorController : MonoBehaviour
         {
             leafClosedPos = doorLeaf.localPosition;
             leafClosedRot = doorLeaf.localRotation;
+            Transform leafParent = doorLeaf.parent;
+            leafAxisInParent = leafParent != null
+                ? leafParent.InverseTransformDirection(Vector3.up).normalized
+                : Vector3.up;
 
             if (doorLeaf.gameObject.isStatic)
                 Debug.LogWarning($"[ArmoredDoor {doorId}] Door Leaf позначений Static і не рухатиметься. Зніми галочку Static.", this);
@@ -218,8 +231,28 @@ public class ArmoredDoorController : MonoBehaviour
         if (doorLeaf == null) return;
 
         float k = Mathf.SmoothStep(0f, 1f, leafAmount);
+        float angle = leafOpenAngle * k;
+
         doorLeaf.localPosition = leafClosedPos + leafOpenPosition * k;
-        doorLeaf.localRotation = leafClosedRot * Quaternion.Euler(leafOpenEuler * k);
+
+        switch (leafAxisMode)
+        {
+            case LeafAxisMode.WorldUp:
+                doorLeaf.localRotation = Quaternion.AngleAxis(angle, leafAxisInParent) * leafClosedRot;
+                break;
+            case LeafAxisMode.LocalX:
+                doorLeaf.localRotation = leafClosedRot * Quaternion.AngleAxis(angle, Vector3.right);
+                break;
+            case LeafAxisMode.LocalY:
+                doorLeaf.localRotation = leafClosedRot * Quaternion.AngleAxis(angle, Vector3.up);
+                break;
+            case LeafAxisMode.LocalZ:
+                doorLeaf.localRotation = leafClosedRot * Quaternion.AngleAxis(angle, Vector3.forward);
+                break;
+            default:
+                doorLeaf.localRotation = leafClosedRot * Quaternion.Euler(leafOpenEuler * k);
+                break;
+        }
     }
 
     private void ApplyValve()
@@ -255,13 +288,68 @@ public class ArmoredDoorController : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (valvePivot == null) return;
+        if (doorLeaf != null)
+        {
+            Vector3 axis = Vector3.up;
+            if (leafAxisMode == LeafAxisMode.LocalX) axis = doorLeaf.right;
+            else if (leafAxisMode == LeafAxisMode.LocalY) axis = doorLeaf.up;
+            else if (leafAxisMode == LeafAxisMode.LocalZ) axis = doorLeaf.forward;
 
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(valvePivot.position, 0.03f);
-        Gizmos.DrawLine(valvePivot.position, valvePivot.position + valvePivot.forward * 0.3f);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(doorLeaf.position - axis * 1.2f, doorLeaf.position + axis * 1.2f);
+            Gizmos.DrawWireSphere(doorLeaf.position, 0.04f);
+        }
+
+        if (valvePivot != null)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(valvePivot.position, 0.03f);
+            Gizmos.DrawLine(valvePivot.position, valvePivot.position + valvePivot.forward * 0.3f);
+        }
+    }
+    [ContextMenu("Перевірити збірку (результат у Console)")]
+    private void ValidateSetup()
+    {
+        var keypads = GetComponentsInChildren<ArmoredDoorKeypad>(true);
+        var valves = GetComponentsInChildren<ArmoredDoorValve>(true);
+        var leaves = GetComponentsInChildren<ArmoredDoorLeafInteractable>(true);
+
+        Debug.Log($"[Перевірка {doorId}] клавіатур: {keypads.Length}, вентилів: {valves.Length}, стулок: {leaves.Length}", this);
+
+        foreach (var k in keypads) ReportPart("Клавіатура", k.gameObject, k.ViewPoint, true);
+        foreach (var v in valves) ReportPart("Вентиль", v.gameObject, v.ViewPoint, true);
+        foreach (var l in leaves) ReportPart("Стулка", l.gameObject, null, false);
+
+        foreach (var k in keypads)
+        {
+            foreach (var v in valves)
+            {
+                if (k.ViewPoint != null && k.ViewPoint == v.ViewPoint)
+                    Debug.LogError($"[Перевірка {doorId}] Клавіатура і вентиль використовують ОДИН View Point '{k.ViewPoint.name}'. Це і є причина.", k);
+
+                if (k.gameObject == v.gameObject)
+                    Debug.LogError($"[Перевірка {doorId}] Клавіатура і вентиль стоять на ОДНОМУ об'єкті '{k.name}'. Розділи їх: у кожного має бути свій об'єкт і колайдер.", k);
+            }
+        }
     }
 
+    private void ReportPart(string kind, GameObject go, Transform viewPoint, bool needsViewPoint)
+    {
+        string layer = LayerMask.LayerToName(go.layer);
+        bool hasCollider = go.GetComponent<Collider>() != null;
+        int interactables = go.GetComponents<IInteractable>().Length;
+
+        string vp = "не потрібен";
+        if (needsViewPoint)
+        {
+            vp = viewPoint == null
+                ? "НЕ ЗАПОВНЕНО"
+                : $"'{viewPoint.name}' ({Vector3.Distance(viewPoint.position, go.transform.position):F2} м від об'єкта)";
+        }
+
+        Debug.Log($"[Перевірка {doorId}] {kind}: об'єкт '{go.name}', шар {layer}, " +
+                  $"колайдер {(hasCollider ? "є" : "НЕМАЄ")}, інтерактивних скриптів на ньому: {interactables}, View Point: {vp}", go);
+    }
     // ---- Тестові команди (Play Mode: ПКМ по заголовку компонента) ----
 
     [ContextMenu("Test: 1. Розблокувати")]

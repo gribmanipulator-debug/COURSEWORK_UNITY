@@ -16,6 +16,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
     private bool active;
     private bool closeRequested;
 
+    public Transform ViewPoint => viewPoint;
     private void Awake()
     {
         controls = new PlayerControls();
