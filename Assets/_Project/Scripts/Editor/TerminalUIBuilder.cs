@@ -78,7 +78,7 @@ public class TerminalUIBuilder : EditorWindow
         SetupCamerasPanel(pCameras.transform, terminalScript);
 
         // 7. Налаштування екрану: ЗАВДАННЯ
-        SetupTasksPanel(pTasks.transform);
+        SetupTasksPanel(pTasks.transform, terminalScript);
 
         // 8. Налаштування екрану: ЗВІТ
         SetupReportPanel(pReport.transform, terminalScript);
@@ -302,12 +302,85 @@ public class TerminalUIBuilder : EditorWindow
         CreateCamButton(panel, "Btn_Cam_Secret", 965f, -820f, 300f, 70f, "cams/secret", controller, 0);
     }
 
-    private static void SetupTasksPanel(Transform panel)
+    [MenuItem("Tools/Echo-OS/Зібрати вкладку ЗАВДАННЯ (Build Tasks Tab)")]
+    public static void BuildTasksTabOnly()
+    {
+        GameObject canvasGo = GameObject.Find("CanvasMonitor");
+        if (canvasGo == null)
+        {
+            Debug.LogError("Не знайдено CanvasMonitor у сцені!");
+            return;
+        }
+
+        MainTerminalUI terminalScript = canvasGo.GetComponent<MainTerminalUI>();
+        if (terminalScript == null) terminalScript = canvasGo.AddComponent<MainTerminalUI>();
+
+        Sprite sprTasksBg = LoadSprite(UI_ROOT + "tasks/tasks_bg.png");
+        GameObject pTasks = GetOrCreatePanel(canvasGo.transform, "Panel_Tasks", sprTasksBg);
+        terminalScript.panelTasks = pTasks;
+
+        SetupTasksPanel(pTasks.transform, terminalScript);
+        EditorUtility.SetDirty(terminalScript);
+        EditorUtility.SetDirty(canvasGo);
+        Debug.Log("Вкладку ЗАВДАННЯ успішно зібрано та підключено!");
+    }
+
+    private static void SetupTasksPanel(Transform panel, MainTerminalUI controller)
     {
         ClearChildren(panel);
 
-        // 4 смуги завдань із папки tasks/
-        float[] taskY = new float[] { -140f, -250f, -360f, -470f };
+        Sprite sprActive = LoadSprite(UI_ROOT + "tasks/task_active.png");
+        Sprite sprDone = LoadSprite(UI_ROOT + "tasks/task_done.png");
+        Sprite sprLocked = LoadSprite(UI_ROOT + "tasks/task_locked.png");
+
+        if (controller != null)
+        {
+            controller.sprTaskActive = sprActive;
+            controller.sprTaskDone = sprDone;
+            controller.sprTaskLocked = sprLocked;
+            controller.tasksList.Clear();
+        }
+
+        // Заголовок
+        GameObject hGo = GetOrCreateChild(panel, "Text_Tasks_Header");
+        RectTransform hRt = hGo.GetComponent<RectTransform>();
+        hRt.anchorMin = new Vector2(0f, 1f);
+        hRt.anchorMax = new Vector2(0f, 1f);
+        hRt.pivot = new Vector2(0f, 1f);
+        hRt.anchoredPosition = new Vector2(58f, -95f);
+        hRt.sizeDelta = new Vector2(650f, 35f);
+        TMPro.TextMeshProUGUI hTmp = hGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (hTmp == null) hTmp = hGo.AddComponent<TMPro.TextMeshProUGUI>();
+        hTmp.text = "> РОБОЧИЙ ЛИСТ ОПЕРАТОРА НА ЗМІНУ #01:";
+        hTmp.fontSize = 20f;
+        hTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (controller != null) controller.textTasksHeader = hTmp;
+
+        // Лічильник прогресу
+        GameObject pGo = GetOrCreateChild(panel, "Text_Tasks_Progress");
+        RectTransform pRt = pGo.GetComponent<RectTransform>();
+        pRt.anchorMin = new Vector2(1f, 1f);
+        pRt.anchorMax = new Vector2(1f, 1f);
+        pRt.pivot = new Vector2(1f, 1f);
+        pRt.anchoredPosition = new Vector2(-58f, -95f);
+        pRt.sizeDelta = new Vector2(450f, 35f);
+        TMPro.TextMeshProUGUI pTmp = pGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (pTmp == null) pTmp = pGo.AddComponent<TMPro.TextMeshProUGUI>();
+        pTmp.alignment = TMPro.TextAlignmentOptions.Right;
+        pTmp.text = "ПРОГРЕС: 0 / 4 [В ПРОЦЕСІ]";
+        pTmp.fontSize = 20f;
+        pTmp.color = new Color(1f, 0.75f, 0.15f, 1f);
+        if (controller != null) controller.textTasksProgress = pTmp;
+
+        string[] defaultDescriptions = new string[]
+        {
+            "1. Дешифрувати код доступу та відкрити гермодвері сектору",
+            "2. Дослідити сектор та відновити подачу електроенергії",
+            "3. Синхронізувати турбіни та перевірити стабільність напруги",
+            "4. Заповнити підсумковий щоденний звіт керівництву (вкладка 4)"
+        };
+
+        float[] taskY = new float[] { -145f, -255f, -365f, -475f };
         for (int i = 0; i < taskY.Length; i++)
         {
             GameObject tGo = GetOrCreateChild(panel, $"Task_Item_{i + 1}");
@@ -320,7 +393,44 @@ public class TerminalUIBuilder : EditorWindow
 
             Image img = tGo.GetComponent<Image>();
             if (img == null) img = tGo.AddComponent<Image>();
-            img.sprite = LoadSprite(UI_ROOT + (i == 0 ? "tasks/task_active.png" : "tasks/task_locked.png"));
+            img.sprite = (i == 0) ? sprActive : sprLocked;
+
+            // Текст всередині смуги
+            GameObject txtGo = GetOrCreateChild(tGo.transform, "Text_Description");
+            RectTransform txtRt = txtGo.GetComponent<RectTransform>();
+            txtRt.anchorMin = Vector2.zero;
+            txtRt.anchorMax = Vector2.one;
+            txtRt.pivot = new Vector2(0.5f, 0.5f);
+            txtRt.offsetMin = new Vector2(35f, 0f);
+            txtRt.offsetMax = new Vector2(-35f, 0f);
+
+            TMPro.TextMeshProUGUI tTmp = txtGo.GetComponent<TMPro.TextMeshProUGUI>();
+            if (tTmp == null) tTmp = txtGo.AddComponent<TMPro.TextMeshProUGUI>();
+            tTmp.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            tTmp.fontSize = 20f;
+
+            Button btn = tGo.GetComponent<Button>();
+            if (btn == null) btn = tGo.AddComponent<Button>();
+
+            TaskItemUI taskItem = tGo.GetComponent<TaskItemUI>();
+            if (taskItem == null) taskItem = tGo.AddComponent<TaskItemUI>();
+            taskItem.backgroundImage = img;
+            taskItem.taskText = tTmp;
+            taskItem.clickButton = btn;
+            taskItem.taskDescription = defaultDescriptions[i];
+            taskItem.sprActive = sprActive;
+            taskItem.sprDone = sprDone;
+            taskItem.SetCompleted(false);
+
+            if (controller != null)
+            {
+                controller.tasksList.Add(taskItem);
+            }
+        }
+
+        if (controller != null)
+        {
+            controller.UpdateTasksUI();
         }
     }
 

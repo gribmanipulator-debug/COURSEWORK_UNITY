@@ -11,6 +11,14 @@ public enum TargetRoom
     Secret      // Секретна кімната (Секретний канал)
 }
 
+public enum TaskState
+{
+    Locked, // Заблоковано (сіра рамка, тьмяний текст)
+    Active, // Активне / в процесі (бурштинова рамка, яскравий текст)
+    Done    // Виконано (зелена рамка, зелений текст)
+}
+
+
 /// <summary>
 /// Головний скрипт керування робочим терміналом ECHO-OS.
 /// Керує 4 вкладками: СИГНАЛ, КАМЕРИ, ЗАВДАННЯ, ЗВІТ.
@@ -24,6 +32,16 @@ public class MainTerminalUI : MonoBehaviour
     public GameObject panelCameras;
     public GameObject panelTasks;
     public GameObject panelReport;
+
+    [Header("Вкладка ЗАВДАННЯ (Tasks)")]
+    public Sprite sprTaskLocked;
+    public Sprite sprTaskActive;
+    public Sprite sprTaskDone;
+
+    public TextMeshProUGUI textTasksHeader;
+    public TextMeshProUGUI textTasksProgress;
+
+    public System.Collections.Generic.List<TaskItemUI> tasksList = new System.Collections.Generic.List<TaskItemUI>();
 
     [Header("Кнопки вкладок (Buttons)")]
     public Image btnSignals;
@@ -266,6 +284,7 @@ public class MainTerminalUI : MonoBehaviour
             DoorCodeManager.Instance.OnCodesChanged += GenerateNewDoorCode;
         }
 
+        InitTasks();
         ApplyRoomSettings();
         SwitchCamera(0);
         OpenTab("signals");
@@ -379,6 +398,7 @@ public class MainTerminalUI : MonoBehaviour
                 break;
             case "tasks":
                 if (panelTasks != null) panelTasks.SetActive(true);
+                UpdateTasksUI();
                 break;
             case "report":
                 if (panelReport != null) panelReport.SetActive(true);
@@ -481,6 +501,7 @@ public class MainTerminalUI : MonoBehaviour
     public void ApplyRoomSettings()
     {
         GenerateNewDoorCode();
+        UpdateTasksHeader();
 
         if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Windmills);
         if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Corridors);
@@ -579,6 +600,10 @@ public class MainTerminalUI : MonoBehaviour
         if (isMatched && DoorCodeManager.Instance != null)
         {
             DoorCodeManager.Instance.Reveal(DoorIdFor(currentTargetRoom));
+        }
+        if (isMatched)
+        {
+            CompleteTask(0);
         }
 
         if (wavePlayer != null && !isMatched)
@@ -688,6 +713,63 @@ public class MainTerminalUI : MonoBehaviour
     public void EnterTerminal()
     {
         gameObject.SetActive(true);
+    }
+
+    // ---------- Керування завданнями (Tasks System) ----------
+
+    public void UpdateTasksHeader()
+    {
+        if (textTasksHeader != null)
+        {
+            string shiftStr = currentShift == 4 ? "#04 [ЗАСЕКРЕЧЕНО]" : $"#{currentShift:D2}";
+            textTasksHeader.text = $"> РОБОЧИЙ ЛИСТ ОПЕРАТОРА НА ЗМІНУ {shiftStr}:";
+        }
+    }
+
+    public void InitTasks()
+    {
+        UpdateTasksUI();
+    }
+
+    public void OnTaskToggled()
+    {
+        UpdateTasksUI();
+    }
+
+    public void CompleteTask(int index)
+    {
+        if (tasksList == null || index < 0 || index >= tasksList.Count) return;
+        if (tasksList[index] != null)
+        {
+            tasksList[index].SetCompleted(true);
+        }
+        UpdateTasksUI();
+    }
+
+    public void UpdateTasksUI()
+    {
+        if (tasksList == null || tasksList.Count == 0) return;
+
+        int completed = 0;
+        for (int i = 0; i < tasksList.Count; i++)
+        {
+            var task = tasksList[i];
+            if (task != null && task.IsCompleted)
+            {
+                completed++;
+            }
+        }
+
+        if (textTasksProgress != null)
+        {
+            bool allDone = completed >= tasksList.Count;
+            textTasksProgress.text = allDone 
+                ? $"ПРОГРЕС: {completed} / {tasksList.Count} [ГОТОВО ДО ЗВІТУ]"
+                : $"ПРОГРЕС: {completed} / {tasksList.Count} [В ПРОЦЕСІ]";
+            textTasksProgress.color = allDone 
+                ? new Color(0.29f, 0.96f, 0.15f, 1f) 
+                : new Color(1f, 0.75f, 0.15f, 1f);
+        }
     }
 
     public void ExitTerminal()
