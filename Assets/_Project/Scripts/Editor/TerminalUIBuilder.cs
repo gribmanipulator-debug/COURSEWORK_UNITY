@@ -93,6 +93,27 @@ public class TerminalUIBuilder : EditorWindow
         Debug.Log("<color=#4AF626>[TerminalUIBuilder]</color> Інтерфейс успішно оновлено з ідеальним вирівнюванням!");
     }
 
+    [MenuItem("Tools/Екран монітора/Оновити тільки вкладку ЗВІТ (Build Report Panel Only)")]
+    public static void BuildReportPanelOnly()
+    {
+        GameObject canvasGo = GameObject.Find("CanvasMonitor");
+        if (canvasGo == null)
+        {
+            Debug.LogError("Не знайдено CanvasMonitor в сцені!");
+            return;
+        }
+
+        MainTerminalUI terminalScript = canvasGo.GetComponent<MainTerminalUI>();
+        Sprite sprReportBg = LoadSprite(UI_ROOT + "report/report_bg.png");
+        GameObject pReport = GetOrCreatePanel(canvasGo.transform, "Panel_Report", sprReportBg);
+        if (terminalScript != null) terminalScript.panelReport = pReport;
+
+        SetupReportPanel(pReport.transform, terminalScript);
+        EditorUtility.SetDirty(canvasGo);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
+        Debug.Log("<color=#4AF626>[TerminalUIBuilder]</color> Вкладку «ЗВІТ» успішно згенеровано та налаштовано!");
+    }
+
     private static Sprite LoadSprite(string path)
     {
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -438,7 +459,97 @@ public class TerminalUIBuilder : EditorWindow
     {
         ClearChildren(panel);
 
-        // 6 чекбоксів завдань (task1..6)
+        TMPro.TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset");
+
+        // 1. Блок вибору сектора «1. ВІДКРИТО ДОСТУП ДО СЕКТОРУ:»
+        GameObject sectorRow = GetOrCreateChild(panel, "Report_Sector_Selector");
+        RectTransform sRowRt = sectorRow.GetComponent<RectTransform>();
+        sRowRt.anchorMin = new Vector2(0f, 1f);
+        sRowRt.anchorMax = new Vector2(0f, 1f);
+        sRowRt.pivot = new Vector2(0f, 1f);
+        sRowRt.anchoredPosition = new Vector2(34f, -225f);
+        sRowRt.sizeDelta = new Vector2(1232f, 44f);
+
+        Image sRowImg = sectorRow.GetComponent<Image>();
+        if (sRowImg == null) sRowImg = sectorRow.AddComponent<Image>();
+        sRowImg.color = new Color(0.06f, 0.03f, 0.01f, 1f); // Перекриває статичний текст на фоні
+
+        ReportSectorSelector selector = sectorRow.GetComponent<ReportSectorSelector>();
+        if (selector == null) selector = sectorRow.AddComponent<ReportSectorSelector>();
+
+        // Кнопка [ < ]
+        GameObject btnPrevGo = GetOrCreateChild(sectorRow.transform, "Btn_Sector_Prev");
+        RectTransform bpRt = btnPrevGo.GetComponent<RectTransform>();
+        bpRt.anchorMin = new Vector2(0f, 0.5f);
+        bpRt.anchorMax = new Vector2(0f, 0.5f);
+        bpRt.pivot = new Vector2(0f, 0.5f);
+        bpRt.anchoredPosition = new Vector2(10f, 0f);
+        bpRt.sizeDelta = new Vector2(40f, 36f);
+
+        Image bpImg = btnPrevGo.GetComponent<Image>();
+        if (bpImg == null) bpImg = btnPrevGo.AddComponent<Image>();
+        bpImg.color = new Color(0.12f, 0.25f, 0.12f, 0.5f);
+        Button bpBtn = btnPrevGo.GetComponent<Button>();
+        if (bpBtn == null) bpBtn = btnPrevGo.AddComponent<Button>();
+
+        GameObject bpTxtGo = GetOrCreateChild(btnPrevGo.transform, "Text");
+        TMPro.TextMeshProUGUI bpTxt = bpTxtGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (bpTxt == null) bpTxt = bpTxtGo.AddComponent<TMPro.TextMeshProUGUI>();
+        bpTxt.text = "<";
+        bpTxt.alignment = TMPro.TextAlignmentOptions.Center;
+        bpTxt.fontSize = 24f;
+        bpTxt.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (font != null) bpTxt.font = font;
+
+        // Текст обраного сектора
+        GameObject txtSectorGo = GetOrCreateChild(sectorRow.transform, "Text_CurrentSector");
+        RectTransform tsRt = txtSectorGo.GetComponent<RectTransform>();
+        tsRt.anchorMin = new Vector2(0f, 0.5f);
+        tsRt.anchorMax = new Vector2(0f, 0.5f);
+        tsRt.pivot = new Vector2(0f, 0.5f);
+        tsRt.anchoredPosition = new Vector2(60f, 0f);
+        tsRt.sizeDelta = new Vector2(850f, 36f);
+
+        TMPro.TextMeshProUGUI tsTmp = txtSectorGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (tsTmp == null) tsTmp = txtSectorGo.AddComponent<TMPro.TextMeshProUGUI>();
+        tsTmp.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+        tsTmp.text = "Сектор 01 // Поле Вітряків (Windmills)";
+        tsTmp.fontSize = 20f;
+        tsTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (font != null) tsTmp.font = font;
+
+        // Кнопка [ > ]
+        GameObject btnNextGo = GetOrCreateChild(sectorRow.transform, "Btn_Sector_Next");
+        RectTransform bnRt = btnNextGo.GetComponent<RectTransform>();
+        bnRt.anchorMin = new Vector2(0f, 0.5f);
+        bnRt.anchorMax = new Vector2(0f, 0.5f);
+        bnRt.pivot = new Vector2(0f, 0.5f);
+        bnRt.anchoredPosition = new Vector2(920f, 0f);
+        bnRt.sizeDelta = new Vector2(40f, 36f);
+
+        Image bnImg = btnNextGo.GetComponent<Image>();
+        if (bnImg == null) bnImg = btnNextGo.AddComponent<Image>();
+        bnImg.color = new Color(0.12f, 0.25f, 0.12f, 0.5f);
+        Button bnBtn = btnNextGo.GetComponent<Button>();
+        if (bnBtn == null) bnBtn = btnNextGo.AddComponent<Button>();
+
+        GameObject bnTxtGo = GetOrCreateChild(btnNextGo.transform, "Text");
+        TMPro.TextMeshProUGUI bnTxt = bnTxtGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (bnTxt == null) bnTxt = bnTxtGo.AddComponent<TMPro.TextMeshProUGUI>();
+        bnTxt.text = ">";
+        bnTxt.alignment = TMPro.TextAlignmentOptions.Center;
+        bnTxt.fontSize = 24f;
+        bnTxt.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (font != null) bnTxt.font = font;
+
+        // Прив'язка до селектора
+        selector.btnPrev = bpBtn;
+        selector.btnNext = bnBtn;
+        selector.textCurrentSector = tsTmp;
+        if (controller != null) controller.reportSectorSelector = selector;
+
+        // 2. 6 чекбоксів завдань (task1..6)
+        if (controller != null) controller.reportTasks = new ReportTaskToggle[6];
         float[] reportY = new float[] { -310f, -375f, -440f, -505f, -570f, -635f };
         for (int i = 0; i < reportY.Length; i++)
         {
@@ -460,14 +571,17 @@ public class TerminalUIBuilder : EditorWindow
 
             Button btn = item.GetComponent<Button>();
             if (btn == null) btn = item.AddComponent<Button>();
-            btn.transition = Selectable.Transition.SpriteSwap;
-            SpriteState ss = new SpriteState();
-            ss.highlightedSprite = sprAct;
-            ss.pressedSprite = sprAct;
-            btn.spriteState = ss;
+
+            ReportTaskToggle toggle = item.GetComponent<ReportTaskToggle>();
+            if (toggle == null) toggle = item.AddComponent<ReportTaskToggle>();
+            toggle.taskImage = img;
+            toggle.taskButton = btn;
+            toggle.sprDefault = sprDef;
+            toggle.sprActive = sprAct;
+            if (controller != null) controller.reportTasks[i] = toggle;
         }
 
-        // Кнопка [НАДІСЛАТИ ЗВІТ ДО КЕРІВНИЦТВА]
+        // 3. Кнопка [НАДІСЛАТИ ЗВІТ ДО КЕРІВНИЦТВА]
         GameObject btnSend = GetOrCreateChild(panel, "Btn_SubmitReport");
         RectTransform sRt = btnSend.GetComponent<RectTransform>();
         sRt.anchorMin = new Vector2(0f, 1f);
@@ -487,6 +601,136 @@ public class TerminalUIBuilder : EditorWindow
         sSs.highlightedSprite = LoadSprite(UI_ROOT + "report/send_active.png");
         sSs.pressedSprite = LoadSprite(UI_ROOT + "report/send_active.png");
         sBtn.spriteState = sSs;
+
+        if (controller != null)
+        {
+            controller.btnSubmitReport = sBtn;
+            sBtn.onClick.RemoveAllListeners();
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(sBtn.onClick, controller.SubmitReport);
+        }
+
+        // 4. Панель результату відправки звіту (Report Result Screen Overlay)
+        GameObject resultPanel = GetOrCreateChild(panel, "Panel_ReportResult");
+        RectTransform rpRt = resultPanel.GetComponent<RectTransform>();
+        rpRt.anchorMin = Vector2.zero;
+        rpRt.anchorMax = Vector2.one;
+        rpRt.pivot = new Vector2(0.5f, 0.5f);
+        rpRt.offsetMin = Vector2.zero;
+        rpRt.offsetMax = Vector2.zero;
+
+        Image rpImg = resultPanel.GetComponent<Image>();
+        if (rpImg == null) rpImg = resultPanel.AddComponent<Image>();
+        rpImg.color = new Color(0.04f, 0.08f, 0.04f, 0.98f); // Напівпрозорий темно-зелений фон терміналу
+
+        // Заголовок результату
+        GameObject hResGo = GetOrCreateChild(resultPanel.transform, "Text_Result_Header");
+        RectTransform hResRt = hResGo.GetComponent<RectTransform>();
+        hResRt.anchorMin = new Vector2(0f, 1f);
+        hResRt.anchorMax = new Vector2(1f, 1f);
+        hResRt.pivot = new Vector2(0.5f, 1f);
+        hResRt.anchoredPosition = new Vector2(0f, -120f);
+        hResRt.sizeDelta = new Vector2(1100f, 60f);
+
+        TMPro.TextMeshProUGUI hResTmp = hResGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (hResTmp == null) hResTmp = hResGo.AddComponent<TMPro.TextMeshProUGUI>();
+        hResTmp.alignment = TMPro.TextAlignmentOptions.Center;
+        hResTmp.fontSize = 24f;
+        hResTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (font != null) hResTmp.font = font;
+
+        // Деталі / Тіло результату
+        GameObject dResGo = GetOrCreateChild(resultPanel.transform, "Text_Result_Details");
+        RectTransform dResRt = dResGo.GetComponent<RectTransform>();
+        dResRt.anchorMin = new Vector2(0f, 1f);
+        dResRt.anchorMax = new Vector2(1f, 1f);
+        dResRt.pivot = new Vector2(0.5f, 1f);
+        dResRt.anchoredPosition = new Vector2(0f, -220f);
+        dResRt.sizeDelta = new Vector2(1100f, 400f);
+
+        TMPro.TextMeshProUGUI dResTmp = dResGo.GetComponent<TMPro.TextMeshProUGUI>();
+        if (dResTmp == null) dResTmp = dResGo.AddComponent<TMPro.TextMeshProUGUI>();
+        dResTmp.alignment = TMPro.TextAlignmentOptions.TopLeft;
+        dResTmp.fontSize = 20f;
+        dResTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+        if (font != null) dResTmp.font = font;
+
+        Sprite sprRetryDef = LoadSprite(UI_ROOT + "report/retry_default.png");
+        Sprite sprRetryAct = LoadSprite(UI_ROOT + "report/retry_active.png");
+        Sprite sprFinishDef = LoadSprite(UI_ROOT + "report/finish_default.png");
+        Sprite sprFinishAct = LoadSprite(UI_ROOT + "report/finish_active.png");
+
+        // Кнопка [ СФОРМУВАТИ ЗВІТ ЗАНОВО ] (Retry)
+        GameObject btnRetryGo = GetOrCreateChild(resultPanel.transform, "Btn_Report_Retry");
+        RectTransform brRt = btnRetryGo.GetComponent<RectTransform>();
+        brRt.anchorMin = new Vector2(0.5f, 0f);
+        brRt.anchorMax = new Vector2(0.5f, 0f);
+        brRt.pivot = new Vector2(0.5f, 0f);
+        brRt.anchoredPosition = new Vector2(0f, 90f);
+        brRt.sizeDelta = new Vector2(1024f, 56f);
+
+        Image brImg = btnRetryGo.GetComponent<Image>();
+        if (brImg == null) brImg = btnRetryGo.AddComponent<Image>();
+        brImg.sprite = sprRetryDef;
+        brImg.color = Color.white;
+
+        Button brBtn = btnRetryGo.GetComponent<Button>();
+        if (brBtn == null) brBtn = btnRetryGo.AddComponent<Button>();
+        brBtn.transition = Selectable.Transition.SpriteSwap;
+        SpriteState brSs = new SpriteState();
+        brSs.highlightedSprite = sprRetryAct;
+        brSs.pressedSprite = sprRetryAct;
+        brBtn.spriteState = brSs;
+
+        Transform oldRetryTxt = btnRetryGo.transform.Find("Text");
+        if (oldRetryTxt != null) Object.DestroyImmediate(oldRetryTxt.gameObject);
+        Transform oldRetryTmp = btnRetryGo.transform.Find("Text (TMP)");
+        if (oldRetryTmp != null) Object.DestroyImmediate(oldRetryTmp.gameObject);
+
+        // Кнопка [ ЗАКРИТИ ЗМІНУ ТА ВИЙТИ ] (Confirm / Finish)
+        GameObject btnConfirmGo = GetOrCreateChild(resultPanel.transform, "Btn_Report_Confirm");
+        RectTransform bcRt = btnConfirmGo.GetComponent<RectTransform>();
+        bcRt.anchorMin = new Vector2(0.5f, 0f);
+        bcRt.anchorMax = new Vector2(0.5f, 0f);
+        bcRt.pivot = new Vector2(0.5f, 0f);
+        bcRt.anchoredPosition = new Vector2(0f, 90f);
+        bcRt.sizeDelta = new Vector2(1024f, 56f);
+
+        Image bcImg = btnConfirmGo.GetComponent<Image>();
+        if (bcImg == null) bcImg = btnConfirmGo.AddComponent<Image>();
+        bcImg.sprite = sprFinishDef;
+        bcImg.color = Color.white;
+
+        Button bcBtn = btnConfirmGo.GetComponent<Button>();
+        if (bcBtn == null) bcBtn = btnConfirmGo.AddComponent<Button>();
+        bcBtn.transition = Selectable.Transition.SpriteSwap;
+        SpriteState bcSs = new SpriteState();
+        bcSs.highlightedSprite = sprFinishAct;
+        bcSs.pressedSprite = sprFinishAct;
+        bcBtn.spriteState = bcSs;
+
+        Transform oldConfirmTxt = btnConfirmGo.transform.Find("Text");
+        if (oldConfirmTxt != null) Object.DestroyImmediate(oldConfirmTxt.gameObject);
+        Transform oldConfirmTmp = btnConfirmGo.transform.Find("Text (TMP)");
+        if (oldConfirmTmp != null) Object.DestroyImmediate(oldConfirmTmp.gameObject);
+
+        // Прив'язка до контролера
+        if (controller != null)
+        {
+            controller.panelReportResult = resultPanel;
+            controller.textReportResultHeader = hResTmp;
+            controller.textReportResultDetails = dResTmp;
+            controller.btnReportRetry = brBtn;
+            controller.btnReportConfirm = bcBtn;
+
+            brBtn.onClick.RemoveAllListeners();
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(brBtn.onClick, controller.RetryReport);
+
+            bcBtn.onClick.RemoveAllListeners();
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(bcBtn.onClick, controller.ConfirmReportAndAdvance);
+        }
+
+        // За замовчуванням екран результату прихований
+        resultPanel.SetActive(false);
     }
 
     private static void CreateCamButton(Transform parent, string goName, float posX, float posY, float width, float height, string spritePrefix, MainTerminalUI controller, int camIndex)

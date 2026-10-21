@@ -43,6 +43,23 @@ public class MainTerminalUI : MonoBehaviour
 
     public System.Collections.Generic.List<TaskItemUI> tasksList = new System.Collections.Generic.List<TaskItemUI>();
 
+    [Header("Вкладка ЗВІТ (Report)")]
+    public ReportSectorSelector reportSectorSelector;
+    public ReportTaskToggle[] reportTasks = new ReportTaskToggle[6];
+    public Button btnSubmitReport;
+    public TextMeshProUGUI textReportStatus;
+
+    [Header("Екран результату звіту (Report Result Screen)")]
+    public GameObject panelReportResult;
+    public TextMeshProUGUI textReportResultHeader;
+    public TextMeshProUGUI textReportResultDetails;
+    public Button btnReportRetry;
+    public Button btnReportConfirm;
+    public AudioClip reportBeepSound;
+    public AudioClip reportSuccessSound;
+    public AudioClip reportErrorSound;
+    private Coroutine submitReportCoroutine;
+
     [Header("Кнопки вкладок (Buttons)")]
     public Image btnSignals;
     public Image btnCameras;
@@ -287,7 +304,71 @@ public class MainTerminalUI : MonoBehaviour
         InitTasks();
         ApplyRoomSettings();
         SwitchCamera(0);
+        SetupReportTabReferences();
         OpenTab("signals");
+    }
+
+    private void SetupReportTabReferences()
+    {
+        if (panelReport == null)
+        {
+            panelReport = transform.Find("Panel_Report")?.gameObject;
+        }
+
+        if (panelReport != null)
+        {
+            if (reportSectorSelector == null)
+            {
+                reportSectorSelector = panelReport.GetComponentInChildren<ReportSectorSelector>(true);
+            }
+
+            if (reportTasks == null || reportTasks.Length == 0 || reportTasks[0] == null)
+            {
+                reportTasks = panelReport.GetComponentsInChildren<ReportTaskToggle>(true);
+            }
+
+            if (btnSubmitReport == null)
+            {
+                btnSubmitReport = panelReport.transform.Find("Btn_SubmitReport")?.GetComponent<Button>();
+            }
+            if (btnSubmitReport != null)
+            {
+                btnSubmitReport.onClick.RemoveListener(SubmitReport);
+                btnSubmitReport.onClick.AddListener(SubmitReport);
+            }
+
+            if (panelReportResult == null)
+            {
+                Transform resTr = panelReport.transform.Find("Panel_ReportResult");
+                if (resTr != null) panelReportResult = resTr.gameObject;
+            }
+
+            if (panelReportResult != null)
+            {
+                if (textReportResultHeader == null)
+                    textReportResultHeader = panelReportResult.transform.Find("Text_Result_Header")?.GetComponent<TextMeshProUGUI>();
+                if (textReportResultDetails == null)
+                    textReportResultDetails = panelReportResult.transform.Find("Text_Result_Details")?.GetComponent<TextMeshProUGUI>();
+                if (btnReportRetry == null)
+                    btnReportRetry = panelReportResult.transform.Find("Btn_Report_Retry")?.GetComponent<Button>();
+                if (btnReportConfirm == null)
+                    btnReportConfirm = panelReportResult.transform.Find("Btn_Report_Confirm")?.GetComponent<Button>();
+
+                if (btnReportRetry != null)
+                {
+                    btnReportRetry.onClick.RemoveListener(RetryReport);
+                    btnReportRetry.onClick.AddListener(RetryReport);
+                }
+                if (btnReportConfirm != null)
+                {
+                    btnReportConfirm.onClick.RemoveListener(ConfirmReportAndAdvance);
+                    btnReportConfirm.onClick.AddListener(ConfirmReportAndAdvance);
+                }
+
+                // Гарантуємо, що екран вердикту прихований на старті
+                panelReportResult.SetActive(false);
+            }
+        }
     }
 
     private void SetupCameraButtons()
@@ -770,6 +851,165 @@ public class MainTerminalUI : MonoBehaviour
                 ? new Color(0.29f, 0.96f, 0.15f, 1f) 
                 : new Color(1f, 0.75f, 0.15f, 1f);
         }
+    }
+
+    public void SubmitReport()
+    {
+        Debug.Log("<color=yellow>[Report]</color> SubmitReport() активовано!");
+        if (panelReportResult == null) SetupReportTabReferences();
+        if (submitReportCoroutine != null) StopCoroutine(submitReportCoroutine);
+        submitReportCoroutine = StartCoroutine(SubmitReportRoutine());
+    }
+
+    private IEnumerator SubmitReportRoutine()
+    {
+        // 1. Активація екрана результату та анімація відправки даних
+        if (panelReportResult != null)
+        {
+            panelReportResult.SetActive(true);
+            if (btnReportRetry != null) btnReportRetry.gameObject.SetActive(false);
+            if (btnReportConfirm != null) btnReportConfirm.gameObject.SetActive(false);
+
+            if (textReportResultHeader != null)
+            {
+                textReportResultHeader.text = "> ВСТАНОВЛЕННЯ ЗВ'ЯЗКУ З ГОЛОВНИМ УПРАВЛІННЯМ...";
+                textReportResultHeader.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+            }
+            if (textReportResultDetails != null)
+            {
+                textReportResultDetails.text = "> ПЕРЕДАЧА СИГНАЛУ ТЕЛЕМЕТРІЇ (ФОРМА № 84-B)\n> БУФЕРИЗАЦІЯ ПАКЕТІВ ДАНИХ...\n> [ ■ ■ ■ ■ ■ ■ □ □ □ □ ]";
+                textReportResultDetails.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+            }
+        }
+
+        if (reportBeepSound != null && Camera.main != null)
+        {
+            AudioSource.PlayClipAtPoint(reportBeepSound, Camera.main.transform.position, 0.7f);
+        }
+
+        yield return new WaitForSeconds(1.2f);
+
+        if (textReportResultDetails != null)
+        {
+            textReportResultDetails.text = "> ПЕРЕДАЧА СИГНАЛУ ТЕЛЕМЕТРІЇ (ФОРМА № 84-B)\n> ДЕШИФРУВАННЯ ТА ВАЛІДАЦІЯ ШТАБОМ...\n> [ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ] 100%";
+        }
+
+        yield return new WaitForSeconds(0.8f);
+
+        // 2. Зчитування даних форми
+        int selectedSector = (reportSectorSelector != null) ? reportSectorSelector.CurrentSectorIndex : 0;
+        bool[] checkedTasks = new bool[6];
+        if (reportTasks != null)
+        {
+            for (int i = 0; i < Mathf.Min(6, reportTasks.Length); i++)
+            {
+                checkedTasks[i] = (reportTasks[i] != null && reportTasks[i].IsChecked);
+            }
+        }
+
+        Debug.Log($"<color=#4AF626>[Report]</color> Відправлено звіт на зміні #{currentShift}: Сектор #{selectedSector + 1}. Пункти: {string.Join(", ", checkedTasks)}");
+
+        // 3. Перевірка правильності сектора та завдань
+        bool isSectorCorrect = (selectedSector == (currentShift - 1));
+        bool areTasksCorrect = CheckTasksValidity(currentShift, checkedTasks);
+        bool isValid = isSectorCorrect && areTasksCorrect;
+
+        if (isValid)
+        {
+            if (reportSuccessSound != null && Camera.main != null)
+            {
+                AudioSource.PlayClipAtPoint(reportSuccessSound, Camera.main.transform.position, 0.8f);
+            }
+
+            if (textReportResultHeader != null)
+            {
+                textReportResultHeader.text = "● [ЗВІТ ПРИЙНЯТО БЕЗ ЗАУВАЖЕНЬ]";
+                textReportResultHeader.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+            }
+            if (textReportResultDetails != null)
+            {
+                string sectorName = (reportSectorSelector != null) ? reportSectorSelector.SelectedSectorName : $"Сектор {selectedSector + 1}";
+                textReportResultDetails.text = 
+                    $"ГОЛОВНЕ УПРАВЛІННЯ ПІДТВЕРДЖУЄ ДАНІ ЗМІНИ #{currentShift:D2}.\n\n" +
+                    $"> ОБ'ЄКТ: {sectorName} [ВІРНО]\n" +
+                    $"> ТЕЛЕМЕТРІЯ: ВСІ ПАРАМЕТРИ В МЕЖАХ НОРМИ\n" +
+                    $"> СТАТУС: ЗМІНУ ОФІЦІЙНО ЗАКРИТО БЕЗ ЗАУВАЖЕНЬ.\n\n" +
+                    $"ПРИПИС ДИСПЕТЧЕРА: ЗАЛИШИТИ РОБОЧЕ МІСЦЕ ТА ПРИБУТИ ДО ЖИЛОГО БЛОКУ.";
+                textReportResultDetails.color = new Color(0.29f, 0.96f, 0.15f, 1f);
+            }
+            if (btnReportConfirm != null) btnReportConfirm.gameObject.SetActive(true);
+        }
+        else
+        {
+            if (reportErrorSound != null && Camera.main != null)
+            {
+                AudioSource.PlayClipAtPoint(reportErrorSound, Camera.main.transform.position, 0.8f);
+            }
+
+            if (textReportResultHeader != null)
+            {
+                textReportResultHeader.text = "⚠ [ВІДХИЛЕНО: НЕВІДПОВІДНІСТЬ ДАНИХ]";
+                textReportResultHeader.color = new Color(1f, 0.3f, 0.15f, 1f);
+            }
+            if (textReportResultDetails != null)
+            {
+                System.Text.StringBuilder errors = new System.Text.StringBuilder();
+                errors.AppendLine($"УВАГА! ГОЛОВНИЙ СЕРВЕР ВИЯВИВ РОЗБІЖНОСТІ У ЗВІТІ ЗМІНИ #{currentShift:D2}:");
+                errors.AppendLine();
+
+                if (!isSectorCorrect)
+                {
+                    errors.AppendLine("> [!] ХИБНИЙ СЕКТОР: Вказаний сектор не відповідає поточному наряду штабу.");
+                }
+                if (!areTasksCorrect)
+                {
+                    errors.AppendLine("> [!] РОЗБІЖНІСТЬ ЖУРНАЛУ: Перелік відмічених робіт не збігається з телеметрією датчиків.");
+                }
+
+                errors.AppendLine();
+                errors.AppendLine("> СТАТУС: ЗМІНУ НЕ ЗАКРИТО. ЗАФІКСОВАНО ДИСЦИПЛІНАРНЕ ПОПЕРЕДЖЕННЯ.");
+                errors.AppendLine("ПРИПИС: ПЕРЕВІРИТИ ДАНІ МОНІТОРА ТА СФОРМУВАТИ ЗВІТ ЗАНОВО.");
+
+                textReportResultDetails.text = errors.ToString();
+                textReportResultDetails.color = new Color(1f, 0.75f, 0.2f, 1f);
+            }
+            if (btnReportRetry != null) btnReportRetry.gameObject.SetActive(true);
+        }
+    }
+
+    public bool CheckTasksValidity(int shift, bool[] checkedTasks)
+    {
+        switch (shift)
+        {
+            case 1:
+                // Зміна 1 (Вітряки): очікуються пункти 1, 2 і 4 (індекси 0, 1, 3)
+                return checkedTasks[0] && checkedTasks[1] && checkedTasks[3];
+            case 2:
+                // Зміна 2 (Коридори): очікуються пункти 2, 3 і 5 (індекси 1, 2, 4)
+                return checkedTasks[1] && checkedTasks[2] && checkedTasks[4];
+            case 3:
+                // Зміна 3 (Місто / Вежа): очікуються пункти 1, 3 і 6 (індекси 0, 2, 5)
+                return checkedTasks[0] && checkedTasks[2] && checkedTasks[5];
+            case 4:
+                return true; // Секретна зміна (фінал)
+            default:
+                return true;
+        }
+    }
+
+    public void RetryReport()
+    {
+        if (panelReportResult != null)
+        {
+            panelReportResult.SetActive(false);
+        }
+    }
+
+    public void ConfirmReportAndAdvance()
+    {
+        RetryReport();
+        SetShift(currentShift + 1);
+        ExitTerminal();
     }
 
     public void ExitTerminal()
