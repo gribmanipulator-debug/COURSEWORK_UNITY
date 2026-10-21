@@ -12810,7 +12810,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1030864048}
         m_TargetAssemblyTypeName: MainTerminalUI, Assembly-CSharp
-        m_MethodName: ConfirmReportAndAdvance
+        m_MethodName: RetryReport
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
