@@ -16,4 +16,5 @@ MonoBehaviour:
   description: 
   icon: {fileID: 0}
   isStackable: 0
-  worldPrefab: {fileID: 0}
+  worldPrefab: {fileID: 2433056918364242743, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
+  heldPrefab: {fileID: 8603638875540763942, guid: 04d32527f7a9a0944b190adcd5ca3483, type: 3}

@@ -13,5 +13,11 @@ public class ItemData : ScriptableObject
     public bool isStackable = true;
 
     [Header("Для викидання назад у світ")]
+    [Tooltip("Префаб предмета в світі: потрібні колайдер, Rigidbody і PickupInteractable")]
     public GameObject worldPrefab;
+
+    [Header("У руці")]
+    [Tooltip("Корінь, Pose (порожній, задає позицію й поворот), Model. Лише модель, без колайдерів і скриптів")]
+    public GameObject heldPrefab;
+
 }

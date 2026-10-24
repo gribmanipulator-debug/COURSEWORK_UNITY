@@ -27,6 +27,8 @@ public class CarrySystem : MonoBehaviour
     private bool isInPortalTransit;
     private Coroutine transitRoutine;
 
+    public bool IsHolding => heldItem != null;
+
     private void Awake()
     {
         controls = new PlayerControls();

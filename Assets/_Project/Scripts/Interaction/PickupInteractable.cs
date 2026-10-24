@@ -9,18 +9,27 @@ public class PickupInteractable : MonoBehaviour, IInteractable
 
     public void Interact(PlayerInteractor interactor)
     {
-        // GetComponentInParent, а не GetComponent - PlayerInteractor висить на CameraHolder,
-        // а InventorySystem на батьківському Player, GetComponent бачить лише той самий об'єкт
-        InventorySystem inventory = interactor.GetComponentInParent<InventorySystem>();
-
-        if (inventory == null)
+        if (item == null)
         {
-            Debug.LogWarning("InventorySystem не знайдено");
+            Debug.LogWarning("PickupInteractable: не заповнене поле Item", this);
             return;
         }
 
-        inventory.AddItem(item, amount);
+        InventorySystem inventory = interactor.GetComponentInParent<InventorySystem>();
+        if (inventory == null)
+        {
+            Debug.LogWarning("InventorySystem не знайдено", this);
+            return;
+        }
+
+        if (!inventory.AddItem(item, amount))
+        {
+            Debug.Log("Інвентар повний");
+            return;
+        }
+
         gameObject.SetActive(false);
     }
+
     public CursorIconType GetCursorIconType() => CursorIconType.PickupItem;
 }
