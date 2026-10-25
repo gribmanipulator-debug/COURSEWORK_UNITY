@@ -130,12 +130,19 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void InitWorkstationOutlines()
     {
+        // Завантажуємо матеріал контуру
+        Material outlineMat = null;
+        #if UNITY_EDITOR
+        outlineMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_ItemOutline.mat");
+        #endif
+
         // 1. Отримуємо або додаємо ItemOutline на стільці
         chairOutline = GetComponent<ItemOutline>();
         if (chairOutline == null)
         {
             chairOutline = gameObject.AddComponent<ItemOutline>();
         }
+        if (outlineMat != null) chairOutline.SetOutlineMaterial(outlineMat);
 
         // 2. Якщо список моніторів порожній, знаходимо їх із monitorTargets
         if (workstationMonitors.Count == 0)
@@ -183,6 +190,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
             {
                 monOutline = mon.AddComponent<ItemOutline>();
             }
+            if (outlineMat != null) monOutline.SetOutlineMaterial(outlineMat);
 
             // Взаємне зв'язування
             chairOutline.AddLinkedOutline(monOutline);

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -128,7 +128,13 @@ public class ItemOutline : MonoBehaviour
 
     public void SetOutlineMaterial(Material mat)
     {
-        outlineMaterial = mat;
+        if (mat == null) return;
+        if (outlineMaterial != mat)
+        {
+            outlineMaterial = mat;
+            targetRenderers = null;
+            Init();
+        }
     }
 
     public void AddLinkedOutline(ItemOutline other)

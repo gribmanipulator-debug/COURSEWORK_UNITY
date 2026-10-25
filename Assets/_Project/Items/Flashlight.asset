@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e88f97a0a3238ac428ddca216400d472, type: 3}
   m_Name: Flashlight
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Flashlight
+  itemName: "\u041B\u0406\u0425\u0422\u0410\u0420\u0418\u041A"
   description: 
   icon: {fileID: 0}
   isStackable: 0

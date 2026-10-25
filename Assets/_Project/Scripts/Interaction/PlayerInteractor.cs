@@ -1,4 +1,4 @@
-// Керує виявленням об'єктів для взаємодії за допомогою рейкасту
+﻿// Керує виявленням об'єктів для взаємодії за допомогою рейкасту
 // Вішається на CameraHolder або Player
 using System.Collections.Generic;
 using UnityEngine;
@@ -95,19 +95,45 @@ public class PlayerInteractor : MonoBehaviour
             }
 
             // 1. Перевірка об'єкта на наявність контуру (підсвічування)
-            ItemOutline outline = hit.collider.GetComponentInParent<ItemOutline>();
-            if (outline == null)
+            ItemOutline outline = null;
+
+            // Якщо це двері (полотно або рамка) - контур беремо напряму з DoorInteractable (підсвічується саме рамка)
+            DoorInteractable doorInt = hit.collider.GetComponent<DoorInteractable>()
+                                      ?? hit.collider.GetComponentInParent<DoorInteractable>();
+            if (doorInt != null)
             {
-                if (hit.collider.TryGetComponent(out WorkstationChair chair))
-                    outline = chair.GetComponent<ItemOutline>();
-                else if (hit.collider.TryGetComponent(out MonitorInteractable mon))
-                    outline = mon.GetComponent<ItemOutline>();
-                else if (hit.collider.TryGetComponent(out PickupInteractable _))
+                outline = doorInt.GetOutline();
+            }
+            else
+            {
+                // Для інших об'єктів шукаємо ItemOutline вгору по ієрархії
+                outline = hit.collider.GetComponentInParent<ItemOutline>();
+
+                if (outline == null)
                 {
-                    outline = hit.collider.gameObject.AddComponent<ItemOutline>();
-                    if (outlineMaterial != null) outline.SetOutlineMaterial(outlineMaterial);
+                    GameObject outlineTarget = hit.collider.gameObject;
+
+                    // Для WorkstationChair - outline на кореневий об'єкт стільця
+                    WorkstationChair chair = hit.collider.GetComponent<WorkstationChair>()
+                                            ?? hit.collider.GetComponentInParent<WorkstationChair>();
+                    if (chair != null) outlineTarget = chair.gameObject;
+
+                    // Для MonitorInteractable - outline на сам монітор
+                    MonitorInteractable mon = hit.collider.GetComponent<MonitorInteractable>()
+                                             ?? hit.collider.GetComponentInParent<MonitorInteractable>();
+                    if (mon != null) outlineTarget = mon.gameObject;
+
+                    outline = outlineTarget.GetComponent<ItemOutline>();
+                    if (outline == null)
+                    {
+                        outline = outlineTarget.AddComponent<ItemOutline>();
+                    }
                 }
             }
+
+            // Якщо матеріал ще не встановлений в outline - передаємо його
+            if (outline != null && outlineMaterial != null)
+                outline.SetOutlineMaterial(outlineMaterial);
 
             UpdateHighlight(outline);
 
