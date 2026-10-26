@@ -20,12 +20,12 @@ RenderSettings:
   m_FogDensity: 0.04
   m_LinearFogStart: 5
   m_LinearFogEnd: 40
-  m_AmbientSkyColor: {r: 0.039215688, g: 0.039215688, b: 0.047058824, a: 1}
+  m_AmbientSkyColor: {r: 0.03396219, g: 0.025487036, b: 0.021210348, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 3
-  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_SubtractiveShadowColor: {r: 0.11698109, g: 0.09689757, b: 0.080121, a: 1}
   m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
@@ -8717,6 +8717,7 @@ GameObject:
   - component: {fileID: 939995452}
   - component: {fileID: 939995453}
   - component: {fileID: 939995454}
+  - component: {fileID: 939995455}
   m_Layer: 10
   m_Name: Player
   m_TagString: Player
@@ -8858,6 +8859,38 @@ MonoBehaviour:
   dropForwardDistance: 0.8
   dropSpeed: 2
   hubSceneName: Hub
+--- !u!114 &939995455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 939995447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04236649dbf3234795ef39d506b69c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStress
+  currentStress: 0.516
+  recoveryRate: 0.015
+  autoRecover: 1
+  cameraTransform: {fileID: 1684955798}
+  tremorFrequency: 24
+  maxTremorAngle: 1.8
+  maxTremorOffset: 0.02
+  panicBreathingAmount: 0.8
+  stressVolume: {fileID: 1226998601}
+  heartbeatSpeed: 5.5
+  pulseIntensity: 0.12
+  enableDirectURPControl: 1
+  globalVolume: {fileID: 0}
+  minVignette: 0.2
+  maxVignette: 0.72
+  maxChromaticAberration: 0.75
+  maxFilmGrain: 0.8
+  heartbeatAudio: {fileID: 0}
+  minHeartPitch: 0.8
+  maxHeartPitch: 1.4
 --- !u!4 &945982165 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b495f8f2455d72441a59a72cd6b3d08f, type: 3}
@@ -11554,6 +11587,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1224828466}
   m_Mesh: {fileID: 6163357941915963767, guid: b68369fec5d14ab409b94fc712d264e5, type: 3}
+--- !u!1 &1226998600
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1226998602}
+  - component: {fileID: 1226998601}
+  m_Layer: 0
+  m_Name: Stress_Volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1226998601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1226998600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 10
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: ad38431563849ac44bc9f69d1e008656, type: 2}
+--- !u!4 &1226998602
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1226998600}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1246459971
 GameObject:
   m_ObjectHideFlags: 0
@@ -32823,16 +32905,28 @@ PrefabInstance:
       value: mop_Pickup
       objectReference: {fileID: 0}
     - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.127069
+      objectReference: {fileID: 0}
+    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.127069
+      objectReference: {fileID: 0}
+    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.127069
+      objectReference: {fileID: 0}
+    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -22.31
+      value: -20.595
       objectReference: {fileID: 0}
     - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 20.576542
+      value: 19.845
       objectReference: {fileID: 0}
     - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -11.42
+      value: -13.67
       objectReference: {fileID: 0}
     - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
       propertyPath: m_LocalRotation.w
@@ -41820,16 +41914,28 @@ PrefabInstance:
       value: Flashlight_Pickup
       objectReference: {fileID: 0}
     - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.605848
+      objectReference: {fileID: 0}
+    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.605848
+      objectReference: {fileID: 0}
+    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.6058476
+      objectReference: {fileID: 0}
+    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -15.7558
+      value: -19.84
       objectReference: {fileID: 0}
     - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 19.468506
+      value: 19.452
       objectReference: {fileID: 0}
     - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -15.512854
+      value: -13.961
       objectReference: {fileID: 0}
     - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_LocalRotation.w
@@ -41898,3 +42004,4 @@ SceneRoots:
   - {fileID: 427998705}
   - {fileID: 9212817441636476961}
   - {fileID: 5282596026765969215}
+  - {fileID: 1226998602}
