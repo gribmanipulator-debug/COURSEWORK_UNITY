@@ -1,18 +1,18 @@
-using System.Collections;
+п»їusing System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
+public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
     [SerializeField] private ArmoredDoorController door;
-    [Tooltip("Порожній об'єкт перед панеллю. Його синя вісь Z має дивитись НА панель")]
+    [Tooltip("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ'пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ Z пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private Transform viewPoint;
     [SerializeField] private float buttonRange = 3f;
 
-    [Header("Скинути введене: Backspace або права кнопка миші")]
+    [Header("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: Backspace пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ")]
     [SerializeField] private bool allowClear = true;
 
-    [Header("Звук (необов'язково, можна додати пізніше)")]
+    [Header("пїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ'пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ)")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip buttonClip;
     [SerializeField] private AudioClip successClip;
@@ -51,7 +51,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
 
         if (door.IsUnlocked)
         {
-            door.Say("ДОСТУП ВЖЕ ДОЗВОЛЕНО");
+            door.Say("пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ");
             return;
         }
 
@@ -63,12 +63,12 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
 
         if (DoorCodeManager.Instance == null)
         {
-            Debug.LogError("DoorCodeManager немає в сцені. Додай його на Managers у Hub.", this);
+            Debug.LogError("DoorCodeManager пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ Managers пїЅ Hub.", this);
             return;
         }
         if (PlayerControlLock.Instance == null)
         {
-            Debug.LogError("PlayerControlLock немає в сцені. Додай його на Player.", this);
+            Debug.LogError("PlayerControlLock пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ Player.", this);
             return;
         }
 
@@ -77,6 +77,9 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
 
     public CursorIconType GetCursorIconType() =>
         door.IsUnlocked ? CursorIconType.Default : CursorIconType.LockedDoor;
+
+    public string GetInteractionPrompt() =>
+        door != null && door.IsUnlocked ? "" : "[Р•] Р’Р’Р•РЎРўР РљРћР”";
 
     private IEnumerator Session()
     {
@@ -101,7 +104,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
                 }
                 else
                 {
-                    Debug.Log($"[Keypad {door.DoorId}] Неправильний код: {input}");
+                    Debug.Log($"[Keypad {door.DoorId}] пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: {input}");
                     Play(errorClip);
                     yield return new WaitForSeconds(0.8f);
                     input = "";
@@ -113,9 +116,9 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
 
         if (success)
         {
-            Debug.Log($"[Keypad {door.DoorId}] Код правильний, вимір завантажується");
+            Debug.Log($"[Keypad {door.DoorId}] пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ");
             Play(successClip);
-            door.Unlock();                       // вимір починає вантажитись
+            door.Unlock();                       // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             yield return new WaitForSeconds(0.7f);
         }
 
@@ -135,7 +138,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
             if (backspace || rightClick)
             {
                 input = "";
-                Debug.Log($"[Keypad {door.DoorId}] Введене скинуто");
+                Debug.Log($"[Keypad {door.DoorId}] пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ");
                 return;
             }
         }
@@ -145,7 +148,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
         Camera cam = Camera.main;
         if (cam == null)
         {
-            Debug.LogError("[Keypad] Camera.main не знайдено: перевір тег MainCamera", this);
+            Debug.LogError("[Keypad] Camera.main пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ MainCamera", this);
             return;
         }
 
@@ -159,22 +162,22 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable
             KeypadButton3D b = h.collider.GetComponentInParent<KeypadButton3D>();
             if (b != null) { button = b; break; }
 
-            if (h.collider.CompareTag("Player")) continue;                 // сам гравець
-            if (h.collider.transform.IsChildOf(transform)) continue;       // корпус панелі не закриває кнопки
-            break;                                                         // щось інше стоїть на шляху
+            if (h.collider.CompareTag("Player")) continue;                 // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            if (h.collider.transform.IsChildOf(transform)) continue;       // пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+            break;                                                         // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
         }
 
         if (button == null)
         {
             if (debugClicks)
             {
-                string names = hits.Length == 0 ? "нічого" : string.Join(", ", System.Array.ConvertAll(hits, x => x.collider.name));
-                Debug.Log($"[Keypad] Клік не влучив у кнопку. Промінь бачить: {names}");
+                string names = hits.Length == 0 ? "пїЅпїЅпїЅпїЅпїЅ" : string.Join(", ", System.Array.ConvertAll(hits, x => x.collider.name));
+                Debug.Log($"[Keypad] пїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: {names}");
             }
             return;
         }
 
-        if (debugClicks) Debug.Log($"[Keypad] Натиснуто {button.name} (цифра {button.Digit})");
+        if (debugClicks) Debug.Log($"[Keypad] пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ {button.name} (пїЅпїЅпїЅпїЅпїЅ {button.Digit})");
 
         button.Press();
         Play(buttonClip);

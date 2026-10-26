@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEditor;
@@ -6,54 +6,47 @@ using TMPro;
 
 public class InventoryUIBuilder : EditorWindow
 {
-    private const string UI_DIR = "Assets/_Project/UI/Inventory/";
-    private const string FONT_PATH = "Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset";
+    private const string PATH_SLOT_DEF = "Assets/_Project/Art/UI/slot_default.png";
+    private const string PATH_SLOT_ACT = "Assets/_Project/Art/UI/slot_active_80.png";
+    private const string PATH_FONT = "Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset";
 
     [MenuItem("Tools/Розмістити 4-слотовий інвентар на екрані (Build Player Hotbar UI)")]
     public static void BuildHotbarUI()
     {
-        // 1. Знаходимо головний Canvas гравця
-        GameObject canvasGo = GameObject.Find("Canvas");
-        if (canvasGo == null)
+        // 1. Переконуємось, що текстури налаштовані як Sprite
+        ForceTextureToSprite(PATH_SLOT_DEF);
+        ForceTextureToSprite(PATH_SLOT_ACT);
+
+        Sprite sprDefault = AssetDatabase.LoadAssetAtPath<Sprite>(PATH_SLOT_DEF);
+        Sprite sprActive = AssetDatabase.LoadAssetAtPath<Sprite>(PATH_SLOT_ACT);
+        TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PATH_FONT);
+
+        // 2. Знаходимо або створюємо Canvas
+        Canvas canvas = Object.FindFirstObjectByType<Canvas>();
+        if (canvas == null)
         {
-            canvasGo = GameObject.Find("PlayerCanvas") ?? GameObject.Find("HUDCanvas");
+            GameObject cGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvas = cGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = cGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
         }
 
-        if (canvasGo == null)
-        {
-            Debug.LogError("[InventoryUIBuilder] Не знайдено Canvas гравця в сцені!");
-            return;
-        }
+        GameObject canvasGo = canvas.gameObject;
 
-        // Завантаження спрайтів та шрифту
-        Sprite sprDefault = AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_default.png");
-        Sprite sprActive = AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_active_80.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_active.png");
-        TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH);
-
-        if (sprDefault == null)
-        {
-            // Спробуємо змусити Unity імпортувати текстури як Sprite, якщо ще не імпортовані
-            ForceTextureToSprite(UI_DIR + "slot_default.png");
-            ForceTextureToSprite(UI_DIR + "slot_active_80.png");
-            ForceTextureToSprite(UI_DIR + "slot_active.png");
-            sprDefault = AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_default.png");
-            sprActive = AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_active_80.png")
-                ?? AssetDatabase.LoadAssetAtPath<Sprite>(UI_DIR + "slot_active.png");
-        }
-
-        // 2. Створюємо контейнер хотбара Panel_Hotbar
-        GameObject hotbarGo = GetOrCreateChild(canvasGo.transform, "Panel_Hotbar");
+        // Кореневий контейнер хотбару
+        GameObject hotbarGo = GetOrCreateChild(canvasGo.transform, "Inventory_Hotbar");
         RectTransform hbRt = hotbarGo.GetComponent<RectTransform>();
         hbRt.anchorMin = new Vector2(0.5f, 0f);
         hbRt.anchorMax = new Vector2(0.5f, 0f);
         hbRt.pivot = new Vector2(0.5f, 0f);
         hbRt.anchoredPosition = new Vector2(0f, 40f);
-        hbRt.sizeDelta = new Vector2(356f, 80f);
+        hbRt.sizeDelta = new Vector2(380f, 90f);
 
         HorizontalLayoutGroup layout = hotbarGo.GetComponent<HorizontalLayoutGroup>();
         if (layout == null) layout = hotbarGo.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = 12f;
+        layout.spacing = 14f;
         layout.childAlignment = TextAnchor.MiddleCenter;
         layout.childControlWidth = false;
         layout.childControlHeight = false;
@@ -64,7 +57,7 @@ public class InventoryUIBuilder : EditorWindow
         if (hotbarScript == null) hotbarScript = hotbarGo.AddComponent<InventoryHotbarUI>();
         hotbarScript.slots = new InventorySlotUI[4];
 
-        // 3. Текст назви обраного предмета над інвентарем
+        // 3. Текст назви вибраного предмета
         GameObject txtNameGo = GetOrCreateChild(hotbarGo.transform.parent, "Text_SelectedItemName");
         RectTransform tnRt = txtNameGo.GetComponent<RectTransform>();
         tnRt.anchorMin = new Vector2(0.5f, 0f);
@@ -77,12 +70,15 @@ public class InventoryUIBuilder : EditorWindow
         if (tnTmp == null) tnTmp = txtNameGo.AddComponent<TextMeshProUGUI>();
         tnTmp.alignment = TextAlignmentOptions.Center;
         tnTmp.fontSize = 18f;
-        tnTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f); // Зелений люмінофор
+        tnTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f); // Зелений фосфор
         if (font != null) tnTmp.font = font;
         tnTmp.text = "";
         hotbarScript.textSelectedItemName = tnTmp;
 
-        // 4. Створення 4 слотів
+        // 3.1. Текст підказки дії над інвентарем ([E] ПІДНЯТИ, [ПКМ] ТЯГНУТИ)
+        SetupInteractionPromptOnly();
+
+        // 4. Створюємо 4 слоти
         for (int i = 0; i < 4; i++)
         {
             int slotNum = i + 1;
@@ -109,35 +105,37 @@ public class InventoryUIBuilder : EditorWindow
             iconImg.enabled = false;
             iconImg.preserveAspect = true;
 
-            // Номер слота [1..4]
+            // Цифра слота (1..4)
             GameObject numGo = GetOrCreateChild(slotGo.transform, "Text_Number");
             RectTransform numRt = numGo.GetComponent<RectTransform>();
             numRt.anchorMin = new Vector2(0f, 1f);
             numRt.anchorMax = new Vector2(0f, 1f);
             numRt.pivot = new Vector2(0f, 1f);
             numRt.anchoredPosition = new Vector2(6f, -4f);
-            numRt.sizeDelta = new Vector2(24f, 20f);
+            numRt.sizeDelta = new Vector2(25f, 20f);
 
             TextMeshProUGUI numTmp = numGo.GetComponent<TextMeshProUGUI>();
             if (numTmp == null) numTmp = numGo.AddComponent<TextMeshProUGUI>();
+            numTmp.alignment = TextAlignmentOptions.TopLeft;
+            numTmp.fontSize = 13f;
             numTmp.text = slotNum.ToString();
-            numTmp.fontSize = 15f;
-            numTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.9f);
+            numTmp.color = new Color(0.7f, 0.85f, 0.75f, 0.9f);
             if (font != null) numTmp.font = font;
 
-            // Лічильник кількості (Amount)
+            // Кількість (xN)
             GameObject amtGo = GetOrCreateChild(slotGo.transform, "Text_Amount");
             RectTransform amtRt = amtGo.GetComponent<RectTransform>();
             amtRt.anchorMin = new Vector2(1f, 0f);
             amtRt.anchorMax = new Vector2(1f, 0f);
             amtRt.pivot = new Vector2(1f, 0f);
-            amtRt.anchoredPosition = new Vector2(-5f, 4f);
-            amtRt.sizeDelta = new Vector2(35f, 18f);
+            amtRt.anchoredPosition = new Vector2(-6f, 4f);
+            amtRt.sizeDelta = new Vector2(35f, 20f);
 
             TextMeshProUGUI amtTmp = amtGo.GetComponent<TextMeshProUGUI>();
             if (amtTmp == null) amtTmp = amtGo.AddComponent<TextMeshProUGUI>();
-            amtTmp.alignment = TextAlignmentOptions.Right;
-            amtTmp.fontSize = 14f;
+            amtTmp.alignment = TextAlignmentOptions.BottomRight;
+            amtTmp.fontSize = 13f;
+            amtTmp.text = "";
             amtTmp.color = Color.white;
             if (font != null) amtTmp.font = font;
             amtTmp.enabled = false;
@@ -157,7 +155,56 @@ public class InventoryUIBuilder : EditorWindow
 
         EditorUtility.SetDirty(canvasGo);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
-        Debug.Log("<color=#4AF626>[InventoryUIBuilder]</color> 4-слотовий інвентар успішно створено та налаштовано на Canvas!");
+        Debug.Log("<color=#4AF626>[InventoryUIBuilder]</color> 4-слотовий інвентар та підказки успішно розміщено на Canvas!");
+    }
+
+    [MenuItem("Tools/Розмістити підказки взаємодії над інвентарем (Setup Interaction Prompt UI)")]
+    public static void SetupInteractionPromptOnly()
+    {
+        Canvas canvas = Object.FindFirstObjectByType<Canvas>();
+        if (canvas == null)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] Не знайдено Canvas у сцені!");
+            return;
+        }
+
+        TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PATH_FONT);
+
+        GameObject txtPromptGo = GetOrCreateChild(canvas.transform, "Text_InteractionPrompt");
+        RectTransform tpRt = txtPromptGo.GetComponent<RectTransform>();
+        tpRt.anchorMin = new Vector2(0.5f, 0f);
+        tpRt.anchorMax = new Vector2(0.5f, 0f);
+        tpRt.pivot = new Vector2(0.5f, 0f);
+        tpRt.anchoredPosition = new Vector2(0f, 165f);
+        tpRt.sizeDelta = new Vector2(500f, 35f);
+
+        TextMeshProUGUI tpTmp = txtPromptGo.GetComponent<TextMeshProUGUI>();
+        if (tpTmp == null) tpTmp = txtPromptGo.AddComponent<TextMeshProUGUI>();
+        tpTmp.alignment = TextAlignmentOptions.Center;
+        tpTmp.fontSize = 20f;
+        tpTmp.fontStyle = FontStyles.Bold;
+        tpTmp.color = new Color(0.29f, 0.96f, 0.15f, 1f); // Зелений фосфор
+        if (font != null) tpTmp.font = font;
+        tpTmp.text = "";
+        txtPromptGo.SetActive(false);
+
+        // Прив'язуємо до PlayerInteractor
+        PlayerInteractor interactor = Object.FindFirstObjectByType<PlayerInteractor>();
+        if (interactor != null)
+        {
+            SerializedObject so = new SerializedObject(interactor);
+            SerializedProperty prop = so.FindProperty("interactionPromptText");
+            if (prop != null)
+            {
+                prop.objectReferenceValue = tpTmp;
+                so.ApplyModifiedProperties();
+                EditorUtility.SetDirty(interactor);
+            }
+        }
+
+        EditorUtility.SetDirty(txtPromptGo);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
+        Debug.Log("<color=#4AF626>[InventoryUIBuilder]</color> Об'єкт Text_InteractionPrompt успішно створено та прив'язано до PlayerInteractor!");
     }
 
     private static void ForceTextureToSprite(string path)

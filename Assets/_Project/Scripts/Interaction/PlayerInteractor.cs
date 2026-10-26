@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TMPro;
 
 public class PlayerInteractor : MonoBehaviour
 {
@@ -16,6 +17,22 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private Image crosshairImage;
     [SerializeField] private List<CursorIconMapping> iconMappings;
 
+    [Header("Текстові підказки дій (над інвентарем)")]
+    [Tooltip("Елемент тексту над інвентарем для відображення підказки: [E] ПІДНЯТИ, [ПКМ] ТЯГНУТИ тощо")]
+    [SerializeField] private TextMeshProUGUI interactionPromptText;
+
+    [Tooltip("Колір тексту для звичайних дій (зелений фосфор #48F326 / #4AF626)")]
+    [SerializeField] private Color defaultPromptColor = new Color(0.29f, 0.96f, 0.15f, 1f);
+
+    [Tooltip("Колір тексту для дій підняття та перенесення (жовтий курсор #BDAB54)")]
+    [SerializeField] private Color yellowPromptColor = new Color(189f / 255f, 171f / 255f, 84f / 255f, 1f);
+
+    [Tooltip("Колір тексту для заблокованих дій (червоний/кораловий #9B4C3C / #FF4A4A)")]
+    [SerializeField] private Color lockedPromptColor = new Color(1f, 0.29f, 0.29f, 1f);
+
+    [Tooltip("Налаштування тексту для кожного типу курсору")]
+    [SerializeField] private List<CursorPromptMapping> promptMappings = new List<CursorPromptMapping>();
+
     [Header("Підсвічування контуру (Outline)")]
     [Tooltip("Матеріал контуру. Якщо не призначено в Inspector, завантажиться автоматично")]
     [SerializeField] private Material outlineMaterial;
@@ -24,6 +41,7 @@ public class PlayerInteractor : MonoBehaviour
     private PlayerControls controls;
     private IInteractable currentTarget;
     private Dictionary<CursorIconType, Sprite> iconLookup;
+    private Dictionary<CursorIconType, CursorPromptMapping> promptLookup;
     private CursorIconType currentIconType = CursorIconType.Default;
     private ItemOutline currentHighlightedItem;
 
@@ -40,10 +58,86 @@ public class PlayerInteractor : MonoBehaviour
             #endif
         }
 
+        // Ініціалізація іконок
         iconLookup = new Dictionary<CursorIconType, Sprite>();
-        foreach (CursorIconMapping mapping in iconMappings)
+        if (iconMappings != null)
         {
-            iconLookup[mapping.type] = mapping.sprite;
+            foreach (CursorIconMapping mapping in iconMappings)
+            {
+                iconLookup[mapping.type] = mapping.sprite;
+            }
+        }
+
+        // Автопошук тексту підказки, якщо не призначено вручну в Inspector
+        if (interactionPromptText == null)
+        {
+            GameObject promptGo = GameObject.Find("Text_InteractionPrompt");
+            if (promptGo != null)
+            {
+                interactionPromptText = promptGo.GetComponent<TextMeshProUGUI>();
+            }
+            else
+            {
+                Canvas canvas = Object.FindFirstObjectByType<Canvas>();
+                if (canvas != null)
+                {
+                    GameObject go = new GameObject("Text_InteractionPrompt", typeof(RectTransform));
+                    go.transform.SetParent(canvas.transform, false);
+                    RectTransform rt = go.GetComponent<RectTransform>();
+                    rt.anchorMin = new Vector2(0.5f, 0f);
+                    rt.anchorMax = new Vector2(0.5f, 0f);
+                    rt.pivot = new Vector2(0.5f, 0f);
+                    rt.anchoredPosition = new Vector2(0f, 165f);
+                    rt.sizeDelta = new Vector2(500f, 35f);
+
+                    interactionPromptText = go.AddComponent<TextMeshProUGUI>();
+                    interactionPromptText.alignment = TextAlignmentOptions.Center;
+                    interactionPromptText.fontSize = 20f;
+                    interactionPromptText.fontStyle = FontStyles.Bold;
+                    interactionPromptText.color = defaultPromptColor;
+                    go.SetActive(false);
+                }
+            }
+        }
+
+        SetupPromptLookup();
+
+        // Початковий стан: приховано
+        if (interactionPromptText != null)
+        {
+            interactionPromptText.text = "";
+            interactionPromptText.gameObject.SetActive(false);
+        }
+    }
+
+    private void SetupPromptLookup()
+    {
+        promptLookup = new Dictionary<CursorIconType, CursorPromptMapping>();
+
+        // Якщо в інспекторі задано список, беремо його
+        if (promptMappings != null)
+        {
+            foreach (var m in promptMappings)
+            {
+                promptLookup[m.type] = m;
+            }
+        }
+
+        // Забезпечуємо наявність стандартних дефолтних текстів та кольорів для всіх станів
+        EnsurePrompt(CursorIconType.Default, "", defaultPromptColor);
+        EnsurePrompt(CursorIconType.PickupItem, "[Е] ПІДНЯТИ", yellowPromptColor);
+        EnsurePrompt(CursorIconType.CarryItem, "[ПКМ] ТЯГНУТИ", yellowPromptColor);
+        EnsurePrompt(CursorIconType.Door, "[Е] ВІДЧИНИТИ", defaultPromptColor);
+        EnsurePrompt(CursorIconType.LockedDoor, "[ЗАБЛОКОВАНО]", lockedPromptColor);
+        EnsurePrompt(CursorIconType.Monitor, "[Е] ТЕРМІНАЛ", defaultPromptColor);
+    }
+
+    private void EnsurePrompt(CursorIconType type, string defaultText, Color color)
+    {
+        if (!promptLookup.ContainsKey(type))
+        {
+            CursorPromptMapping mapping = new CursorPromptMapping(type, defaultText, color);
+            promptLookup[type] = mapping;
         }
     }
 
@@ -58,6 +152,7 @@ public class PlayerInteractor : MonoBehaviour
         UpdateHighlight(null);
         controls.Player.Interact.performed -= OnInteractPressed;
         controls.Player.Disable();
+        UpdateInteractionPrompt(CursorIconType.Default, null);
     }
 
     private void Update()
@@ -89,7 +184,7 @@ public class PlayerInteractor : MonoBehaviour
                     // Гравець далеко або через стіл - блокуємо підсвічування та взаємодію
                     UpdateHighlight(null);
                     currentTarget = null;
-                    SetIcon(CursorIconType.Default);
+                    SetIcon(CursorIconType.Default, null);
                     return;
                 }
             }
@@ -141,7 +236,16 @@ public class PlayerInteractor : MonoBehaviour
             if (hit.collider.TryGetComponent(out IInteractable interactable))
             {
                 currentTarget = interactable;
-                SetIcon(interactable.GetCursorIconType());
+                CursorIconType iconType = interactable.GetCursorIconType();
+
+                // Перевіряємо наявність персонального тексту підказки
+                string prompt = null;
+                if (interactable is IHasInteractionPrompt promptProvider)
+                {
+                    prompt = promptProvider.GetInteractionPrompt();
+                }
+
+                SetIcon(iconType, prompt);
                 return;
             }
 
@@ -149,14 +253,14 @@ public class PlayerInteractor : MonoBehaviour
             if (hit.collider.TryGetComponent(out CarryableItem carryItem))
             {
                 currentTarget = null;
-                SetIcon(CursorIconType.CarryItem);
+                SetIcon(CursorIconType.CarryItem, "[ПКМ] ТЯГНУТИ");
                 return;
             }
         }
 
         UpdateHighlight(null);
         currentTarget = null;
-        SetIcon(CursorIconType.Default);
+        SetIcon(CursorIconType.Default, null);
     }
 
     private void UpdateHighlight(ItemOutline newOutline)
@@ -184,14 +288,104 @@ public class PlayerInteractor : MonoBehaviour
         }
     }
 
-    private void SetIcon(CursorIconType type)
+    private void SetIcon(CursorIconType type, string promptOverride)
     {
-        if (type == currentIconType) return;
-
-        currentIconType = type;
-        if (iconLookup.TryGetValue(type, out Sprite sprite))
+        if (type != currentIconType)
         {
-            crosshairImage.sprite = sprite;
+            currentIconType = type;
+            if (iconLookup != null && iconLookup.TryGetValue(type, out Sprite sprite))
+            {
+                if (crosshairImage != null) crosshairImage.sprite = sprite;
+            }
+        }
+
+        UpdateInteractionPrompt(type, promptOverride);
+    }
+
+    private void UpdateInteractionPrompt(CursorIconType type, string promptOverride)
+    {
+        if (interactionPromptText == null) return;
+
+        if (type == CursorIconType.Default && string.IsNullOrEmpty(promptOverride))
+        {
+            if (interactionPromptText.gameObject.activeSelf)
+            {
+                interactionPromptText.text = "";
+                interactionPromptText.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        string text = promptOverride;
+        Color color = defaultPromptColor;
+
+        // Визначаємо колір за типом курсору
+        if (type == CursorIconType.PickupItem || type == CursorIconType.CarryItem)
+        {
+            color = yellowPromptColor;
+        }
+        else if (type == CursorIconType.LockedDoor || (text != null && text.Contains("ЗАБЛОКОВАНО")))
+        {
+            color = lockedPromptColor;
+        }
+        else if (promptLookup != null && promptLookup.TryGetValue(type, out var mapping))
+        {
+            color = mapping.textColor;
+        }
+
+        // Визначаємо текст підказки
+        if (string.IsNullOrEmpty(text))
+        {
+            if (promptLookup != null && promptLookup.TryGetValue(type, out var mapping))
+            {
+                text = mapping.promptText;
+            }
+            else
+            {
+                text = GetDefaultFallbackText(type, out _);
+            }
+        }
+
+        if (string.IsNullOrEmpty(text))
+        {
+            if (interactionPromptText.gameObject.activeSelf)
+            {
+                interactionPromptText.text = "";
+                interactionPromptText.gameObject.SetActive(false);
+            }
+        }
+        else
+        {
+            if (!interactionPromptText.gameObject.activeSelf)
+            {
+                interactionPromptText.gameObject.SetActive(true);
+            }
+
+            interactionPromptText.text = text;
+            interactionPromptText.color = color;
+        }
+    }
+
+    private string GetDefaultFallbackText(CursorIconType type, out Color color)
+    {
+        color = defaultPromptColor;
+        switch (type)
+        {
+            case CursorIconType.PickupItem:
+                color = yellowPromptColor;
+                return "[Е] ПІДНЯТИ";
+            case CursorIconType.CarryItem:
+                color = yellowPromptColor;
+                return "[ПКМ] ТЯГНУТИ";
+            case CursorIconType.Door:
+                return "[Е] ВІДЧИНИТИ";
+            case CursorIconType.LockedDoor:
+                color = lockedPromptColor;
+                return "[ЗАБЛОКОВАНО]";
+            case CursorIconType.Monitor:
+                return "[Е] ТЕРМІНАЛ";
+            default:
+                return "";
         }
     }
 
@@ -206,4 +400,19 @@ public struct CursorIconMapping
 {
     public CursorIconType type;
     public Sprite sprite;
+}
+
+[System.Serializable]
+public struct CursorPromptMapping
+{
+    public CursorIconType type;
+    public string promptText;
+    public Color textColor;
+
+    public CursorPromptMapping(CursorIconType type, string promptText, Color textColor)
+    {
+        this.type = type;
+        this.promptText = promptText;
+        this.textColor = textColor;
+    }
 }

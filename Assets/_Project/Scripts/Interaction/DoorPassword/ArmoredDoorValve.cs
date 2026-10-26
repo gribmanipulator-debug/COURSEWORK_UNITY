@@ -1,15 +1,15 @@
-using System.Collections;
+п»їusing System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ArmoredDoorValve : MonoBehaviour, IInteractable
+public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
     [SerializeField] private ArmoredDoorController door;
-    [Tooltip("Порожній об'єкт перед вентилем. Його синя вісь Z має дивитись НА вентиль")]
+    [Tooltip("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ'пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ Z пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private Transform viewPoint;
-    [Tooltip("Скільки секунд вентиль розганяється й гальмується (менше = різкіше)")]
+    [Tooltip("пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅ = пїЅпїЅпїЅпїЅпїЅ)")]
     [SerializeField] private float responseTime = 0.25f;
-    [Tooltip("Скільки секунд утримувати вентиль на краю, щоб вийти автоматично")]
+    [Tooltip("пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private float autoExitDelay = 0.5f;
 
     private PlayerControls controls;
@@ -48,18 +48,18 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
 
         if (door == null || viewPoint == null)
         {
-            Debug.LogError("ArmoredDoorValve: заповни Door і View Point", this);
+            Debug.LogError("ArmoredDoorValve: пїЅпїЅпїЅпїЅпїЅпїЅпїЅ Door пїЅ View Point", this);
             return;
         }
         if (PlayerControlLock.Instance == null)
         {
-            Debug.LogError("PlayerControlLock немає в сцені. Додай його на Player.", this);
+            Debug.LogError("PlayerControlLock пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ Player.", this);
             return;
         }
 
         if (!door.IsUnlocked)
         {
-            door.Say("ЗАБЛОКОВАНО. ВВЕДІТЬ КОД ДОСТУПУ");
+            door.Say("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ. пїЅпїЅпїЅДІпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ");
             return;
         }
 
@@ -78,6 +78,12 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
         return door.IsUnlocked ? CursorIconType.Door : CursorIconType.LockedDoor;
     }
 
+    public string GetInteractionPrompt()
+    {
+        if (door == null) return "[Р•] Р’Р—РђР„РњРћР”Р†РЇ";
+        return door.IsUnlocked ? "[Р•] РљР•Р РЈР’РђРўР Р’Р•РќРўРР›Р•Рњ" : "[Р—РђР‘Р›РћРљРћР’РђРќРћ]";
+    }
+
     private IEnumerator Session()
     {
         active = true;
@@ -90,7 +96,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
 
         while (!closeRequested)
         {
-            // A = -1 відкручує (засуви відходять), D = +1 закручує
+            // A = -1 пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ), D = +1 пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             float x = controls.Player.Move.ReadValue<Vector2>().x;
             smoothed = Mathf.MoveTowards(smoothed, x, Time.deltaTime / Mathf.Max(responseTime, 0.01f));
 
@@ -100,7 +106,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
                 if (!ok) smoothed = 0f;
             }
 
-            // Дійшли до краю в бік руху: виходимо автоматично
+            // ДіпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             bool openEnd = x < -0.1f && door.ValveProgress >= 0.999f;
             bool closedEnd = x > 0.1f && door.ValveProgress <= 0.001f;
 
@@ -109,7 +115,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable
                 endTimer += Time.deltaTime;
                 if (endTimer >= autoExitDelay)
                 {
-                    door.Say(openEnd ? "ЗАСУВИ ВІДКРИТО. МОЖНА ВІДЧИНЯТИ ДВЕРІ" : "ДВЕРІ ЗАБЛОКОВАНО ЗАСУВАМИ");
+                    door.Say(openEnd ? "пїЅпїЅпїЅпїЅпїЅпїЅ ВІпїЅпїЅпїЅпїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅ ВІпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅРІ" : "пїЅпїЅпїЅРІ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ");
                     break;
                 }
             }

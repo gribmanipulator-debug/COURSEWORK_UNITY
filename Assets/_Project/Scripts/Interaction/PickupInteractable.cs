@@ -1,30 +1,33 @@
-//Підбирає предмет в інвентар
-//чіпляється на предмети які можна взяти в інвентар
+п»ї// Р›РѕРіС–РєР° РїС–РґРЅСЏС‚С‚СЏ РїСЂРµРґРјРµС‚Р° РІ С–РЅРІРµРЅС‚Р°СЂ
+// Р’С–С€Р°С”С‚СЊСЃСЏ РЅР° РїСЂРµС„Р°Р±Рё РїСЂРµРґРјРµС‚С–РІ, С‰Рѕ РјРѕР¶РЅР° РїС–РґС–Р±СЂР°С‚Рё
 using UnityEngine;
 
-public class PickupInteractable : MonoBehaviour, IInteractable
+public class PickupInteractable : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
     [SerializeField] private ItemData item;
     [SerializeField] private int amount = 1;
+
+    public ItemData Item => item;
+    public int Amount => amount;
 
     public void Interact(PlayerInteractor interactor)
     {
         if (item == null)
         {
-            Debug.LogWarning("PickupInteractable: не заповнене поле Item", this);
+            Debug.LogWarning("PickupInteractable: РЅРµ РїСЂРёР·РЅР°С‡РµРЅРѕ Item", this);
             return;
         }
 
         InventorySystem inventory = interactor.GetComponentInParent<InventorySystem>();
         if (inventory == null)
         {
-            Debug.LogWarning("InventorySystem не знайдено", this);
+            Debug.LogWarning("InventorySystem РЅРµ Р·РЅР°Р№РґРµРЅРѕ РЅР° РіСЂР°РІС†С–", this);
             return;
         }
 
         if (!inventory.AddItem(item, amount))
         {
-            Debug.Log("Інвентар повний");
+            Debug.Log("Р†РЅРІРµРЅС‚Р°СЂ РїРµСЂРµРїРѕРІРЅРµРЅРёР№");
             return;
         }
 
@@ -32,4 +35,9 @@ public class PickupInteractable : MonoBehaviour, IInteractable
     }
 
     public CursorIconType GetCursorIconType() => CursorIconType.PickupItem;
+
+    public string GetInteractionPrompt()
+    {
+        return "[E] РџР†Р”РќРЇРўР";
+    }
 }

@@ -14,6 +14,7 @@ public class Door : MonoBehaviour
     private Quaternion openRotation;
 
     public bool IsLocked => isLocked;
+    public bool IsOpen => isOpen;
 
     private void Start()
     {
