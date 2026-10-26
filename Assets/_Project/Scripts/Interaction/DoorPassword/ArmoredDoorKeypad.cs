@@ -76,7 +76,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
     }
 
     public CursorIconType GetCursorIconType() =>
-        door.IsUnlocked ? CursorIconType.Default : CursorIconType.LockedDoor;
+        door != null && door.IsUnlocked ? CursorIconType.Default : CursorIconType.Keypad;
 
     public string GetInteractionPrompt() =>
         door != null && door.IsUnlocked ? "" : "[Е] ВВЕСТИ КОД";

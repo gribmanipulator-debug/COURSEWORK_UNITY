@@ -68,6 +68,18 @@ public class PlayerInteractor : MonoBehaviour
             }
         }
 
+        // Автозавантаження іконок Valve та Keypad, якщо вони ще не призначені в Inspector
+        if (!iconLookup.ContainsKey(CursorIconType.Valve))
+        {
+            Sprite s = LoadCrosshairSprite("valve") ?? LoadCrosshairSprite("Valve");
+            if (s != null) iconLookup[CursorIconType.Valve] = s;
+        }
+        if (!iconLookup.ContainsKey(CursorIconType.Keypad))
+        {
+            Sprite s = LoadCrosshairSprite("keypad") ?? LoadCrosshairSprite("Keypad") ?? LoadCrosshairSprite("code");
+            if (s != null) iconLookup[CursorIconType.Keypad] = s;
+        }
+
         // Автопошук тексту підказки, якщо не призначено вручну в Inspector
         if (interactionPromptText == null)
         {
@@ -110,6 +122,16 @@ public class PlayerInteractor : MonoBehaviour
         }
     }
 
+    private Sprite LoadCrosshairSprite(string spriteName)
+    {
+#if UNITY_EDITOR
+        string path = $"Assets/_Project/UI/Crosshair/{spriteName}.png";
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
+#else
+        return null;
+#endif
+    }
+
     private void SetupPromptLookup()
     {
         promptLookup = new Dictionary<CursorIconType, CursorPromptMapping>();
@@ -130,6 +152,8 @@ public class PlayerInteractor : MonoBehaviour
         EnsurePrompt(CursorIconType.Door, "[Е] ВІДЧИНИТИ", defaultPromptColor);
         EnsurePrompt(CursorIconType.LockedDoor, "[ЗАБЛОКОВАНО]", lockedPromptColor);
         EnsurePrompt(CursorIconType.Monitor, "[Е] ТЕРМІНАЛ", defaultPromptColor);
+        EnsurePrompt(CursorIconType.Valve, "[Е] КРУТИТИ ВЕНТИЛЬ", defaultPromptColor);
+        EnsurePrompt(CursorIconType.Keypad, "[Е] ВВЕСТИ КОД", defaultPromptColor);
     }
 
     private void EnsurePrompt(CursorIconType type, string defaultText, Color color)
@@ -143,16 +167,36 @@ public class PlayerInteractor : MonoBehaviour
 
     private void OnEnable()
     {
-        controls.Player.Enable();
-        controls.Player.Interact.performed += OnInteractPressed;
+        if (controls != null)
+        {
+            controls.Player.Enable();
+            controls.Player.Interact.performed += OnInteractPressed;
+        }
+
+        // Вмикаємо приціл і скидаємо його у стан за замовчуванням
+        if (crosshairImage != null)
+        {
+            crosshairImage.gameObject.SetActive(true);
+        }
+        SetIcon(CursorIconType.Default, null);
     }
 
     private void OnDisable()
     {
         UpdateHighlight(null);
-        controls.Player.Interact.performed -= OnInteractPressed;
-        controls.Player.Disable();
+        if (controls != null)
+        {
+            controls.Player.Interact.performed -= OnInteractPressed;
+            controls.Player.Disable();
+        }
         UpdateInteractionPrompt(CursorIconType.Default, null);
+
+        // Повністю ховаємо приціл, коли взаємодія вимкнена
+        // (наприклад: наближення до кодового замка, крутіння вентиля, екран термінала)
+        if (crosshairImage != null)
+        {
+            crosshairImage.gameObject.SetActive(false);
+        }
     }
 
     private void Update()
@@ -384,6 +428,10 @@ public class PlayerInteractor : MonoBehaviour
                 return "[ЗАБЛОКОВАНО]";
             case CursorIconType.Monitor:
                 return "[Е] ТЕРМІНАЛ";
+            case CursorIconType.Valve:
+                return "[Е] КРУТИТИ ВЕНТИЛЬ";
+            case CursorIconType.Keypad:
+                return "[Е] ВВЕСТИ КОД";
             default:
                 return "";
         }

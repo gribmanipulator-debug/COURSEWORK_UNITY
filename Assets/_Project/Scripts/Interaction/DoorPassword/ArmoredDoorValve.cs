@@ -5,11 +5,11 @@ using UnityEngine.InputSystem;
 public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
     [SerializeField] private ArmoredDoorController door;
-    [Tooltip("������� ��'��� ����� ��������. ���� ���� ��� Z �� �������� �� �������")]
+    [Tooltip("Порожній об'єкт перед вентилем. Вісь Z дивиться на вентиль")]
     [SerializeField] private Transform viewPoint;
-    [Tooltip("������ ������ ������� ������������ � ���������� (����� = �����)")]
+    [Tooltip("Скільки секунд вентиль розганяється до швидкості")]
     [SerializeField] private float responseTime = 0.25f;
-    [Tooltip("������ ������ ���������� ������� �� ����, ��� ����� �����������")]
+    [Tooltip("Скільки секунд утримувати вентиль у кінці, щоб вийти автоматично")]
     [SerializeField] private float autoExitDelay = 0.5f;
 
     private PlayerControls controls;
@@ -48,18 +48,18 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
 
         if (door == null || viewPoint == null)
         {
-            Debug.LogError("ArmoredDoorValve: ������� Door � View Point", this);
+            Debug.LogError("ArmoredDoorValve: не призначено Door або View Point", this);
             return;
         }
         if (PlayerControlLock.Instance == null)
         {
-            Debug.LogError("PlayerControlLock ���� � ����. ����� ���� �� Player.", this);
+            Debug.LogError("PlayerControlLock не знайдено на сцені.", this);
             return;
         }
 
         if (!door.IsUnlocked)
         {
-            door.Say("�����������. ���Ĳ�� ��� �������");
+            door.Say("Заблоковано. Спочатку введіть код доступу");
             return;
         }
 
@@ -75,13 +75,13 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
     public CursorIconType GetCursorIconType()
     {
         if (door == null) return CursorIconType.Default;
-        return door.IsUnlocked ? CursorIconType.Door : CursorIconType.LockedDoor;
+        return door.IsUnlocked ? CursorIconType.Valve : CursorIconType.LockedDoor;
     }
 
     public string GetInteractionPrompt()
     {
         if (door == null) return "[Е] ВЗАЄМОДІЯ";
-        return door.IsUnlocked ? "[Е] КЕРУВАТИ ВЕНТИЛЕМ" : "[ЗАБЛОКОВАНО]";
+        return door.IsUnlocked ? "[Е] КРУТИТИ ВЕНТИЛЬ" : "[ЗАБЛОКОВАНО]";
     }
 
     private IEnumerator Session()
@@ -96,7 +96,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
 
         while (!closeRequested)
         {
-            // A = -1 ������� (������ ��������), D = +1 �������
+            // A = -1 ліворуч (засуви відкрити), D = +1 праворуч
             float x = controls.Player.Move.ReadValue<Vector2>().x;
             smoothed = Mathf.MoveTowards(smoothed, x, Time.deltaTime / Mathf.Max(responseTime, 0.01f));
 
@@ -106,7 +106,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
                 if (!ok) smoothed = 0f;
             }
 
-            // ĳ���� �� ���� � �� ����: �������� �����������
+            // Упор до кінця: автовихід
             bool openEnd = x < -0.1f && door.ValveProgress >= 0.999f;
             bool closedEnd = x > 0.1f && door.ValveProgress <= 0.001f;
 
@@ -115,7 +115,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
                 endTimer += Time.deltaTime;
                 if (endTimer >= autoExitDelay)
                 {
-                    door.Say(openEnd ? "������ ²������. ����� ²������� ���в" : "���в ����������� ��������");
+                    door.Say(openEnd ? "Засуви відведено. Можна відкривати шлюз" : "Шлюз герметично заблоковано");
                     break;
                 }
             }

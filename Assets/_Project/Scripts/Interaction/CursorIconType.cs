@@ -1,4 +1,4 @@
-//������ �������
+﻿// Список типів курсорів / дій для прицілу
 public enum CursorIconType
 {
     Default,
@@ -6,5 +6,7 @@ public enum CursorIconType
     CarryItem,
     Door,
     LockedDoor,
-    Monitor
+    Monitor,
+    Valve,      // Взаємодія з вентилем (крутити шлюз)
+    Keypad      // Кодовий замок / цифрова панель
 }

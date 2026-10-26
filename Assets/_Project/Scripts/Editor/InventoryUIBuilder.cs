@@ -6,8 +6,8 @@ using TMPro;
 
 public class InventoryUIBuilder : EditorWindow
 {
-    private const string PATH_SLOT_DEF = "Assets/_Project/Art/UI/slot_default.png";
-    private const string PATH_SLOT_ACT = "Assets/_Project/Art/UI/slot_active_80.png";
+    private const string PATH_SLOT_DEF = "Assets/_Project/UI/Inventory/slot_default.png";
+    private const string PATH_SLOT_ACT = "Assets/_Project/UI/Inventory/slot_active.png";
     private const string PATH_FONT = "Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset";
 
     [MenuItem("Tools/Розмістити 4-слотовий інвентар на екрані (Build Player Hotbar UI)")]
@@ -205,6 +205,56 @@ public class InventoryUIBuilder : EditorWindow
         EditorUtility.SetDirty(txtPromptGo);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
         Debug.Log("<color=#4AF626>[InventoryUIBuilder]</color> Об'єкт Text_InteractionPrompt успішно створено та прив'язано до PlayerInteractor!");
+    }
+
+    [MenuItem("Tools/Налаштувати іконки прицілу (Setup Valve and Keypad Crosshairs)")]
+    public static void SetupCrosshairs()
+    {
+        ForceTextureToSprite("Assets/_Project/UI/Crosshair/valve.png");
+        ForceTextureToSprite("Assets/_Project/UI/Crosshair/keypad.png");
+
+        Sprite sprValve = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/Crosshair/valve.png");
+        Sprite sprKeypad = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/Crosshair/keypad.png");
+
+        PlayerInteractor interactor = Object.FindFirstObjectByType<PlayerInteractor>();
+        if (interactor != null)
+        {
+            SerializedObject so = new SerializedObject(interactor);
+            SerializedProperty mappingsProp = so.FindProperty("iconMappings");
+            if (mappingsProp != null)
+            {
+                SetOrAddMapping(mappingsProp, CursorIconType.Valve, sprValve);
+                SetOrAddMapping(mappingsProp, CursorIconType.Keypad, sprKeypad);
+
+                so.ApplyModifiedProperties();
+                EditorUtility.SetDirty(interactor);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(interactor.gameObject.scene);
+                Debug.Log("<color=#4AF626>[Crosshairs]</color> Іконки Valve та Keypad успішно додано в PlayerInteractor!");
+            }
+        }
+    }
+
+    private static void SetOrAddMapping(SerializedProperty listProp, CursorIconType type, Sprite sprite)
+    {
+        if (sprite == null) return;
+        int targetTypeInt = (int)type;
+
+        for (int i = 0; i < listProp.arraySize; i++)
+        {
+            SerializedProperty elem = listProp.GetArrayElementAtIndex(i);
+            SerializedProperty typeProp = elem.FindPropertyRelative("type");
+            if (typeProp.enumValueIndex == targetTypeInt || typeProp.intValue == targetTypeInt)
+            {
+                elem.FindPropertyRelative("sprite").objectReferenceValue = sprite;
+                return;
+            }
+        }
+
+        int newIdx = listProp.arraySize;
+        listProp.InsertArrayElementAtIndex(newIdx);
+        SerializedProperty newElem = listProp.GetArrayElementAtIndex(newIdx);
+        newElem.FindPropertyRelative("type").enumValueIndex = targetTypeInt;
+        newElem.FindPropertyRelative("sprite").objectReferenceValue = sprite;
     }
 
     private static void ForceTextureToSprite(string path)
