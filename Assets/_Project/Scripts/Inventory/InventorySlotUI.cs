@@ -1,10 +1,11 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Керує відображенням одного слота інвентарю на HUD гравця:
+/// Керує відображенням окремого слота інвентарю на HUD гравця:
 /// зміна рамки (default/active), іконка предмета, номер слота та кількість.
+/// Позиція слота повністю контролюється HorizontalLayoutGroup батька без жодних сторонніх зсувів.
 /// </summary>
 [AddComponentMenu("Echo-OS/Inventory Slot UI")]
 public class InventorySlotUI : MonoBehaviour
@@ -15,22 +16,13 @@ public class InventorySlotUI : MonoBehaviour
     public TextMeshProUGUI slotNumberText;
     public TextMeshProUGUI amountText;
 
-    [Header("Спрайти станів")]
+    [Header("Спрайти слотів")]
     public Sprite sprDefault;
     public Sprite sprActive;
 
     [Header("Кольори")]
     public Color normalColor = Color.white;
     public Color activeColor = Color.white;
-
-    private RectTransform rectTransform;
-    private float originalPosY;
-
-    private void Awake()
-    {
-        rectTransform = GetComponent<RectTransform>();
-        if (rectTransform != null) originalPosY = rectTransform.anchoredPosition.y;
-    }
 
     public void SetData(ItemData item, int amount)
     {
@@ -69,14 +61,6 @@ public class InventorySlotUI : MonoBehaviour
         {
             background.sprite = (isSelected && sprActive != null) ? sprActive : sprDefault;
             background.color = isSelected ? activeColor : normalColor;
-        }
-
-        // Тактильний мікро-підйом активного слота (+4px вгору)
-        if (rectTransform != null)
-        {
-            Vector2 pos = rectTransform.anchoredPosition;
-            pos.y = isSelected ? (originalPosY + 4f) : originalPosY;
-            rectTransform.anchoredPosition = pos;
         }
     }
 
