@@ -33048,18 +33048,6 @@ PrefabInstance:
       value: mop_Pickup
       objectReference: {fileID: 0}
     - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 2.127069
-      objectReference: {fileID: 0}
-    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 2.127069
-      objectReference: {fileID: 0}
-    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 2.127069
-      objectReference: {fileID: 0}
-    - target: {fileID: 2749196018447749042, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
       propertyPath: m_LocalPosition.x
       value: -20.595
       objectReference: {fileID: 0}
@@ -42055,18 +42043,6 @@ PrefabInstance:
     - target: {fileID: 2433056918364242743, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_Name
       value: Flashlight_Pickup
-      objectReference: {fileID: 0}
-    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 2.605848
-      objectReference: {fileID: 0}
-    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 2.605848
-      objectReference: {fileID: 0}
-    - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 2.6058476
       objectReference: {fileID: 0}
     - target: {fileID: 8258518751873125278, guid: 3fed6919f34e8ce4a80614b9779e2e00, type: 3}
       propertyPath: m_LocalPosition.x
