@@ -326,6 +326,61 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalAnchor
   anchorId: DreamcoreEntry
+--- !u!1 &699335923
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 699335925}
+  - component: {fileID: 699335926}
+  m_Layer: 0
+  m_Name: GrassField
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &699335925
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699335923}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -22.85957, y: 23.8, z: -33.45453}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &699335926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699335923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ab75ccef55a23f40930d9e9def953db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrassField
+  fieldSize: {x: 60, y: 60}
+  tileSize: 4
+  grassMaterial: {fileID: 2100000, guid: ce4e0b9a9367aa547be0312a1f9347ae, type: 2}
+  seed: 7
+  activeRadius: 30
+  alwaysCenter: {fileID: 696282136}
+  alwaysRadius: 14
+  checkInterval: 0.25
+  maxBuildsPerCheck: 3
+  patchPrefab: {fileID: 89221997186900130, guid: ec49b0990b8a5794eb362c694360223e, type: 3}
+  bladeMesh: {fileID: 0}
 --- !u!1 &722631886
 GameObject:
   m_ObjectHideFlags: 0
@@ -593,8 +648,10 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToDreamcore
   destinationPortal: {fileID: 722631887}
   portalCamera: {fileID: 1090994302}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
+  minFacing: 0.2
 --- !u!114 &1090994300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -746,6 +803,7 @@ MonoBehaviour:
   destinationSpawnAnchorId: HubFromDreamcore
   pairedPreloader: {fileID: 0}
   cooldown: 0.5
+  atmosphereOnArrival: {fileID: 0}
 --- !u!65 &1183893724
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -774,3 +832,4 @@ SceneRoots:
   - {fileID: 108851816}
   - {fileID: 1085034906}
   - {fileID: 269442580}
+  - {fileID: 699335925}
