@@ -4,13 +4,23 @@ using UnityEngine;
 
 public class PaperSpawner : MonoBehaviour
 {
-    [SerializeField] private PaperPickup paperPrefab;
-    [Tooltip("Порожні об'єкти на підлозі по всій базі. Y угору, позиція на самій підлозі")]
+    [Tooltip("Різні види папірців. Для кожного обирається випадковий")]
+    [SerializeField] private PaperPickup[] paperPrefabs;
+    [Tooltip("Порожні об'єкти на підлозі. Краще вдвічі-втричі більше, ніж папірців")]
     [SerializeField] private Transform[] spawnPoints;
     [SerializeField] private int paperCount = 8;
     [SerializeField] private bool scatterOnStart = true;
 
+    [Header("Розкид і розмір")]
+    [SerializeField] private float scatterRadius = 0.6f;
+    [Tooltip("Шари підлоги. Interactable, Carryable і гравець ігноруються автоматично")]
+    [SerializeField] private LayerMask floorMask = ~0;
+    [SerializeField] private float groundOffset = 0.005f;
+    [Tooltip("Множник розміру папірця (мін, макс). Збільшуй, якщо замалі")]
+    [SerializeField] private Vector2 sizeRange = new Vector2(1.5f, 2f);
+
     private readonly List<PaperPickup> spawned = new();
+    private readonly HashSet<int> lastUsed = new();
 
     public event Action OnAllCollected;
 
@@ -39,39 +49,112 @@ public class PaperSpawner : MonoBehaviour
     public void Scatter(int seed, int count)
     {
         foreach (PaperPickup p in spawned)
-            if (p != null) Destroy(p.gameObject);
+        {
+            if (p == null) continue;
+            GameObject root = p.transform.root.gameObject;
+            root.SetActive(false);
+            Destroy(root);
+        }
         spawned.Clear();
         Total = 0;
 
-        if (paperPrefab == null || spawnPoints == null || spawnPoints.Length == 0)
+        var prefabs = new List<PaperPickup>();
+        if (paperPrefabs != null)
+            foreach (PaperPickup p in paperPrefabs)
+                if (p != null) prefabs.Add(p);
+
+        if (prefabs.Count == 0 || spawnPoints == null || spawnPoints.Length == 0)
         {
-            Debug.LogWarning("[PaperSpawner] Заповни Paper Prefab і Spawn Points.", this);
+            Debug.LogWarning("[PaperSpawner] Заповни Paper Prefabs і Spawn Points.", this);
             return;
         }
 
         var rng = new System.Random(seed);
 
         var indices = new List<int>();
-        for (int i = 0; i < spawnPoints.Length; i++) indices.Add(i);
+        for (int i = 0; i < spawnPoints.Length; i++)
+            if (spawnPoints[i] != null) indices.Add(i);
+
         for (int i = indices.Count - 1; i > 0; i--)
         {
             int j = rng.Next(i + 1);
             (indices[i], indices[j]) = (indices[j], indices[i]);
         }
 
-        int n = Mathf.Min(count, indices.Count);
+        var ordered = new List<int>(indices.Count);
+        foreach (int i in indices) if (!lastUsed.Contains(i)) ordered.Add(i);
+        foreach (int i in indices) if (lastUsed.Contains(i)) ordered.Add(i);
+
+        int n = Mathf.Min(count, ordered.Count);
+        lastUsed.Clear();
+
         for (int i = 0; i < n; i++)
         {
-            Transform point = spawnPoints[indices[i]];
-            if (point == null) continue;
+            int idx = ordered[i];
+            lastUsed.Add(idx);
+            Transform point = spawnPoints[idx];
 
-            Quaternion rot = point.rotation * Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
-            PaperPickup paper = Instantiate(paperPrefab, point.position, rot);
-            paper.gameObject.SetActive(true);
+            float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
+            float r = Mathf.Sqrt((float)rng.NextDouble()) * scatterRadius;
+            Vector3 pos = point.position + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+
+            if (!FindGround(pos, out float groundY))
+            {
+                Debug.LogWarning($"[PaperSpawner] Під точкою '{point.name}' немає підлоги з колайдером у Floor Mask.", point);
+                groundY = point.position.y;
+            }
+
+            Quaternion rot = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+            PaperPickup prefab = prefabs[rng.Next(prefabs.Count)];
+
+            PaperPickup paper = Instantiate(prefab, new Vector3(pos.x, groundY, pos.z), rot);
+            Transform root = paper.transform.root;
+            root.gameObject.SetActive(true);
+
+            float size = Mathf.Lerp(sizeRange.x, sizeRange.y, (float)rng.NextDouble());
+            root.localScale *= size;
+
+            // Низ меша кладемо на підлогу, хоч би де стояв пивот
+            if (TryGetBounds(root, out Bounds b))
+                root.position += Vector3.up * (groundY + groundOffset - b.min.y);
+
             spawned.Add(paper);
         }
 
         Total = spawned.Count;
+    }
+
+    private bool FindGround(Vector3 pos, out float y)
+    {
+        int mask = floorMask & ~LayerMask.GetMask("Interactable", "Carryable");
+
+        RaycastHit[] hits = Physics.RaycastAll(pos + Vector3.up * 0.5f, Vector3.down, 3f, mask,
+            QueryTriggerInteraction.Ignore);
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit h in hits)
+        {
+            if (h.collider.CompareTag("Player")) continue;
+            y = h.point.y;
+            return true;
+        }
+
+        y = pos.y;
+        return false;
+    }
+
+    private static bool TryGetBounds(Transform root, out Bounds bounds)
+    {
+        bounds = default;
+        bool found = false;
+
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+        {
+            if (!found) { bounds = r.bounds; found = true; }
+            else bounds.Encapsulate(r.bounds);
+        }
+
+        return found;
     }
 
     private void HandleCollected(PaperPickup paper)

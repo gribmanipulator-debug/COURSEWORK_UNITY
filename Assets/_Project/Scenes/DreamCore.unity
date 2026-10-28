@@ -373,14 +373,21 @@ MonoBehaviour:
   fieldSize: {x: 60, y: 60}
   tileSize: 4
   grassMaterial: {fileID: 2100000, guid: ce4e0b9a9367aa547be0312a1f9347ae, type: 2}
-  seed: 7
-  activeRadius: 30
-  alwaysCenter: {fileID: 696282136}
-  alwaysRadius: 14
-  checkInterval: 0.25
-  maxBuildsPerCheck: 3
   patchPrefab: {fileID: 89221997186900130, guid: ec49b0990b8a5794eb362c694360223e, type: 3}
   bladeMesh: {fileID: 0}
+  seed: 7
+  extraViewers:
+  - {fileID: 1090994298}
+  alwaysCenter: {fileID: 696282136}
+  alwaysRadius: 14
+  activeRadius: 30
+  hideHysteresis: 4
+  destroyRadius: 48
+  nearRadius: 12
+  farDensity: 0.35
+  farWidth: 1.6
+  checkInterval: 0.25
+  buildBudgetMs: 3
 --- !u!1 &722631886
 GameObject:
   m_ObjectHideFlags: 0

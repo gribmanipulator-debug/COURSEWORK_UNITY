@@ -37,7 +37,6 @@ Shader "Custom/LowPolyGrass"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;
             };
 
             struct Varyings
@@ -63,7 +62,7 @@ Shader "Custom/LowPolyGrass"
 
                 o.positionCS = TransformWorldToHClip(pw);
                 o.height = h;
-                o.tint = input.color.r;
+                o.tint = input.uv.x;
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 return o;
             }

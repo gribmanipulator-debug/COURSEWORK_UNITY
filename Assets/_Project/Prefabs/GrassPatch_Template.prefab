@@ -104,7 +104,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GrassPatch
   size: {x: 4, y: 4}
-  bladesPerSquareMeter: 80
+  bladesPerSquareMeter: 150
   seed: 1
   buildOnAwake: 0
   minHeight: 0.15
@@ -112,9 +112,9 @@ MonoBehaviour:
   minWidth: 0.04
   maxWidth: 0.08
   lean: 0.25
-  noiseScale: 0.6
-  coverage: 0.35
-  edgeMargin: 0.15
   bladeMesh: {fileID: 0}
   modelScale: 1
   modelTiltDegrees: 8
+  noiseScale: 0.6
+  coverage: 0.1
+  edgeMargin: 0

@@ -6,12 +6,9 @@ public class BucketContents : MonoBehaviour
     public static BucketContents Instance { get; private set; }
 
     [SerializeField] private ItemData bucketItem;
-    [SerializeField] private int capacity = 30;
 
     public ItemData BucketItem => bucketItem;
-    public int Capacity => capacity;
     public int Count { get; private set; }
-    public bool IsFull => Count >= capacity;
 
     public event Action<int> Changed;
 
@@ -28,15 +25,12 @@ public class BucketContents : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    public bool TryAdd()
+    public void Add()
     {
-        if (IsFull) return false;
         Count++;
         Changed?.Invoke(Count);
-        return true;
     }
 
-    // Для початку зміни або майбутньої «висипати відро»
     public void Clear()
     {
         Count = 0;

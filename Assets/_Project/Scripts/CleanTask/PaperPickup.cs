@@ -4,10 +4,12 @@ using UnityEngine;
 
 public class PaperPickup : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
-    [SerializeField] private float flightTime = 0.45f;
-    [SerializeField] private float arcHeight = 0.35f;
-    [SerializeField] private float spinDegrees = 540f;
-    [SerializeField, Range(0.1f, 1f)] private float endScale = 0.4f;
+    [SerializeField] private float flightTime = 0.3f;
+    [Tooltip("Висота дуги в метрах відносно камери")]
+    [SerializeField] private float arcHeight = 0.2f;
+    [Tooltip("Обертання навколо вертикалі. 0 = без обертання")]
+    [SerializeField] private float spinDegrees = 120f;
+    [SerializeField, Range(0.1f, 1f)] private float endScale = 0.35f;
 
     public bool Collected { get; private set; }
 
@@ -24,16 +26,13 @@ public class PaperPickup : MonoBehaviour, IInteractable, IHasInteractionPrompt
 
     private bool flying;
 
-    private static HeldItemController GetHeld()
-    {
-        if (cachedHeld == null) cachedHeld = FindFirstObjectByType<HeldItemController>();
-        return cachedHeld;
-    }
+    private Transform Root => transform.root;
 
     private static bool BucketInHand(BucketContents bucket)
     {
-        HeldItemController held = GetHeld();
-        return bucket != null && held != null && held.HeldItem == bucket.BucketItem;
+        if (bucket == null) return false;
+        if (cachedHeld == null) cachedHeld = FindFirstObjectByType<HeldItemController>();
+        return cachedHeld != null && cachedHeld.HeldItem == bucket.BucketItem;
     }
 
     public void Interact(PlayerInteractor interactor)
@@ -42,18 +41,33 @@ public class PaperPickup : MonoBehaviour, IInteractable, IHasInteractionPrompt
 
         BucketContents bucket = BucketContents.Instance;
         if (!BucketInHand(bucket)) return;
-        if (bucket.IsFull || bucket.HeldMouth == null) return;
+
+        if (bucket.HeldMouth == null)
+        {
+            Debug.LogWarning("[Paper] BucketFillVisual на heldPrefab не зареєструвався: перевір Is Held і Mouth.", this);
+            return;
+        }
 
         StartCoroutine(Fly(bucket));
     }
 
     public CursorIconType GetCursorIconType() => CursorIconType.PickupItem;
 
-    public string GetInteractionPrompt()
+    public string GetInteractionPrompt() =>
+        BucketInHand(BucketContents.Instance) ? "[E] ПРИБРАТИ СМІТТЯ" : "[ПОТРІБНЕ ВІДРО В РУЦІ]";
+
+    private Bounds GetVisualBounds()
     {
-        BucketContents bucket = BucketContents.Instance;
-        if (bucket == null || !BucketInHand(bucket)) return "[ПОТРІБНЕ ВІДРО В РУЦІ]";
-        return bucket.IsFull ? "[ВІДРО ПОВНЕ]" : "[E] ПРИБРАТИ СМІТТЯ";
+        Bounds b = new Bounds(Root.position, Vector3.zero);
+        bool found = false;
+
+        foreach (Renderer r in Root.GetComponentsInChildren<Renderer>())
+        {
+            if (!found) { b = r.bounds; found = true; }
+            else b.Encapsulate(r.bounds);
+        }
+
+        return b;
     }
 
     private IEnumerator Fly(BucketContents bucket)
@@ -61,31 +75,47 @@ public class PaperPickup : MonoBehaviour, IInteractable, IHasInteractionPrompt
         flying = true;
 
         GetComponent<ItemOutline>()?.ShowOutline(false);
-        foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
-        if (TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+        foreach (Collider c in Root.GetComponentsInChildren<Collider>()) c.enabled = false;
+        if (Root.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
 
-        Vector3 start = transform.position;
-        Vector3 startScale = transform.localScale;
-        Quaternion startRot = transform.rotation;
-        Vector3 lastEnd = bucket.HeldMouth != null ? bucket.HeldMouth.position : start;
-        Vector3 spinAxis = UnityEngine.Random.onUnitSphere;
+        Transform frame = Camera.main != null ? Camera.main.transform : bucket.HeldMouth;
+        if (frame == null)
+        {
+            flying = false;
+            yield break;
+        }
+
+        // Візуальний центр меша, щоб летів він, а не пивот кореня
+        Bounds bounds = GetVisualBounds();
+        Vector3 centerLocal = Root.InverseTransformPoint(bounds.center);
+
+        Vector3 startLocal = frame.InverseTransformPoint(bounds.center);
+        Vector3 endLocal = bucket.HeldMouth != null
+            ? frame.InverseTransformPoint(bucket.HeldMouth.position)
+            : startLocal;
+        Quaternion startRotLocal = Quaternion.Inverse(frame.rotation) * Root.rotation;
+        Vector3 startScale = Root.localScale;
 
         for (float t = 0f; t < 1f; t += Time.deltaTime / Mathf.Max(flightTime, 0.05f))
         {
             Transform mouth = bucket.HeldMouth;
-            if (mouth != null) lastEnd = mouth.position;
+            if (mouth != null) endLocal = frame.InverseTransformPoint(mouth.position);
 
             float k = Mathf.SmoothStep(0f, 1f, t);
-            transform.position = Vector3.Lerp(start, lastEnd, k)
-                                 + Vector3.up * (Mathf.Sin(k * Mathf.PI) * arcHeight);
-            transform.rotation = Quaternion.AngleAxis(spinDegrees * k, spinAxis) * startRot;
-            transform.localScale = Vector3.Lerp(startScale, startScale * endScale, k);
+            Vector3 local = Vector3.Lerp(startLocal, endLocal, k)
+                            + Vector3.up * (Mathf.Sin(k * Mathf.PI) * arcHeight);
+            Vector3 centerWorld = frame.TransformPoint(local);
+
+            Root.rotation = Quaternion.AngleAxis(spinDegrees * k, frame.up) * frame.rotation * startRotLocal;
+            Root.localScale = Vector3.Lerp(startScale, startScale * endScale, k);
+            Root.position = centerWorld - Root.rotation * Vector3.Scale(centerLocal, Root.localScale);
+
             yield return null;
         }
 
         Collected = true;
-        bucket.TryAdd();
+        bucket.Add();
         OnCollected?.Invoke(this);
-        Destroy(gameObject);
+        Destroy(Root.gameObject);
     }
 }

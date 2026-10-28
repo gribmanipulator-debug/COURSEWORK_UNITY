@@ -1,83 +1,67 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class GrassPatch : MonoBehaviour
 {
     [SerializeField] private Vector2 size = new Vector2(4f, 4f);
-    [SerializeField] private float bladesPerSquareMeter = 80f;
+    [SerializeField] private float bladesPerSquareMeter = 150f;
     [SerializeField] private int seed = 1;
+    [Tooltip("Вимкни на префабі-шаблоні: плитку збудує GrassField через Setup")]
     [SerializeField] private bool buildOnAwake = true;
 
     [Header("Лезо")]
-    [SerializeField] private float minHeight = 0.15f;
-    [SerializeField] private float maxHeight = 0.4f;
-    [SerializeField] private float minWidth = 0.04f;
-    [SerializeField] private float maxWidth = 0.08f;
+    [SerializeField] private float minHeight = 0.2f;
+    [SerializeField] private float maxHeight = 0.5f;
+    [SerializeField] private float minWidth = 0.06f;
+    [SerializeField] private float maxWidth = 0.11f;
     [SerializeField, Range(0f, 0.6f)] private float lean = 0.25f;
 
-    [Header("Плямистість")]
-    [SerializeField] private float noiseScale = 0.6f;
-    [Tooltip("Нижче цього значення шуму трава не росте. 0 = суцільна")]
-    [SerializeField, Range(0f, 0.9f)] private float coverage = 0.35f;
-    [Tooltip("Відступ від країв патча, щоб трава не лізла в стіни")]
-    [SerializeField] private float edgeMargin = 0.15f;
     [Header("Власна модель (необов'язково)")]
     [SerializeField] private Mesh bladeMesh;
     [SerializeField] private float modelScale = 1f;
     [SerializeField, Range(0f, 25f)] private float modelTiltDegrees = 8f;
+
+    [Header("Покриття")]
+    [SerializeField] private float noiseScale = 0.6f;
+    [Tooltip("Нижче цього значення шуму трава не росте. 0 = суцільна")]
+    [SerializeField, Range(0f, 0.9f)] private float coverage = 0.1f;
+    [Tooltip("Залиш 0, інакше між плитками буде видно пробіли")]
+    [SerializeField] private float edgeMargin = 0f;
+
+    public int Lod { get; private set; }
+
     private Mesh mesh;
+    private Vector2 noiseOrigin = new Vector2(1000f, 1000f);
+    private float densityMul = 1f;
+    private float widthMul = 1f;
 
-    public static GrassPatch Create(Transform parent, Vector3 localPos, Vector2 size, int seed, Material mat, Mesh blade = null)
+    public void Setup(Vector2 newSize, int newSeed, Material mat, Mesh blade,
+                      Vector2 newNoiseOrigin, float newDensityMul, float newWidthMul, int lod)
     {
-        // Вимкнений об'єкт, щоб Awake не збудував меш зі стандартним сідом
+        size = newSize;
+        seed = newSeed;
+        noiseOrigin = newNoiseOrigin;
+        densityMul = newDensityMul;
+        widthMul = newWidthMul;
+        Lod = lod;
 
-        var go = new GameObject("Grass");
-        go.SetActive(false);
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = localPos;
+        if (mat != null) GetComponent<MeshRenderer>().sharedMaterial = mat;
+        if (blade != null) bladeMesh = blade;
 
-        GrassPatch patch = go.AddComponent<GrassPatch>();
-        patch.size = size;
-        patch.seed = seed;
-        patch.GetComponent<MeshRenderer>().sharedMaterial = mat;
-
-        go.SetActive(true);
-        patch.bladeMesh = blade;
-        return patch;
+        Build();
     }
 
     private void Awake()
     {
         MeshRenderer mr = GetComponent<MeshRenderer>();
-        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.shadowCastingMode = ShadowCastingMode.Off;
         mr.receiveShadows = false;
 
         if (buildOnAwake) Build();
     }
-    private void AppendModel(List<Vector3> verts, List<Vector2> uvs, List<Color> colors,
-    List<int> tris, Vector3[] bv, int[] bt, float maxY,
-    Vector3 basePos, System.Random rng, float n)
-    {
-        float s = modelScale * Mathf.Lerp(0.8f, 1.2f, (float)rng.NextDouble()) * Mathf.Lerp(0.7f, 1.2f, n);
-        Quaternion rot = Quaternion.AngleAxis((float)rng.NextDouble() * 360f, Vector3.up)
-                       * Quaternion.Euler(
-                             ((float)rng.NextDouble() - 0.5f) * 2f * modelTiltDegrees, 0f,
-                             ((float)rng.NextDouble() - 0.5f) * 2f * modelTiltDegrees);
 
-        var tint = new Color((float)rng.NextDouble(), 0f, 0f, 1f);
-        int start = verts.Count;
-
-        for (int k = 0; k < bv.Length; k++)
-        {
-            verts.Add(basePos + rot * (bv[k] * s));
-            // uv.y = висота 0..1, її читає шейдер для градієнта й вітру
-            uvs.Add(new Vector2(0f, maxY > 0.0001f ? Mathf.Clamp01(bv[k].y / maxY) : 0f));
-            colors.Add(tint);
-        }
-
-        for (int k = 0; k < bt.Length; k++) tris.Add(start + bt[k]);
-    }
     private void OnDestroy()
     {
         if (mesh != null) Destroy(mesh);
@@ -88,16 +72,14 @@ public class GrassPatch : MonoBehaviour
     {
         var rng = new System.Random(seed);
 
-        int candidates = Mathf.RoundToInt(size.x * size.y * bladesPerSquareMeter);
-        var verts = new List<Vector3>(candidates * 3);
-        var uvs = new List<Vector2>(candidates * 3);
-        var colors = new List<Color>(candidates * 3);
-        var tris = new List<int>(candidates * 3);
+        int total = Mathf.RoundToInt(size.x * size.y * bladesPerSquareMeter * densityMul);
+        var verts = new List<Vector3>(total * 3);
+        var uvs = new List<Vector2>(total * 3);
+        var tris = new List<int>(total * 3);
 
-        float offX = (float)rng.NextDouble() * 100f;
-        float offZ = (float)rng.NextDouble() * 100f;
         float hx = Mathf.Max(size.x * 0.5f - edgeMargin, 0f);
         float hz = Mathf.Max(size.y * 0.5f - edgeMargin, 0f);
+
         Vector3[] bv = null;
         int[] bt = null;
         float maxY = 0f;
@@ -114,68 +96,96 @@ public class GrassPatch : MonoBehaviour
                 foreach (Vector3 v in bv) maxY = Mathf.Max(maxY, v.y);
             }
         }
-        for (int i = 0; i < candidates; i++)
-        {
-            float x = Mathf.Lerp(-hx, hx, (float)rng.NextDouble());
-            float z = Mathf.Lerp(-hz, hz, (float)rng.NextDouble());
 
-            float n = Mathf.PerlinNoise(x * noiseScale + offX, z * noiseScale + offZ);
+        for (int i = 0; i < total; i++)
+        {
+            // Усі випадкові значення беремо завжди, щоб розріджена версія була початком густої
+            float rx = (float)rng.NextDouble();
+            float rz = (float)rng.NextDouble();
+            float rh = (float)rng.NextDouble();
+            float rw = (float)rng.NextDouble();
+            float ry = (float)rng.NextDouble();
+            float rl = (float)rng.NextDouble();
+            float rt = (float)rng.NextDouble();
+            float rs = (float)rng.NextDouble();
+            float ra = (float)rng.NextDouble();
+            float rb = (float)rng.NextDouble();
+
+            float x = Mathf.Lerp(-hx, hx, rx);
+            float z = Mathf.Lerp(-hz, hz, rz);
+
+            float n = Mathf.PerlinNoise((x + noiseOrigin.x) * noiseScale, (z + noiseOrigin.y) * noiseScale);
             if (n < coverage) continue;
+
+            Vector3 b = new Vector3(x, 0f, z);
+
             if (bv != null)
             {
-                AppendModel(verts, uvs, colors, tris, bv, bt, maxY, new Vector3(x, 0f, z), rng, n);
+                AppendModel(verts, uvs, tris, bv, bt, maxY, b, ry, rs, ra, rb, rt, n);
                 continue;
             }
 
-            float height = Mathf.Lerp(minHeight, maxHeight, (float)rng.NextDouble()) * Mathf.Lerp(0.7f, 1.2f, n);
-            float width = Mathf.Lerp(minWidth, maxWidth, (float)rng.NextDouble());
-            float yaw = (float)rng.NextDouble() * Mathf.PI * 2f;
-            float leanAngle = (float)rng.NextDouble() * Mathf.PI * 2f;
+            float height = Mathf.Lerp(minHeight, maxHeight, rh) * Mathf.Lerp(0.7f, 1.2f, n);
+            float width = Mathf.Lerp(minWidth, maxWidth, rw) * widthMul;
+            float yaw = ry * Mathf.PI * 2f;
+            float leanAngle = rl * Mathf.PI * 2f;
 
             Vector3 side = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * (width * 0.5f);
             Vector3 leanVec = new Vector3(Mathf.Cos(leanAngle), 0f, Mathf.Sin(leanAngle)) * (lean * height);
-            Vector3 b = new Vector3(x, 0f, z);
 
-            int v = verts.Count;
+            int v0 = verts.Count;
             verts.Add(b - side);
             verts.Add(b + side);
             verts.Add(b + leanVec + Vector3.up * height);
 
-            uvs.Add(new Vector2(0f, 0f));
-            uvs.Add(new Vector2(1f, 0f));
-            uvs.Add(new Vector2(0.5f, 1f));
+            // uv.x = відтінок лезa, uv.y = висота 0..1
+            uvs.Add(new Vector2(rt, 0f));
+            uvs.Add(new Vector2(rt, 0f));
+            uvs.Add(new Vector2(rt, 1f));
 
-            var tint = new Color((float)rng.NextDouble(), 0f, 0f, 1f);
-            colors.Add(tint);
-            colors.Add(tint);
-            colors.Add(tint);
-
-            tris.Add(v);
-            tris.Add(v + 1);
-            tris.Add(v + 2);
+            tris.Add(v0);
+            tris.Add(v0 + 1);
+            tris.Add(v0 + 2);
         }
 
-        if (mesh == null) mesh = new Mesh { name = "GrassPatch" };
-        else mesh.Clear();
+        if (mesh != null) Destroy(mesh);
+        mesh = new Mesh { name = "GrassPatch" };
 
-        if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
 
         mesh.SetVertices(verts);
         mesh.SetUVs(0, uvs);
-        mesh.SetColors(colors);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateBounds();
 
+        Bounds bounds = mesh.bounds;
+        bounds.Expand(new Vector3(0.3f, 0.1f, 0.3f));   // запас під вітер у шейдері
+        mesh.bounds = bounds;
+
+        mesh.UploadMeshData(true);   // звільняє копію меша в оперативній пам'яті
+
         GetComponent<MeshFilter>().sharedMesh = mesh;
     }
-    public void Setup(Vector2 newSize, int newSeed, Material mat, Mesh blade)
+
+    private void AppendModel(List<Vector3> verts, List<Vector2> uvs, List<int> tris,
+        Vector3[] bv, int[] bt, float maxY, Vector3 basePos,
+        float yawR, float scaleR, float tiltAR, float tiltBR, float tint, float n)
     {
-        size = newSize;
-        seed = newSeed;
-        if (mat != null) GetComponent<MeshRenderer>().sharedMaterial = mat;
-        if (blade != null) bladeMesh = blade;
-        Build();
+        float s = modelScale * widthMul * Mathf.Lerp(0.8f, 1.2f, scaleR) * Mathf.Lerp(0.7f, 1.2f, n);
+        Quaternion rot = Quaternion.AngleAxis(yawR * 360f, Vector3.up)
+                       * Quaternion.Euler((tiltAR - 0.5f) * 2f * modelTiltDegrees, 0f,
+                                          (tiltBR - 0.5f) * 2f * modelTiltDegrees);
+
+        int start = verts.Count;
+        for (int k = 0; k < bv.Length; k++)
+        {
+            verts.Add(basePos + rot * (bv[k] * s));
+            uvs.Add(new Vector2(tint, maxY > 0.0001f ? Mathf.Clamp01(bv[k].y / maxY) : 0f));
+        }
+
+        for (int k = 0; k < bt.Length; k++) tris.Add(start + bt[k]);
     }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.matrix = transform.localToWorldMatrix;
