@@ -17,7 +17,7 @@ public class OscilloscopeWaveUI : MaskableGraphic
 
     [Header("Візуальні параметри")]
     public float lineWidth = 3f;
-    public int resolution = 120; // Кількість точок для гладкості кривої
+    public int resolution = 160; // Кількість точок для гладкості кривої
 
     private float runningTime = 0f;
 
@@ -46,8 +46,10 @@ public class OscilloscopeWaveUI : MaskableGraphic
 
             // Формула синусоїди: Y = Center + sin(X * freq + phase + time) * Amplitude
             float radPhase = phase * Mathf.Deg2Rad;
-            float freqFactor = frequency * 0.05f;
-            float y = centerY + Mathf.Sin((t * freqFactor * Mathf.PI * 2f) + radPhase + runningTime) * amplitude;
+            // Коефіцієнт частоти 0.12f дає чіткі виразні гребені замість пласкої прямої лінії
+            float freqFactor = frequency * 0.12f;
+            // Множник 2.0f дає гарну виразну висоту хвилі на широкому екрані (1232x260px)
+            float y = centerY + Mathf.Sin((t * freqFactor * Mathf.PI * 2f) + radPhase + runningTime) * (amplitude * 2.0f);
 
             Vector2 currentPoint = new Vector2(x, y);
 

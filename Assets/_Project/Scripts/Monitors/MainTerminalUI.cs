@@ -619,8 +619,8 @@ public class MainTerminalUI : MonoBehaviour
         switch (currentTargetRoom)
         {
             case TargetRoom.Windmills:
-                targetFrequency = Mathf.Round(Random.Range(25f, 50f) * 2f) / 2f;
-                targetGain = Mathf.Round(Random.Range(15f, 35f));
+                targetFrequency = Mathf.Round(Random.Range(28f, 48f) * 2f) / 2f;
+                targetGain = Mathf.Round(Random.Range(22f, 36f));
                 targetPhase = Mathf.Round(Random.Range(0f, 24f)) * 15f;
                 break;
             case TargetRoom.Corridors:
