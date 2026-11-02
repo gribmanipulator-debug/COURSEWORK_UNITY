@@ -51,6 +51,8 @@ public class ArmoredDoorController : MonoBehaviour
     [SerializeField] private float valveTurns = 3f;
     [Tooltip("Частка повного ходу за секунду: 0.2 = 5 секунд від краю до краю")]
     [SerializeField] private float valveSpeed = 0.2f;
+    [Tooltip("true: A крутить вентиль проти годинникової стрілки (ліворуч), D за нею. Вимкни, якщо на якихось дверях вісь Pivot дивиться всередину")]
+    [SerializeField] private bool reverseValveRotation = true;
 
     [Header("Засуви (необов'язково)")]
     [SerializeField] private Transform[] bolts;
@@ -259,7 +261,7 @@ public class ArmoredDoorController : MonoBehaviour
     {
         if (valveVisual != null)
         {
-            float angle = ValveProgress * valveTurns * 360f;
+            float angle = ValveProgress * valveTurns * 360f * (reverseValveRotation ? -1f : 1f);
 
             if (valvePivot != null)
             {

@@ -2840,6 +2840,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &246740943
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 246740944}
+  m_Layer: 0
+  m_Name: PuddleSpawn (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &246740944
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 246740943}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -2.3933983, y: -0.6213112, z: 6.65765}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785700013}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &288805951
 GameObject:
   m_ObjectHideFlags: 0
@@ -4208,6 +4239,37 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &448249131
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 448249132}
+  m_Layer: 0
+  m_Name: PuddleSpawn (3)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &448249132
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448249131}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 5.2266006, y: -0.6213112, z: -12.94235}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785700013}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &449658237
 GameObject:
   m_ObjectHideFlags: 0
@@ -6286,6 +6348,37 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &659219117
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 659219118}
+  m_Layer: 0
+  m_Name: PuddleSpawn (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &659219118
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 659219117}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 15.436601, y: -0.6213112, z: -7.382351}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785700013}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &661130101 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2366449925526570904, guid: 65324695542458e4e876f5def5b772bd, type: 3}
@@ -8025,6 +8118,7 @@ GameObject:
   - component: {fileID: 858643494}
   - component: {fileID: 858643495}
   - component: {fileID: 858643496}
+  - component: {fileID: 858643497}
   m_Layer: 0
   m_Name: MANAGERS
   m_TagString: Untagged
@@ -8216,6 +8310,32 @@ MonoBehaviour:
     m_Bits: 4294967295
   groundOffset: 0.01
   sizeRange: {x: 1.5, y: 2}
+--- !u!114 &858643497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858643486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0093452aa6bd2f47952ce054eda0a0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PuddleSpawner
+  puddlePrefab: {fileID: 2852027614576321997, guid: f45144ddab63f634ba50708a5f3c5b12, type: 3}
+  spawnPoints:
+  - {fileID: 1293302977}
+  - {fileID: 246740944}
+  - {fileID: 659219118}
+  - {fileID: 448249132}
+  puddleCount: 4
+  scatterOnStart: 1
+  sizeRange: {x: 3, y: 4.5}
+  scatterRadius: 0.6
+  floorMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundOffset: 0.012
 --- !u!1 &859022641
 GameObject:
   m_ObjectHideFlags: 0
@@ -9887,6 +10007,7 @@ GameObject:
   - component: {fileID: 939995456}
   - component: {fileID: 939995457}
   - component: {fileID: 939995458}
+  - component: {fileID: 939995459}
   m_Layer: 10
   m_Name: Player
   m_TagString: Player
@@ -10197,6 +10318,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BucketContents
   bucketItem: {fileID: 11400000, guid: 7d7f553a36b9d1e47a27c8c90155f127, type: 2}
+--- !u!114 &939995459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 939995447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d71d4493abe7e248af0eebf141ee7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MopTool
+  mopItem: {fileID: 11400000, guid: 482710b0c68a21a4881da73f4a6eb0e4, type: 2}
+  heldItems: {fileID: 939995454}
+  cameraTransform: {fileID: 1684955798}
+  rayDistance: 3.5
+  minHorizontalReach: 0.5
+  maxHorizontalReach: 2
+  brushRadius: 0.4
+  wipeAmount: 0.4
+  stampSpacing: 0.4
+  minMoveToWipe: 0.002
+  floorMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!4 &945982165 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b495f8f2455d72441a59a72cd6b3d08f, type: 3}
@@ -13791,6 +13937,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 870435899}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1293302976
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1293302977}
+  m_Layer: 0
+  m_Name: PuddleSpawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1293302977
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1293302976}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 6.6866007, y: -0.6213112, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785700013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1293743683
 GameObject:
@@ -19993,6 +20170,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1785222738}
   m_CullTransparentMesh: 1
+--- !u!1 &1785700012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1785700013}
+  m_Layer: 0
+  m_Name: PuddleSpawnPoints
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1785700013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785700012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -20.5666, y: 19.93131, z: -13.65765}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1293302977}
+  - {fileID: 246740944}
+  - {fileID: 659219118}
+  - {fileID: 448249132}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1793305536 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ea7998823e0cffe49ab2ad4e640b330a, type: 3}
@@ -43956,3 +44168,4 @@ SceneRoots:
   - {fileID: 9009456163196318700}
   - {fileID: 8513928878485132901}
   - {fileID: 870435899}
+  - {fileID: 1785700013}

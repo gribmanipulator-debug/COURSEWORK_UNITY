@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e88f97a0a3238ac428ddca216400d472, type: 3}
   m_Name: Bucket
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Bucket
+  itemName: "\u0412\u0406\u0414\u0420\u041E"
   description: 
   icon: {fileID: -5868093129598958763, guid: 652e60df7b7335c4e8482502cc6cb30f, type: 3}
   isStackable: 1
