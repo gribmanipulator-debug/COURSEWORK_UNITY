@@ -1,19 +1,40 @@
 //Прикріплює/відпускає предмет до гравця коли його брати
 //чіпляється на предмети з layer Carryable які гравець може нести мишкою
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody))]
 public class CarryableItem : MonoBehaviour
 {
+    [Header("Сцени")]
+    [Tooltip("true: при підйомі предмет переходить у Hub і живе далі. false: лишається у своїй сцені й зникає разом із нею (іграшки Дрімкору)")]
+    [SerializeField] private bool persistAcrossScenes = true;
+
+    [Header("Кидок (ПКМ під час утримання)")]
+    [SerializeField] private bool canBeThrown = true;
+    [SerializeField] private float throwSpeed = 8f;
+    [SerializeField] private float throwSpin = 6f;
+
+    public bool IsBeingHeld => isBeingHeld;
+    public bool PersistAcrossScenes => persistAcrossScenes;
+    public bool CanBeThrown => canBeThrown;
+    public float LastReleaseTime { get; private set; } = -100f;
+
+    public event Action<CarryableItem> Grabbed;
+    public event Action<CarryableItem> Released;
+    public event Action<CarryableItem> Thrown;
+
     private Rigidbody rb;
-    private Collider itemCollider;
+    private Collider[] itemColliders;
     private bool isBeingHeld = false;
+    private string originSceneName;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        itemCollider = GetComponent<Collider>();
+        itemColliders = GetComponentsInChildren<Collider>();
+        originSceneName = gameObject.scene.name;
 
         // Interpolation згладжує видиму позицію МІЖ фізичними кроками (FixedUpdate рідший за кадри рендеру) -
         // без цього швидкий рух Rigidbody виглядає "сходинками"/тремтінням/розмиттям
@@ -32,30 +53,42 @@ public class CarryableItem : MonoBehaviour
 
     private void HandleAnySceneUnloaded(Scene scene)
     {
-        if (!isBeingHeld && rb != null)
+        if (isBeingHeld || rb == null) return;
+
+        // Нас цікавить лише вивантаження РІДНОЇ сцени предмета, коли він уже живе в іншій (переніс у Hub)
+        if (scene.name != originSceneName) return;
+        if (gameObject.scene.name == originSceneName) return;
+
+        // Якщо під предметом є підлога (наприклад Hub), нічого не робимо
+        foreach (RaycastHit h in Physics.RaycastAll(transform.position + Vector3.up * 0.1f, Vector3.down, 5f,
+                     ~0, QueryTriggerInteraction.Ignore))
         {
-            rb.isKinematic = true;
-            rb.useGravity = false;
+            if (!h.collider.transform.IsChildOf(transform)) return;
         }
+
+        // Висить над порожнечею вивантаженого виміру: заморожуємо
+        rb.isKinematic = true;
+        rb.useGravity = false;
     }
 
     public void StartHold(Collider playerCollider)
     {
         isBeingHeld = true;
+        Grabbed?.Invoke(this);   // кільця на палці відчіпляються ще до зміни фізики
+
         rb.isKinematic = false;
         rb.useGravity = false;
         rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
 
         // Collider лишається УВІМКНЕНИМ - предмет фізично не повинен провалюватись
-        if (playerCollider != null && itemCollider != null)
-        {
-            Physics.IgnoreCollision(itemCollider, playerCollider, true);
-        }
+        SetIgnorePlayer(playerCollider, true);
 
-        Scene hubScene = SceneManager.GetSceneByName("Hub");
-        if (hubScene.IsValid())
+        if (persistAcrossScenes && transform.parent == null)
         {
-            SceneManager.MoveGameObjectToScene(gameObject, hubScene);
+            Scene hubScene = SceneManager.GetSceneByName("Hub");
+            if (hubScene.IsValid() && gameObject.scene != hubScene)
+                SceneManager.MoveGameObjectToScene(gameObject, hubScene);
         }
     }
 
@@ -81,11 +114,28 @@ public class CarryableItem : MonoBehaviour
         isBeingHeld = false;
         rb.useGravity = true;
         rb.freezeRotation = false; // дозволяємо природно перекинутись/впасти під час падіння
+        LastReleaseTime = Time.time;
 
-        if (playerCollider != null && itemCollider != null)
-        {
-            Physics.IgnoreCollision(itemCollider, playerCollider, false);
-        }
+        SetIgnorePlayer(playerCollider, false);
+        Released?.Invoke(this);
+    }
+
+    // Відпускає предмет із розгоном уздовж напрямку (викликає CarrySystem по ПКМ)
+    public void Throw(Vector3 direction, Collider playerCollider)
+    {
+        EndHold(playerCollider);
+
+        rb.linearVelocity = direction.normalized * throwSpeed;
+        rb.angularVelocity = UnityEngine.Random.onUnitSphere * throwSpin;
+        Thrown?.Invoke(this);
+    }
+
+    private void SetIgnorePlayer(Collider playerCollider, bool ignore)
+    {
+        if (playerCollider == null || itemColliders == null) return;
+
+        foreach (Collider c in itemColliders)
+            if (c != null) Physics.IgnoreCollision(c, playerCollider, ignore);
     }
 
     // ---- Перенесення через портал ----
@@ -94,7 +144,8 @@ public class CarryableItem : MonoBehaviour
     // тож нічого (портал, дверна рамка, геометрія на тому боці) не може його заблокувати чи виштовхнути
     public void SetTransitGhost(bool ghost, Collider playerCollider)
     {
-        if (itemCollider != null) itemCollider.enabled = !ghost;
+        foreach (Collider c in itemColliders)
+            if (c != null && !c.isTrigger) c.enabled = !ghost;
 
         // Interpolation "розмазує" стрибок на тисячі одиниць по кадру - на час переходу вимикаємо
         rb.interpolation = ghost ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
@@ -107,10 +158,7 @@ public class CarryableItem : MonoBehaviour
 
             // Вимкнення/вмикання колайдера (і CharacterController під час телепорту) скидає
             // Physics.IgnoreCollision - тому виставляємо його знову
-            if (isBeingHeld && playerCollider != null && itemCollider != null)
-            {
-                Physics.IgnoreCollision(itemCollider, playerCollider, true);
-            }
+            if (isBeingHeld) SetIgnorePlayer(playerCollider, true);
         }
     }
 

@@ -4842,6 +4842,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2f346d5c59aa5648bd1f409ff9a2fe7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarryableItem
+  persistAcrossScenes: 1
+  canBeThrown: 1
+  throwSpeed: 8
+  throwSpin: 6
 --- !u!54 &498955095
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -10343,6 +10347,11 @@ MonoBehaviour:
   floorMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  autoStroke: 1
+  strokeLength: 0.35
+  strokeSpeed: 1.4
+  strokeSway: 0.08
+  strokeRampTime: 0.15
 --- !u!4 &945982165 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b495f8f2455d72441a59a72cd6b3d08f, type: 3}

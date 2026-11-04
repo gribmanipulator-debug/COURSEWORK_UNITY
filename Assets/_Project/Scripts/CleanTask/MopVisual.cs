@@ -1,26 +1,26 @@
-using UnityEngine;
+Ôªøusing UnityEngine;
 
 [DefaultExecutionOrder(1000)]
 public class MopVisual : MonoBehaviour
 {
-    [Tooltip("Pose Á heldPrefab: ÔÓ˜‡ÚÓÍ ÍÓÓ‰ËÌ‡Ú Û Ï≥Òˆ≥ ı‚‡ÚÛ")]
+    [Tooltip("Pose –∑ heldPrefab: –ø–æ—á–∞—Ç–æ–∫ –∫–æ–æ—Ä–¥–∏–Ω–∞—Ç —É –º—ñ—Å—Ü—ñ —Ö–≤–∞—Ç—É")]
     [SerializeField] private Transform pose;
-    [Tooltip("œÓÓÊÌ≥È Ó·'∫ÍÚ Û ˆÂÌÚ≥ ÌËÁÛ „ÓÎÓ‚ÍË ¯‚‡·Ë (ÚÓ˜Í‡ ÚÓÍ‡ÌÌˇ Ô≥‰ÎÓ„Ë)")]
+    [Tooltip("–ü–æ—Ä–æ–∂–Ω—ñ–π –æ–±'—î–∫—Ç —É —Ü–µ–Ω—Ç—Ä—ñ –Ω–∏–∑—É –≥–æ–ª–æ–≤–∫–∏ —à–≤–∞–±—Ä–∏ (—Ç–æ—á–∫–∞ —Ç–æ—Ä–∫–∞–Ω–Ω—è –ø—ñ–¥–ª–æ–≥–∏)")]
     [SerializeField] private Transform head;
 
-    [Header("–Ûı")]
+    [Header("–†—É—Ö")]
     [SerializeField] private float blendSpeed = 8f;
     [SerializeField] private float followSpeed = 18f;
-    [Tooltip("√‡‰ÛÒË ÒÍÛ˜Û‚‡ÌÌˇ „ÓÎÓ‚ÍË ÔË ¯‚Ë‰ÍÓÏÛ ÛÒ≥. 0 = ‚ËÏÍÌÂÌÓ")]
+    [Tooltip("–ì—Ä–∞–¥—É—Å–∏ —Å–∫—Ä—É—á—É–≤–∞–Ω–Ω—è –≥–æ–ª–æ–≤–∫–∏ –ø—Ä–∏ —à–≤–∏–¥–∫–æ–º—É —Ä—É—Å—ñ. 0 = –≤–∏–º–∫–Ω–µ–Ω–æ")]
     [SerializeField] private float wobbleDegrees = 6f;
     [SerializeField] private float wobbleSpeed = 11f;
 
-    [Header("œ≥‰ÎÓ„‡")]
+    [Header("–ü—ñ–¥–ª–æ–≥–∞")]
     [SerializeField] private LayerMask floorMask = ~0;
     [SerializeField] private float floorClearance = 0.015f;
     [SerializeField] private float probeUp = 0.6f;
 
-    [Tooltip("–ÂÌ‰ÂÂË ¯‚‡·Ë. œÓÓÊÌ¸Ó: ·ÂÛÚ¸Òˇ ‚Ò≥ Á ÔÂÙ‡·‡")]
+    [Tooltip("–†–µ–Ω–¥–µ—Ä–µ—Ä–∏ —à–≤–∞–±—Ä–∏. –ü–æ—Ä–æ–∂–Ω—å–æ: –±–µ—Ä—É—Ç—å—Å—è –≤—Å—ñ –∑ –ø—Ä–µ—Ñ–∞–±–∞")]
     [SerializeField] private Renderer[] bodyRenderers;
 
     private Vector3 idleLocalPos;
@@ -36,7 +36,7 @@ public class MopVisual : MonoBehaviour
         if (pose == null) pose = transform.Find("Pose");
         if (pose == null || head == null)
         {
-            Debug.LogError("MopVisual: Á‡ÔÓ‚ÌË Pose ≥ Head.", this);
+            Debug.LogError("MopVisual: –∑–∞–ø–æ–≤–Ω–∏ Pose —ñ Head.", this);
             enabled = false;
             return;
         }
@@ -104,8 +104,8 @@ public class MopVisual : MonoBehaviour
         pose.position += (smoothed - head.position) * eased;
     }
 
-    // ÕÂ ‰‡∫ „ÓÎ≥‚ˆ≥ ÔÓ‚‡ÎËÚËÒˇ Ô≥‰ Ô≥‰ÎÓ„Û, ÍÓÎË ‰Ë‚Ë¯Òˇ ‚ÌËÁ
-    // ÕÂ ‰‡∫ ¯‚‡·≥ ÔÓ‚‡ÎËÚËÒˇ Ô≥‰ Ô≥‰ÎÓ„Û: ÔÂÂ‚≥ˇ∫ ‚Ò≥ ÍÛÚË ÏÂ¯‡, ‡ ÌÂ ÎË¯Â Head
+    // –ù–µ –¥–∞—î –≥–æ–ª—ñ–≤—Ü—ñ –ø—Ä–æ–≤–∞–ª–∏—Ç–∏—Å—è –ø—ñ–¥ –ø—ñ–¥–ª–æ–≥—É, –∫–æ–ª–∏ –¥–∏–≤–∏—à—Å—è –≤–Ω–∏–∑
+    // –ù–µ –¥–∞—î —à–≤–∞–±—Ä—ñ –ø—Ä–æ–≤–∞–ª–∏—Ç–∏—Å—è –ø—ñ–¥ –ø—ñ–¥–ª–æ–≥—É: –ø–µ—Ä–µ–≤—ñ—Ä—è—î –≤—Å—ñ –∫—É—Ç–∏ –º–µ—à–∞, –∞ –Ω–µ –ª–∏—à–µ Head
     private void PushOutOfFloor()
     {
         int mask = floorMask & ~LayerMask.GetMask("Interactable", "Carryable");
@@ -129,7 +129,7 @@ public class MopVisual : MonoBehaviour
                     (i & 4) == 0 ? -e.z : e.z);
 
                 Vector3 w = t.TransformPoint(corner);
-                if (w.y > yLimit) continue;   // ‚Âı ‰ÂÊ‡Í‡ ÌÂ ÔÂÂ‚≥ˇ∫ÏÓ
+                if (w.y > yLimit) continue;   // –≤–µ—Ä—Ö –¥–µ—Ä–∂–∞–∫–∞ –Ω–µ –ø–µ—Ä–µ–≤—ñ—Ä—è—î–º–æ
 
                 if (!TryGetFloorY(w, mask, out float floorY)) continue;
 

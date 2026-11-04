@@ -20,12 +20,24 @@ public class MopTool : MonoBehaviour
     [SerializeField] private float minMoveToWipe = 0.002f;
     [SerializeField] private LayerMask floorMask = ~0;
 
+    [Header("Автоматичний рух швабри")]
+    [SerializeField] private bool autoStroke = true;
+    [Tooltip("Наскільки швабра йде вперед і назад від точки прицілу (метри в кожен бік)")]
+    [SerializeField] private float strokeLength = 0.35f;
+    [Tooltip("Повних рухів вперед-назад за секунду")]
+    [SerializeField] private float strokeSpeed = 1.4f;
+    [Tooltip("Легке хитання вбік, щоб рух не був механічним. 0 = вимкнено")]
+    [SerializeField] private float strokeSway = 0.08f;
+    [Tooltip("За скільки секунд амплітуда розганяється після натискання")]
+    [SerializeField] private float strokeRampTime = 0.15f;
     public bool IsMopping { get; private set; }
     public bool HasContact { get; private set; }
     public Vector3 ContactPoint { get; private set; }
 
     private PlayerControls controls;
     private bool hasLast;
+    private float strokePhase;
+    private float strokeBlend;
     private Vector3 lastPoint;
     private readonly RaycastHit[] hitBuffer = new RaycastHit[8];
 
@@ -53,21 +65,23 @@ public class MopTool : MonoBehaviour
     {
         bool mopInHand = heldItems != null && mopItem != null && heldItems.HeldItem == mopItem;
 
-        HasContact = false;
-        if (mopInHand && TryGetFloorPoint(out Vector3 p))
-        {
-            HasContact = true;
-            ContactPoint = p;
-        }
-
+        Vector3 aimPoint = default;
+        bool hasAim = mopInHand && TryGetFloorPoint(out aimPoint);
         bool pressed = mopInHand && controls.Player.Grab.IsPressed();
-        IsMopping = pressed && HasContact;
+
+        HasContact = hasAim;
+        IsMopping = pressed && hasAim;
 
         if (!IsMopping)
         {
             hasLast = false;
+            strokePhase = 0f;
+            strokeBlend = 0f;
+            if (hasAim) ContactPoint = aimPoint;
             return;
         }
+
+        ContactPoint = autoStroke ? ApplyStroke(aimPoint) : aimPoint;
 
         if (!hasLast)
         {
@@ -135,5 +149,34 @@ public class MopTool : MonoBehaviour
 
         point = h.point;
         return true;
+    }
+    private Vector3 ApplyStroke(Vector3 aim)
+    {
+        strokeBlend = Mathf.MoveTowards(strokeBlend, 1f, Time.deltaTime / Mathf.Max(strokeRampTime, 0.01f));
+        strokePhase += Time.deltaTime * strokeSpeed * Mathf.PI * 2f;
+
+        Vector3 fwd = cameraTransform.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 1e-4f) return aim;   // дивишся прямо вниз
+        fwd.Normalize();
+        Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+
+        float along = Mathf.Sin(strokePhase) * strokeLength * strokeBlend;
+        float side = Mathf.Sin(strokePhase * 0.5f) * strokeSway * strokeBlend;
+        Vector3 p = aim + fwd * along + right * side;
+
+        // не виходимо за межі зони миття
+        Vector3 flat = p - transform.position;
+        flat.y = 0f;
+        float reach = flat.magnitude;
+        if (reach < minHorizontalReach || reach > maxHorizontalReach)
+        {
+            float clamped = Mathf.Clamp(reach, minHorizontalReach, maxHorizontalReach);
+            Vector3 dir = reach > 1e-4f ? flat / reach : fwd;
+            p = transform.position + dir * clamped;
+            p.y = aim.y;
+        }
+
+        return p;
     }
 }
