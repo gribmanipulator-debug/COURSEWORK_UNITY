@@ -1,4 +1,4 @@
-﻿// Керує виявленням об'єктів для взаємодії за допомогою рейкасту
+// Керує виявленням об'єктів для взаємодії за допомогою рейкасту
 // Вішається на CameraHolder або Player
 using System.Collections.Generic;
 using UnityEngine;
@@ -147,8 +147,8 @@ public class PlayerInteractor : MonoBehaviour
 
         // Забезпечуємо наявність стандартних дефолтних текстів та кольорів для всіх станів
         EnsurePrompt(CursorIconType.Default, "", defaultPromptColor);
-        EnsurePrompt(CursorIconType.PickupItem, "[Е] ПІДНЯТИ", yellowPromptColor);
-        EnsurePrompt(CursorIconType.CarryItem, "[ПКМ] ТЯГНУТИ", yellowPromptColor);
+        EnsurePrompt(CursorIconType.PickupItem, "[Е] ПІДНЯТИ", defaultPromptColor);
+        EnsurePrompt(CursorIconType.CarryItem, "[ПКМ] ТЯГНУТИ", defaultPromptColor);
         EnsurePrompt(CursorIconType.Door, "[Е] ВІДЧИНИТИ", defaultPromptColor);
         EnsurePrompt(CursorIconType.LockedDoor, "[ЗАБЛОКОВАНО]", lockedPromptColor);
         EnsurePrompt(CursorIconType.Monitor, "[Е] ТЕРМІНАЛ", defaultPromptColor);
@@ -364,11 +364,7 @@ public class PlayerInteractor : MonoBehaviour
         Color color = defaultPromptColor;
 
         // Визначаємо колір за типом курсору
-        if (type == CursorIconType.PickupItem || type == CursorIconType.CarryItem)
-        {
-            color = yellowPromptColor;
-        }
-        else if (type == CursorIconType.LockedDoor || (text != null && text.Contains("ЗАБЛОКОВАНО")))
+        if (type == CursorIconType.LockedDoor || (text != null && text.Contains("ЗАБЛОКОВАНО")))
         {
             color = lockedPromptColor;
         }
@@ -416,10 +412,8 @@ public class PlayerInteractor : MonoBehaviour
         switch (type)
         {
             case CursorIconType.PickupItem:
-                color = yellowPromptColor;
                 return "[Е] ПІДНЯТИ";
             case CursorIconType.CarryItem:
-                color = yellowPromptColor;
                 return "[ПКМ] ТЯГНУТИ";
             case CursorIconType.Door:
                 return "[Е] ВІДЧИНИТИ";

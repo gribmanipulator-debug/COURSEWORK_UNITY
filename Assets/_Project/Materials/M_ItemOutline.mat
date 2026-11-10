@@ -29,6 +29,6 @@ Material:
     - _GlowIntensity: 0.7
     - _OutlineWidth: 0.01
     m_Colors:
-    - _OutlineColor: {r: 1, g: 0.66691047, b: 0, a: 1}
+    - _OutlineColor: {r: 0.29, g: 0.96, b: 0.15, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

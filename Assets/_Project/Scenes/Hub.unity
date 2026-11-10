@@ -15623,7 +15623,7 @@ MonoBehaviour:
     sprite: {fileID: 5982312984123951234, guid: c8e1f592a34d98b047e9238c61a5b8d4, type: 3}
   interactionPromptText: {fileID: 74953561}
   defaultPromptColor: {r: 0.29, g: 0.96, b: 0.15, a: 1}
-  yellowPromptColor: {r: 0.7411765, g: 0.67058825, b: 0.32941177, a: 1}
+  yellowPromptColor: {r: 0.29, g: 0.96, b: 0.15, a: 1}
   lockedPromptColor: {r: 1, g: 0.29, b: 0.29, a: 1}
   promptMappings: []
   outlineMaterial: {fileID: 2100000, guid: ea7faf352c724983aa3076054131ada5, type: 2}
