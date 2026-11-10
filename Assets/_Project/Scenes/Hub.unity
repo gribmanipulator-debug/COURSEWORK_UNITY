@@ -215,9 +215,13 @@ MonoBehaviour:
   - {fileID: 997421926}
   - {fileID: 54475423}
   textSelectedItemName: {fileID: 901391892}
-  enableAutoHide: 0
+  enableAutoHide: 1
   autoHideDelay: 3
-  idleAlpha: 0.25
+  slideSpeed: 5
+  visiblePosY: 40
+  hiddenPosY: -120
+  hiddenAlpha: 0
+  visibleAlpha: 1
 --- !u!114 &21229655
 MonoBehaviour:
   m_ObjectHideFlags: 0
