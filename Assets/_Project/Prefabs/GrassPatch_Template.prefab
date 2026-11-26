@@ -118,7 +118,7 @@ MonoBehaviour:
   bladeMesh: {fileID: 0}
   modelScale: 1
   modelTiltDegrees: 8
-  noiseScale: 0.4
+  noiseScale: 0.6
   coverage: 0.1
   edgeMargin: 0
   flowersEnabled: 1
