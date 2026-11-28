@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6782a25a7a083554d9cf43e21bf36c43, type: 3}
+  m_Name: Shift_1
+  m_EditorClassIdentifier: Assembly-CSharp::ShiftDefinition
+  displayName: "\u0417\u043C\u0456\u043D\u0430 1"
+  openDoorIds:
+  - Dreamcore
+  paperCount: 6
+  puddleCount: 3
+  tasks:
+  - label: DecodeSignal
+    type: 2
+    doorId: Dreamcore
+    terminalIndex: 0
+  - label: UnlockDoor
+    type: 3
+    doorId: Dreamcore
+    terminalIndex: 1
+  - label: CollectPapers
+    type: 0
+    doorId: 
+    terminalIndex: 2
+  - label: MopPuddles
+    type: 1
+    doorId: 
+    terminalIndex: 3
+  - label: EnterRecoveryZone
+    type: 4
+    doorId: 
+    terminalIndex: 4
+  events: []
+  maxConcurrentEvents: 2
+  eventsStartDelay: 30
+  expiredEventStress: 0.15
+  reportKeys:
+  - signal:Dreamcore
+  - door:Dreamcore
+  - papers
+  - puddles
+  - 
+  - recovery

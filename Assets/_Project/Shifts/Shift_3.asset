@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6782a25a7a083554d9cf43e21bf36c43, type: 3}
+  m_Name: Shift_3
+  m_EditorClassIdentifier: Assembly-CSharp::ShiftDefinition
+  displayName: "\u0417\u043C\u0456\u043D\u0430 3"
+  openDoorIds:
+  - Dreamcore
+  - Windmills
+  - Street
+  paperCount: 10
+  puddleCount: 5
+  tasks:
+  - label: DecodeSignal
+    type: 2
+    doorId: Street
+    terminalIndex: 0
+  - label: UnlockDoor
+    type: 3
+    doorId: Street
+    terminalIndex: 1
+  - label: CollectPapers
+    type: 0
+    doorId: 
+    terminalIndex: 2
+  - label: MopPuddles
+    type: 1
+    doorId: 
+    terminalIndex: 3
+  - label: ResolveAllEvents
+    type: 5
+    doorId: 
+    terminalIndex: 4
+  events:
+  - definition: {fileID: 11400000, guid: 182b39f3b87625e4fb372d1246605187, type: 2}
+    count: 2
+  maxConcurrentEvents: 2
+  eventsStartDelay: 30
+  expiredEventStress: 0.15
+  reportKeys:
+  - signal:Street
+  - door:Street
+  - papers
+  - puddles
+  - event:blackout
+  - 

@@ -9,11 +9,15 @@ public class ArmoredDoorController : MonoBehaviour
 
     public static event Action<string> OnMessage;
 
+    public static event Action<string> OnDoorUnlocked;
+    public static bool AnyDoorOpen => openDoor != null;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         openDoor = null;
         OnMessage = null;
+        OnDoorUnlocked = null;
     }
 
     public enum LocalAxis { X, Y, Z }
@@ -156,6 +160,11 @@ public class ArmoredDoorController : MonoBehaviour
 
     public bool CanInteract(out string reason)
     {
+        if (ShiftManager.Instance != null && !ShiftManager.Instance.IsDoorOpen(doorId))
+        {
+            reason = "ЦЕЙ ВИМІР НЕДОСТУПНИЙ";
+            return false;
+        }
         if (openDoor != null && openDoor != this)
         {
             reason = "ІНШІ ДВЕРІ ВІДЧИНЕНІ. СПОЧАТКУ ЗАЧИНІТЬ ЇХ";
@@ -177,8 +186,10 @@ public class ArmoredDoorController : MonoBehaviour
 
     public void Unlock()
     {
+        bool was = IsUnlocked;
         IsUnlocked = true;
         if (preloader != null) preloader.SetLoadAllowed(true);
+        if (!was) OnDoorUnlocked?.Invoke(doorId);
     }
 
     // Повертає false, якщо рух заблоковано (стулка відчинена)

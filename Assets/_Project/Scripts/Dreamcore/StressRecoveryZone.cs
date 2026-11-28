@@ -16,6 +16,11 @@ public class StressRecoveryZone : MonoBehaviour
 
     private Collider zone;
 
+    public static event Action OnAnyPlayerEntered;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => OnAnyPlayerEntered = null;
+
     private void Awake()
     {
         zone = GetComponent<Collider>();
@@ -31,7 +36,7 @@ public class StressRecoveryZone : MonoBehaviour
         if (inside != PlayerInside)
         {
             PlayerInside = inside;
-            if (inside) Entered?.Invoke();
+            if (inside) { Entered?.Invoke(); OnAnyPlayerEntered?.Invoke(); }
             else Exited?.Invoke();
         }
 
