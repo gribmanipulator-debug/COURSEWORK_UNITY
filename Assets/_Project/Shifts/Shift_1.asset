@@ -26,26 +26,27 @@ MonoBehaviour:
     type: 3
     doorId: Dreamcore
     terminalIndex: 1
-  - label: CollectPapers
-    type: 0
-    doorId: 
-    terminalIndex: 2
-  - label: MopPuddles
-    type: 1
+  - label: Cleanliness
+    type: 6
     doorId: 
     terminalIndex: 3
   - label: EnterRecoveryZone
     type: 4
-    doorId: 
+    doorId: Dreamcore
     terminalIndex: 4
   events: []
   maxConcurrentEvents: 2
   eventsStartDelay: 30
-  expiredEventStress: 0.15
+  paperStress: 0.01
+  moppingStressPerSecond: 0.004
+  eventAppearStress: 0.08
+  eventStressPerSecond: 0.003
+  overdueStressMultiplier: 4
+  overdueRampSeconds: 120
   reportKeys:
   - signal:Dreamcore
   - door:Dreamcore
-  - papers
-  - puddles
+  - clean
   - 
-  - recovery
+  - 
+  - recovery:Dreamcore

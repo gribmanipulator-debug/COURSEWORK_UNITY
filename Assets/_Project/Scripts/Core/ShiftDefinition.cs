@@ -7,8 +7,9 @@ public enum ShiftTaskType
     MopPuddles,         // всі калюжі прибрані
     DecodeSignal,       // у терміналі розшифровано код дверей doorId
     UnlockDoor,         // на клавіатурі введено правильний код дверей doorId
-    EnterRecoveryZone,  // гравець зайшов у StressRecoveryZone (Дрімкор)
-    ResolveAllEvents    // квота подій вичерпана й усі події закриті
+    EnterRecoveryZone,  // гравець зайшов у StressRecoveryZone з Location Id = doorId (порожнє = будь-яка)
+    ResolveAllEvents,    // не використовується: звіт і так чекає на всі події
+    Cleanliness         // і папірці, і калюжі прибрані
 }
 
 [Serializable]
@@ -17,9 +18,9 @@ public class ShiftTask
     [Tooltip("Підпис лише для вас в Inspector. Текст у терміналі задає TaskItemUI")]
     public string label;
     public ShiftTaskType type;
-    [Tooltip("Для DecodeSignal і UnlockDoor: Windmills, Dreamcore, Street або Secret")]
+    [Tooltip("Для DecodeSignal і UnlockDoor: Windmills, Dreamcore, Street, Secret. Для EnterRecoveryZone: Location Id зони. Порожнє = будь-який")]
     public string doorId;
-    [Tooltip("Номер рядка (з нуля) у tasksList терміналу, який закриває це завдання")]
+    [Tooltip("Номер рядка (з нуля) у tasksList терміналу. Рядки, які жодне завдання не використовує, ховаються")]
     public int terminalIndex;
 }
 
@@ -50,8 +51,20 @@ public class ShiftDefinition : ScriptableObject
     [Min(1)] public int maxConcurrentEvents = 2;
     [Tooltip("Секунд, які додаються до першого очікування перед першою подією")]
     [Min(0)] public float eventsStartDelay = 30f;
-    [Tooltip("Скільки стресу (0..1) додається, якщо подію не виправили вчасно")]
-    [Range(0f, 1f)] public float expiredEventStress = 0.15f;
+
+    [Header("Стрес (частки шкали 0..1)")]
+    [Tooltip("За кожен зібраний папірець")]
+    public float paperStress = 0.01f;
+    [Tooltip("За секунду, поки гравець миє підлогу")]
+    public float moppingStressPerSecond = 0.004f;
+    [Tooltip("Одноразово, коли подія стала активною")]
+    public float eventAppearStress = 0.08f;
+    [Tooltip("За секунду, поки подія активна й не виправлена")]
+    public float eventStressPerSecond = 0.003f;
+    [Tooltip("У скільки разів швидше росте стрес, коли подію ігнорують довго (після Resolution Window події)")]
+    [Min(1f)] public float overdueStressMultiplier = 4f;
+    [Tooltip("За скільки секунд після Resolution Window множник виростає до максимуму")]
+    [Min(1f)] public float overdueRampSeconds = 120f;
 
     [Header("Звіт: ключ ShiftLog для кожного з 6 перемикачів (порожньо = має бути знятий)")]
     public string[] reportKeys = new string[6];

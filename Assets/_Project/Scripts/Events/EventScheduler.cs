@@ -8,12 +8,15 @@ public class RuntimeEventState
 {
     public GameEventDefinition definition;
     public EventPhase phase = EventPhase.Idle;
-    public float timer;
+    public float timer;     // Warning: секунд до початку події
+    public float elapsed;   // Active: скільки секунд подія триває
+    public bool overdue;    // Active довше за Resolution Window
 }
 
 // Запускає події за квотою зміни. Чіпляти на об'єкт у сцені Hub.
-// Правила: квота на зміну, не більше maxConcurrentEvents одночасно, одна подія на локацію,
-// прострочена подія гасне (OnEventExpired), запуск лише після BeginShift.
+// Правила: квота на зміну, не більше maxConcurrentEvents одночасно, одна подія на локацію.
+// Подія НЕ зникає сама: вона тримається, доки її не виправлять (ResolveEvent).
+// Коли вона триває довше за Resolution Window, вона стає простроченою (OnEventOverdue).
 public class EventScheduler : MonoBehaviour
 {
     private class Slot
@@ -28,7 +31,7 @@ public class EventScheduler : MonoBehaviour
     public event Action<GameEventDefinition> OnEventWarningStarted;
     public event Action<GameEventDefinition> OnEventBecameActive;
     public event Action<GameEventDefinition> OnEventResolved;
-    public event Action<GameEventDefinition> OnEventExpired;
+    public event Action<GameEventDefinition> OnEventOverdue;
     public event Action OnShiftReset;
 
     private readonly List<Slot> slots = new();
@@ -40,6 +43,9 @@ public class EventScheduler : MonoBehaviour
     private float startDelay;
 
     public int ActiveCount => active.Count;
+
+    // Для підрахунку стресу: foreach по цьому не створює сміття
+    public Dictionary<string, RuntimeEventState>.ValueCollection ActiveStates => active.Values;
 
     // Усі події квоти вже стартували
     public bool QuotaExhausted
@@ -110,6 +116,17 @@ public class EventScheduler : MonoBehaviour
         return true;
     }
 
+    // Лише для тестування: закриває всі події, навіть ті, що ще в попередженні
+    public int ForceResolveAll()
+    {
+        buffer.Clear();
+        buffer.AddRange(active.Values);
+        active.Clear();
+
+        foreach (RuntimeEventState s in buffer) OnEventResolved?.Invoke(s.definition);
+        return buffer.Count;
+    }
+
     private void Update()
     {
         if (!running) return;
@@ -130,19 +147,24 @@ public class EventScheduler : MonoBehaviour
             // подію могли закрити обробником іншої події в цьому ж кадрі
             if (!active.TryGetValue(s.definition.eventId, out RuntimeEventState current) || current != s) continue;
 
-            s.timer -= Time.deltaTime;
-            if (s.timer > 0f) continue;
-
             if (s.phase == EventPhase.Warning)
             {
+                s.timer -= Time.deltaTime;
+                if (s.timer > 0f) continue;
+
                 s.phase = EventPhase.Active;
-                s.timer = Mathf.Max(s.definition.resolutionWindow, 1f);
+                s.elapsed = 0f;
                 OnEventBecameActive?.Invoke(s.definition);
             }
             else
             {
-                active.Remove(s.definition.eventId);
-                OnEventExpired?.Invoke(s.definition);
+                s.elapsed += Time.deltaTime;
+
+                if (!s.overdue && s.elapsed >= Mathf.Max(s.definition.resolutionWindow, 1f))
+                {
+                    s.overdue = true;
+                    OnEventOverdue?.Invoke(s.definition);
+                }
             }
         }
     }

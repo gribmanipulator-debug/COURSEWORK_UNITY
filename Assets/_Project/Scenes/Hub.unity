@@ -7692,7 +7692,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 994fc7dfe10a01342be280b4ee8fb6ea, type: 2}
   - {fileID: 11400000, guid: 9181eb6c643b2074080638b2b011d32a, type: 2}
   - {fileID: 11400000, guid: a058cb11c40792e47a4341b096556e4a, type: 2}
-  startShift: 2
+  startShift: 1
   scheduler: {fileID: 858643490}
   tasks: {fileID: 858643499}
   log: {fileID: 858643498}
@@ -7701,6 +7701,7 @@ MonoBehaviour:
   deskSpawn: {fileID: 0}
   stressCarryOver: 0.4
   reportCheckInterval: 0.25
+  debugShift: 2
 --- !u!1 &859022641
 GameObject:
   m_ObjectHideFlags: 0
@@ -9816,7 +9817,7 @@ Transform:
   m_GameObject: {fileID: 949550396}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 4.94, y: 0, z: -23.63}
+  m_LocalPosition: {x: 4.94, y: 0, z: -20.22}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

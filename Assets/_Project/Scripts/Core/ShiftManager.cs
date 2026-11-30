@@ -4,13 +4,15 @@ using UnityEngine;
 
 public enum ShiftPhase { Idle, Running, Finished }
 
-// На Managers у Hub. Починає зміни, скидає все потрібне, вирішує, коли відкрити звіт.
+// На Managers у Hub. Починає зміни, скидає все потрібне, веде стрес від роботи й подій,
+// вирішує, коли відкрити звіт.
 public class ShiftManager : MonoBehaviour
 {
     public static ShiftManager Instance { get; private set; }
 
     [Tooltip("Елемент 0 = зміна 1, елемент 1 = зміна 2 тощо")]
     [SerializeField] private ShiftDefinition[] shifts;
+    [Tooltip("З якої зміни починається гра. Змініть число, щоб одразу запустити потрібну зміну")]
     [SerializeField] private int startShift = 1;
 
     [Header("Системи")]
@@ -26,6 +28,10 @@ public class ShiftManager : MonoBehaviour
     [Tooltip("Яка частка стресу лишається на новій зміні (0 = скинути повністю)")]
     [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.4f;
     [SerializeField] private float reportCheckInterval = 0.25f;
+
+    [Header("Тестування")]
+    [Tooltip("Для ПКМ-меню 'Debug: почати зміну' у Play Mode")]
+    [SerializeField] private int debugShift = 2;
 
     public event Action<int> OnShiftBegan;
     public event Action<int> OnShiftFinished;
@@ -60,18 +66,22 @@ public class ShiftManager : MonoBehaviour
 
     private void OnEnable()
     {
+        PaperPickup.OnCollected += HandlePaperCollected;
+
         if (scheduler == null) return;
         scheduler.OnEventBecameActive += HandleEventActive;
         scheduler.OnEventResolved += HandleEventResolved;
-        scheduler.OnEventExpired += HandleEventExpired;
+        scheduler.OnEventOverdue += HandleEventOverdue;
     }
 
     private void OnDisable()
     {
+        PaperPickup.OnCollected -= HandlePaperCollected;
+
         if (scheduler == null) return;
         scheduler.OnEventBecameActive -= HandleEventActive;
         scheduler.OnEventResolved -= HandleEventResolved;
-        scheduler.OnEventExpired -= HandleEventExpired;
+        scheduler.OnEventOverdue -= HandleEventOverdue;
     }
 
     private void OnDestroy()
@@ -83,7 +93,11 @@ public class ShiftManager : MonoBehaviour
 
     private void Update()
     {
-        if (Phase != ShiftPhase.Running || Time.time < nextCheck) return;
+        if (Phase != ShiftPhase.Running) return;
+
+        ApplyStressOverTime();
+
+        if (Time.time < nextCheck) return;
         nextCheck = Time.time + reportCheckInterval;
         EvaluateReport();
     }
@@ -182,7 +196,7 @@ public class ShiftManager : MonoBehaviour
         if (tasks != null && !tasks.AllDone) reason = "НЕ ВСІ ЗАВДАННЯ ВИКОНАНО";
         else if (scheduler != null && !scheduler.QuotaExhausted) reason = "ОЧІКУЮТЬСЯ ПОДІЇ ЗМІНИ";
         else if (scheduler != null && scheduler.ActiveCount > 0) reason = "АНОМАЛІЮ НЕ УСУНЕНО";
-        else if (ArmoredDoorController.AnyDoorOpen) reason = "ЗАЧИНІТЬ УСІ ДВЕРІ";
+        else if (ArmoredDoorController.AnyDoorOpen) reason = "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
 
         SetReportAvailable(reason == null, reason ?? "");
     }
@@ -194,6 +208,40 @@ public class ShiftManager : MonoBehaviour
 
         ReportAvailable = available;
         OnReportAvailabilityChanged?.Invoke(available);
+    }
+
+    // Стрес росте від прибирання й від незакритих подій
+    private void ApplyStressOverTime()
+    {
+        PlayerStress stress = PlayerStress.Instance;
+        if (stress == null || Current == null) return;
+
+        float dt = Time.deltaTime;
+        float add = 0f;
+
+        if (MopTool.Instance != null && MopTool.Instance.IsMopping)
+            add += Current.moppingStressPerSecond * dt;
+
+        if (scheduler != null)
+        {
+            foreach (RuntimeEventState s in scheduler.ActiveStates)
+            {
+                if (s.phase != EventPhase.Active) continue;
+
+                float over = Mathf.Max(0f, s.elapsed - s.definition.resolutionWindow);
+                float k = Mathf.Clamp01(over / Mathf.Max(Current.overdueRampSeconds, 1f));
+                float mult = Mathf.Lerp(1f, Current.overdueStressMultiplier, k);
+                add += Current.eventStressPerSecond * mult * dt;
+            }
+        }
+
+        if (add > 0f) stress.AddStress(add);
+    }
+
+    private void HandlePaperCollected(PaperPickup _)
+    {
+        if (Phase != ShiftPhase.Running || Current == null || PlayerStress.Instance == null) return;
+        PlayerStress.Instance.AddStress(Current.paperStress);
     }
 
     private IEnumerator PlaceAtDesk()
@@ -219,6 +267,9 @@ public class ShiftManager : MonoBehaviour
     private void HandleEventActive(GameEventDefinition def)
     {
         if (log != null) log.Record("event:" + def.eventId);
+
+        if (Current != null && PlayerStress.Instance != null)
+            PlayerStress.Instance.AddStress(Current.eventAppearStress);
     }
 
     private void HandleEventResolved(GameEventDefinition def)
@@ -226,15 +277,50 @@ public class ShiftManager : MonoBehaviour
         if (log != null) log.Record("event:" + def.eventId + ":resolved");
     }
 
-    private void HandleEventExpired(GameEventDefinition def)
+    private void HandleEventOverdue(GameEventDefinition def)
     {
-        if (log != null)
+        if (log == null) return;
+        log.Record("event:" + def.eventId + ":overdue");
+        log.AddPenalty("подію " + def.eventId + " не виправили вчасно");
+    }
+
+    // ---- Тестування (ПКМ на назві компонента в Inspector, у Play Mode) ----
+
+    [ContextMenu("Debug: почати зміну (поле Debug Shift)")]
+    private void DebugBeginShift()
+    {
+        if (Application.isPlaying) BeginShift(debugShift);
+    }
+
+    [ContextMenu("Debug: закрити всі події")]
+    private void DebugResolveAll()
+    {
+        if (!Application.isPlaying || scheduler == null) return;
+        Debug.Log($"[ShiftManager] Закрито подій: {scheduler.ForceResolveAll()}", this);
+    }
+
+    [ContextMenu("Debug: чому звіт заблоковано")]
+    private void DebugDiagnoseReport()
+    {
+        if (!Application.isPlaying) return;
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"Зміна {CurrentShift}, фаза {Phase}, ReportAvailable = {ReportAvailable}, причина: '{ReportBlockReason}'");
+
+        if (tasks != null)
         {
-            log.Record("event:" + def.eventId + ":expired");
-            log.AddPenalty("прострочена подія " + def.eventId);
+            sb.AppendLine($"Завдання: {tasks.CompletedCount}/{tasks.Count}");
+            for (int i = 0; i < tasks.Count; i++)
+            {
+                ShiftTask t = Current != null && Current.tasks != null && i < Current.tasks.Length ? Current.tasks[i] : null;
+                sb.AppendLine($"  [{i}] {(t != null ? t.type + " " + t.doorId : "?")}: {(tasks.IsDone(i) ? "ГОТОВО" : "НЕ ГОТОВО")}");
+            }
         }
 
-        if (PlayerStress.Instance != null && Current != null)
-            PlayerStress.Instance.AddStress(Current.expiredEventStress);
+        if (scheduler != null)
+            sb.AppendLine($"Квота вичерпана: {scheduler.QuotaExhausted}, активних подій: {scheduler.ActiveCount}");
+
+        sb.AppendLine($"Якісь двері відчинені (вентиль не на 0): {ArmoredDoorController.AnyDoorOpen}");
+        Debug.Log(sb.ToString(), this);
     }
 }

@@ -17,6 +17,9 @@ public class TaskManager : MonoBehaviour
     private bool codesHooked;
     private bool applying;
 
+    private bool papersDone;
+    private bool puddlesDone;
+
     public int Count => done.Length;
 
     public int CompletedCount
@@ -57,11 +60,7 @@ public class TaskManager : MonoBehaviour
     {
         if (paperSpawner != null) paperSpawner.OnAllCollected += HandlePapers;
         if (puddleSpawner != null) puddleSpawner.OnAllCleaned += HandlePuddles;
-        if (scheduler != null)
-        {
-            scheduler.OnEventResolved += HandleEventEnded;
-            scheduler.OnEventExpired += HandleEventEnded;
-        }
+        if (scheduler != null) scheduler.OnEventResolved += HandleEventResolved;
 
         ArmoredDoorController.OnDoorUnlocked += HandleDoorUnlocked;
         StressRecoveryZone.OnAnyPlayerEntered += HandleRecoveryEntered;
@@ -72,11 +71,7 @@ public class TaskManager : MonoBehaviour
     {
         if (paperSpawner != null) paperSpawner.OnAllCollected -= HandlePapers;
         if (puddleSpawner != null) puddleSpawner.OnAllCleaned -= HandlePuddles;
-        if (scheduler != null)
-        {
-            scheduler.OnEventResolved -= HandleEventEnded;
-            scheduler.OnEventExpired -= HandleEventEnded;
-        }
+        if (scheduler != null) scheduler.OnEventResolved -= HandleEventResolved;
 
         ArmoredDoorController.OnDoorUnlocked -= HandleDoorUnlocked;
         StressRecoveryZone.OnAnyPlayerEntered -= HandleRecoveryEntered;
@@ -106,6 +101,7 @@ public class TaskManager : MonoBehaviour
 
         shift = def;
         done = new bool[def != null && def.tasks != null ? def.tasks.Length : 0];
+        papersDone = false; puddlesDone = false;
 
         MainTerminalUI terminal = MainTerminalUI.Instance;
         if (terminal != null) terminal.ResetTasks();
@@ -116,7 +112,8 @@ public class TaskManager : MonoBehaviour
         EvaluateEvents();
     }
 
-    // Терміналь викликає це в UpdateTasksUI: так він підхоплює стан, навіть якщо ще не був відкритий
+    // Термінал викликає це в UpdateTasksUI: так він підхоплює стан, навіть якщо ще не був відкритий.
+    // Рядки, які поточна зміна не використовує, ховаються.
     public void ApplyToTerminal(MainTerminalUI terminal)
     {
         if (applying || shift == null || shift.tasks == null || terminal == null || terminal.tasksList == null) return;
@@ -124,12 +121,28 @@ public class TaskManager : MonoBehaviour
         applying = true;
         try
         {
+            int rows = terminal.tasksList.Count;
+            var used = new bool[rows];
+
+            for (int i = 0; i < shift.tasks.Length; i++)
+            {
+                ShiftTask t = shift.tasks[i];
+                if (t == null || t.terminalIndex < 0 || t.terminalIndex >= rows) continue;
+                used[t.terminalIndex] = true;
+            }
+
+            for (int r = 0; r < rows; r++)
+            {
+                TaskItemUI item = terminal.tasksList[r];
+                if (item != null && item.gameObject.activeSelf != used[r]) item.gameObject.SetActive(used[r]);
+            }
+
             for (int i = 0; i < done.Length && i < shift.tasks.Length; i++)
             {
                 if (!done[i]) continue;
 
                 int idx = shift.tasks[i].terminalIndex;
-                if (idx < 0 || idx >= terminal.tasksList.Count) continue;
+                if (idx < 0 || idx >= rows) continue;
 
                 TaskItemUI item = terminal.tasksList[idx];
                 if (item != null && !item.IsCompleted) item.SetCompleted(true);
@@ -143,14 +156,25 @@ public class TaskManager : MonoBehaviour
 
     private void HandlePapers()
     {
+        papersDone = true;
         Record("papers");
         CompleteWhere(ShiftTaskType.CollectPapers, null);
+        CheckCleanliness();
     }
 
     private void HandlePuddles()
     {
+        puddlesDone = true;
         Record("puddles");
         CompleteWhere(ShiftTaskType.MopPuddles, null);
+        CheckCleanliness();
+    }
+
+    private void CheckCleanliness()
+    {
+        if (!papersDone || !puddlesDone) return;
+        Record("clean");
+        CompleteWhere(ShiftTaskType.Cleanliness, null);
     }
 
     private void HandleCodeRevealed(string doorId)
@@ -165,13 +189,14 @@ public class TaskManager : MonoBehaviour
         CompleteWhere(ShiftTaskType.UnlockDoor, doorId);
     }
 
-    private void HandleRecoveryEntered()
+    private void HandleRecoveryEntered(string locationId)
     {
         Record("recovery");
-        CompleteWhere(ShiftTaskType.EnterRecoveryZone, null);
+        if (!string.IsNullOrEmpty(locationId)) Record("recovery:" + locationId);
+        CompleteWhere(ShiftTaskType.EnterRecoveryZone, string.IsNullOrEmpty(locationId) ? null : locationId);
     }
 
-    private void HandleEventEnded(GameEventDefinition _) => EvaluateEvents();
+    private void HandleEventResolved(GameEventDefinition _) => EvaluateEvents();
 
     private void EvaluateEvents()
     {
@@ -184,7 +209,8 @@ public class TaskManager : MonoBehaviour
         if (ShiftLog.Instance != null) ShiftLog.Instance.Record(key);
     }
 
-    private void CompleteWhere(ShiftTaskType type, string doorId)
+    // id == null або порожній doorId у завданні означає «будь-який»
+    private void CompleteWhere(ShiftTaskType type, string id)
     {
         if (shift == null || shift.tasks == null) return;
 
@@ -193,7 +219,8 @@ public class TaskManager : MonoBehaviour
             ShiftTask t = shift.tasks[i];
             if (done[i] || t == null || t.type != type) continue;
 
-            if (doorId != null && !string.Equals(t.doorId, doorId, StringComparison.OrdinalIgnoreCase))
+            if (id != null && !string.IsNullOrEmpty(t.doorId) &&
+                !string.Equals(t.doorId, id, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             Complete(i);

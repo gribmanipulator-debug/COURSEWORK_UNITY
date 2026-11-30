@@ -27,28 +27,33 @@ MonoBehaviour:
     type: 3
     doorId: Windmills
     terminalIndex: 1
-  - label: CollectPapers
-    type: 0
+  - label: Cleanliness
+    type: 6
     doorId: 
     terminalIndex: 2
-  - label: MopPuddles
-    type: 1
-    doorId: 
-    terminalIndex: 3
   - label: ResolveAllEvents
     type: 5
     doorId: 
+    terminalIndex: 3
+  - label: EnterRecoveryZone
+    type: 4
+    doorId: Dreamcore
     terminalIndex: 4
   events:
   - definition: {fileID: 11400000, guid: 182b39f3b87625e4fb372d1246605187, type: 2}
     count: 1
   maxConcurrentEvents: 1
   eventsStartDelay: 30
-  expiredEventStress: 0.15
+  paperStress: 0.01
+  moppingStressPerSecond: 0.004
+  eventAppearStress: 0.08
+  eventStressPerSecond: 0.003
+  overdueStressMultiplier: 4
+  overdueRampSeconds: 120
   reportKeys:
   - signal:Windmills
   - door:Windmills
-  - papers
-  - puddles
-  - event:blackout
+  - clean
   - 
+  - event:blackout
+  - recovery:Dreamcore

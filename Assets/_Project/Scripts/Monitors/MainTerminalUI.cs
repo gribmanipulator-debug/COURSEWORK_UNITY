@@ -832,27 +832,26 @@ public class MainTerminalUI : MonoBehaviour
 
     public void UpdateTasksUI()
     {
-        // Стан завдань веде TaskManager: підтягуємо його, навіть якщо термінал ще не відкривали
         if (TaskManager.Instance != null) TaskManager.Instance.ApplyToTerminal(this);
 
         if (tasksList == null || tasksList.Count == 0) return;
 
+        int total = 0;
         int completed = 0;
         for (int i = 0; i < tasksList.Count; i++)
         {
             var task = tasksList[i];
-            if (task != null && task.IsCompleted)
-            {
-                completed++;
-            }
+            if (task == null || !task.gameObject.activeSelf) continue;
+            total++;
+            if (task.IsCompleted) completed++;
         }
 
         if (textTasksProgress != null)
         {
-            bool allDone = completed >= tasksList.Count;
+            bool allDone = total > 0 && completed >= total;
             textTasksProgress.text = allDone
-                ? $"ПРОГРЕС: {completed} / {tasksList.Count} [ГОТОВО ДО ЗВІТУ]"
-                : $"ПРОГРЕС: {completed} / {tasksList.Count} [В ПРОЦЕСІ]";
+                ? $"ПРОГРЕС: {completed} / {total} [ГОТОВО ДО ЗВІТУ]"
+                : $"ПРОГРЕС: {completed} / {total} [В ПРОЦЕСІ]";
             textTasksProgress.color = allDone
                 ? new Color(0.29f, 0.96f, 0.15f, 1f)
                 : new Color(1f, 0.75f, 0.15f, 1f);
@@ -894,7 +893,11 @@ public class MainTerminalUI : MonoBehaviour
 
     public void SubmitReport()
     {
-        if (ShiftManager.Instance != null && !ShiftManager.Instance.ReportAvailable) return;
+        if (ShiftManager.Instance != null && !ShiftManager.Instance.ReportAvailable)
+        {
+            Debug.Log("[Report] Заблоковано: " + ShiftManager.Instance.ReportBlockReason);
+            return;
+        }
 
         Debug.Log("<color=yellow>[Report]</color> SubmitReport() активовано!");
         if (panelReportResult == null) SetupReportTabReferences();

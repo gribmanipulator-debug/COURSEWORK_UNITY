@@ -18,7 +18,6 @@ public class BlackoutController : MonoBehaviour
         scheduler.OnEventWarningStarted += HandleWarning;
         scheduler.OnEventBecameActive += HandleActive;
         scheduler.OnEventResolved += HandleResolved;
-        scheduler.OnEventExpired += HandleExpired;
         scheduler.OnShiftReset += HandleShiftReset;
     }
 
@@ -29,7 +28,6 @@ public class BlackoutController : MonoBehaviour
         scheduler.OnEventWarningStarted -= HandleWarning;
         scheduler.OnEventBecameActive -= HandleActive;
         scheduler.OnEventResolved -= HandleResolved;
-        scheduler.OnEventExpired -= HandleExpired;
         scheduler.OnShiftReset -= HandleShiftReset;
     }
 
@@ -51,13 +49,6 @@ public class BlackoutController : MonoBehaviour
         TurnAllOn();
     }
 
-    // Подію не виправили вчасно: світло повертається, а штраф нараховує ShiftManager
-    private void HandleExpired(GameEventDefinition def)
-    {
-        if (def.eventId != eventId) return;
-        TurnAllOn();
-    }
-
     // Початок нової зміни (або кінець гри): світло завжди повертається
     private void HandleShiftReset() => TurnAllOn();
 
@@ -66,7 +57,6 @@ public class BlackoutController : MonoBehaviour
         foreach (LightGroup group in lightGroups) group.TurnOn();
     }
 
-    // Швидкий тест без очікування таймерів: ПКМ на назві компонента в Inspector (у Play Mode)
     [ContextMenu("Test: 1. Warning (блимання)")]
     private void TestWarning() { foreach (LightGroup g in lightGroups) g.StartFlicker(10f); }
 
