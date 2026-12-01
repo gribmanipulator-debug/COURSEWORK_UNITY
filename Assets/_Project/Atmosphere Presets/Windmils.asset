@@ -16,6 +16,6 @@ MonoBehaviour:
   fogColor: {r: 0, g: 0, b: 0, a: 1}
   fogDensity: 0.004
   ambientColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
-  heightFogColor: {r: 0, g: 0, b: 0, a: 0}
-  heightFogBottomY: -40
-  heightFogTopY: -2
+  heightFogColor: {r: 0, g: 0, b: 0, a: 1}
+  heightFogBottomY: -12
+  heightFogTopY: -3

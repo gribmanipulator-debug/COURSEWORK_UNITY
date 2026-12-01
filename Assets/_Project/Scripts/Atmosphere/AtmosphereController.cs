@@ -26,4 +26,12 @@ public class AtmosphereController : MonoBehaviour
         if (current != null) current.Apply();
     }
     public void SetHub() => Set(hubPreset);
+
+    [ContextMenu("Debug: стан туману")]
+    private void DebugFog()
+    {
+        Vector4 c = Shader.GetGlobalVector("_HF_Color");
+        Vector4 p = Shader.GetGlobalVector("_HF_Params");
+        Debug.Log($"Пресет: {(current != null ? current.name : "немає")}, HF_Color = {c}, bottomY = {p.x}, topY = {p.y}, fog = {RenderSettings.fog}, density = {RenderSettings.fogDensity}", this);
+    }
 }

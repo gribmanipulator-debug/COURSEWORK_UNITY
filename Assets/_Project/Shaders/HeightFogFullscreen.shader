@@ -28,18 +28,36 @@ Shader "Hidden/HeightFogFullscreen"
                 if (_HF_Color.a <= 0.001) return col;
 
                 float depth = SampleSceneDepth(uv);
+                bool isSky = false;
                 #if UNITY_REVERSED_Z
-                    if (depth < 0.00001) return col;   // небо
+                    if (depth < 0.00001) isSky = true;
                 #else
-                    if (depth > 0.99999) return col;
+                    if (depth > 0.99999) isSky = true;
                 #endif
 
-                float3 posWS = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
-
+                float t = 0.0;
                 float range = max(_HF_Params.y - _HF_Params.x, 0.001);
-                float t = saturate((_HF_Params.y - posWS.y) / range);   // 0 вгорі, 1 внизу
-                t = t * t * (3.0 - 2.0 * t);                           // плавніший перехід
 
+                if (isSky)
+                {
+                    // Знаходимо напрямок променя від камери для пікселя неба
+                    float3 farPosWS = ComputeWorldSpacePosition(uv, UNITY_RAW_FAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                    float3 viewDir = normalize(farPosWS - _WorldSpaceCameraPos);
+                    
+                    // Уявна дальність неба (чим більше число, тим ближче до горизонту піднімається туман)
+                    float skyDist = 500.0; 
+                    float virtualY = _WorldSpaceCameraPos.y + viewDir.y * skyDist;
+                    
+                    t = saturate((_HF_Params.y - virtualY) / range);
+                }
+                else
+                {
+                    // Звичайний розрахунок для 3D-об'єктів
+                    float3 posWS = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                    t = saturate((_HF_Params.y - posWS.y) / range);
+                }
+
+                t = t * t * (3.0 - 2.0 * t); // плавний перехід
                 col.rgb = lerp(col.rgb, _HF_Color.rgb, t * _HF_Color.a);
                 return col;
             }
