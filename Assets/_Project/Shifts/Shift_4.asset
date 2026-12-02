@@ -41,10 +41,4 @@ MonoBehaviour:
   eventStressPerSecond: 0.003
   overdueStressMultiplier: 4
   overdueRampSeconds: 120
-  reportKeys:
-  - 
-  - 
-  - clean
-  - 
-  - event:blackout
-  - recovery:Dreamcore
+  reportSectorIndex: -1

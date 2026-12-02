@@ -451,7 +451,14 @@ public class MainTerminalUI : MonoBehaviour
         }
 
         // Стан блокування звіту оновлюється, поки вкладка відкрита
-        if (panelReport != null && panelReport.activeSelf) RefreshReportLock();
+
+        RefreshReportTabLock();
+
+        if (panelTasks != null && panelTasks.activeSelf)
+        {
+            tasksRefreshTimer -= Time.unscaledDeltaTime;
+            if (tasksRefreshTimer <= 0f) { tasksRefreshTimer = 0.5f; UpdateTasksUI(); }
+        }
     }
 
     public void OpenSignalsTab() => OpenTab("signals");
@@ -461,6 +468,8 @@ public class MainTerminalUI : MonoBehaviour
 
     public void OpenTab(string tabName)
     {
+        if (tabName.ToLower() == "report" && ShiftManager.Instance != null && !ShiftManager.Instance.ReportAvailable)
+            return;
         if (panelSignals != null) panelSignals.SetActive(false);
         if (panelCameras != null) panelCameras.SetActive(false);
         if (panelTasks != null) panelTasks.SetActive(false);
@@ -492,6 +501,26 @@ public class MainTerminalUI : MonoBehaviour
                 RefreshReportLock();
                 break;
         }
+    }
+
+    private float tasksRefreshTimer;
+
+    private void RefreshReportTabLock()
+    {
+        ShiftManager sm = ShiftManager.Instance;
+        if (sm == null || btnReport == null) return;
+
+        bool open = sm.ReportAvailable;
+
+        Button b = btnReport.GetComponent<Button>();
+        if (b != null) b.interactable = open;
+
+        Color c = btnReport.color;
+        c.a = open ? 1f : 0.35f;
+        btnReport.color = c;
+
+        // звіт став недоступним, поки вкладка відкрита (з'явилась нова подія)
+        if (!open && panelReport != null && panelReport.activeSelf) OpenTab("tasks");
     }
 
     private void SetTabVisual(Image btnImage, Sprite activeSprite, Sprite defaultSprite, bool isActive)
@@ -846,16 +875,18 @@ public class MainTerminalUI : MonoBehaviour
             if (task.IsCompleted) completed++;
         }
 
-        if (textTasksProgress != null)
-        {
-            bool allDone = total > 0 && completed >= total;
-            textTasksProgress.text = allDone
-                ? $"ПРОГРЕС: {completed} / {total} [ГОТОВО ДО ЗВІТУ]"
-                : $"ПРОГРЕС: {completed} / {total} [В ПРОЦЕСІ]";
-            textTasksProgress.color = allDone
-                ? new Color(0.29f, 0.96f, 0.15f, 1f)
-                : new Color(1f, 0.75f, 0.15f, 1f);
-        }
+        if (textTasksProgress == null) return;
+
+        ShiftManager sm = ShiftManager.Instance;
+        string reason = sm != null && !sm.ReportAvailable ? sm.ReportBlockReason : null;
+        bool allDone = total > 0 && completed >= total;
+        bool ready = allDone && reason == null;
+
+        string state = ready ? "ГОТОВО ДО ЗВІТУ" : (allDone && reason != null ? reason : "В ПРОЦЕСІ");
+        textTasksProgress.text = $"ПРОГРЕС: {completed} / {total} [{state}]";
+        textTasksProgress.color = ready
+            ? new Color(0.29f, 0.96f, 0.15f, 1f)
+            : new Color(1f, 0.75f, 0.15f, 1f);
     }
 
     /// <summary>
@@ -954,7 +985,9 @@ public class MainTerminalUI : MonoBehaviour
         Debug.Log($"<color=#4AF626>[Report]</color> Відправлено звіт на зміні #{currentShift}: Сектор #{selectedSector + 1}. Пункти: {string.Join(", ", checkedTasks)}");
 
         // 3. Перевірка правильності сектора та завдань
-        bool isSectorCorrect = (selectedSector == ExpectedSectorIndex);
+        bool isSectorCorrect = ShiftManager.Instance != null
+    ? ShiftManager.Instance.IsReportSectorCorrect(selectedSector)
+    : (selectedSector == ExpectedSectorIndex);
         bool areTasksCorrect = CheckTasksValidity(currentShift, checkedTasks);
         bool isValid = isSectorCorrect && areTasksCorrect;
 

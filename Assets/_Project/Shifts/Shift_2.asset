@@ -50,10 +50,4 @@ MonoBehaviour:
   eventStressPerSecond: 0.003
   overdueStressMultiplier: 4
   overdueRampSeconds: 120
-  reportKeys:
-  - signal:Windmills
-  - door:Windmills
-  - clean
-  - 
-  - event:blackout
-  - recovery:Dreamcore
+  reportSectorIndex: 0

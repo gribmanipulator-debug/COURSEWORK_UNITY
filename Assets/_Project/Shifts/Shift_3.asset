@@ -51,10 +51,4 @@ MonoBehaviour:
   eventStressPerSecond: 0.003
   overdueStressMultiplier: 4
   overdueRampSeconds: 120
-  reportKeys:
-  - signal:Street
-  - door:Street
-  - clean
-  - 
-  - event:blackout
-  - recovery:Dreamcore
+  reportSectorIndex: 2

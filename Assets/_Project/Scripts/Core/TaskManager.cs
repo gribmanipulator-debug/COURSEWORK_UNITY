@@ -185,6 +185,7 @@ public class TaskManager : MonoBehaviour
 
     private void HandleDoorUnlocked(string doorId)
     {
+        Record("door");
         Record("door:" + doorId);
         CompleteWhere(ShiftTaskType.UnlockDoor, doorId);
     }

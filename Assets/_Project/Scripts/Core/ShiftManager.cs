@@ -1,36 +1,52 @@
-using System;
+п»їusing System;
 using System.Collections;
 using UnityEngine;
 
 public enum ShiftPhase { Idle, Running, Finished }
 
-// На Managers у Hub. Починає зміни, скидає все потрібне, веде стрес від роботи й подій,
-// вирішує, коли відкрити звіт.
+// РќР° Managers Сѓ Hub. РџРѕС‡РёРЅР°С” Р·РјС–РЅРё, СЃРєРёРґР°С” РІСЃРµ РїРѕС‚СЂС–Р±РЅРµ, РІРµРґРµ СЃС‚СЂРµСЃ РІС–Рґ СЂРѕР±РѕС‚Рё Р№ РїРѕРґС–Р№,
+// РІРёСЂС–С€СѓС”, РєРѕР»Рё РІС–РґРєСЂРёС‚Рё Р·РІС–С‚, С– Р·РІС–СЂСЏС” Р·РІС–С‚ С–Р· Р¶СѓСЂРЅР°Р»РѕРј.
 public class ShiftManager : MonoBehaviour
 {
     public static ShiftManager Instance { get; private set; }
 
-    [Tooltip("Елемент 0 = зміна 1, елемент 1 = зміна 2 тощо")]
+    // Р†РЅРґРµРєСЃ С‡РµРєР±РѕРєСЃР° В«Р·СѓСЃС‚СЂС–С‡ Р· РѕРєРѕРј-Р°РЅРіРµР»РѕРјВ» Сѓ Р·РІС–С‚С–: РЅРµ РІРїР»РёРІР°С” РЅР° РїСЂР°РІРёР»СЊРЅС–СЃС‚СЊ Р·РІС–С‚Сѓ
+    private const int AngelToggleIndex = 5;
+
+    [Tooltip("Р•Р»РµРјРµРЅС‚ 0 = Р·РјС–РЅР° 1, РµР»РµРјРµРЅС‚ 1 = Р·РјС–РЅР° 2 С‚РѕС‰Рѕ")]
     [SerializeField] private ShiftDefinition[] shifts;
-    [Tooltip("З якої зміни починається гра. Змініть число, щоб одразу запустити потрібну зміну")]
+    [Tooltip("Р— СЏРєРѕС— Р·РјС–РЅРё РїРѕС‡РёРЅР°С”С‚СЊСЃСЏ РіСЂР°. Р—РјС–РЅС–С‚СЊ С‡РёСЃР»Рѕ, С‰РѕР± РѕРґСЂР°Р·Сѓ Р·Р°РїСѓСЃС‚РёС‚Рё РїРѕС‚СЂС–Р±РЅСѓ Р·РјС–РЅСѓ. РўРµ СЃР°РјРµ С‡РёСЃР»Рѕ РїРѕСЃС‚Р°РІС‚Рµ РІ DoorCodeManager")]
     [SerializeField] private int startShift = 1;
 
-    [Header("Системи")]
+    [Header("РЎРёСЃС‚РµРјРё")]
     [SerializeField] private EventScheduler scheduler;
     [SerializeField] private TaskManager tasks;
     [SerializeField] private ShiftLog log;
     [SerializeField] private PaperSpawner paperSpawner;
     [SerializeField] private PuddleSpawner puddleSpawner;
 
-    [Header("Початок зміни")]
-    [Tooltip("Необов'язково: порожній об'єкт біля столу. Гравець ставиться сюди, коли керування вільне")]
+    [Header("Р—РІС–С‚: РєР»СЋС‡ ShiftLog РґР»СЏ РєРѕР¶РЅРѕРіРѕ Р· 6 С‡РµРєР±РѕРєСЃС–РІ (Р·Р° РїРѕСЂСЏРґРєРѕРј Сѓ С‚РµСЂРјС–РЅР°Р»С–)")]
+    [Tooltip("Р§РµРєР±РѕРєСЃ РІС–РґРјС–С‡РµРЅРёР№ Сѓ РїСЂР°РІРёР»СЊРЅРѕРјСѓ Р·РІС–С‚С– С‚РѕРґС– Р№ Р»РёС€Рµ С‚РѕРґС–, РєРѕР»Рё РєР»СЋС‡ С” РІ Р¶СѓСЂРЅР°Р»С–. РћСЃС‚Р°РЅРЅС–Р№ (Р°РЅРіРµР») Р»РёС€Рµ С„С–РєСЃСѓС”С‚СЊСЃСЏ")]
+    [SerializeField]
+    private string[] reportKeys =
+    {
+        "door",                // 0 СЂРѕР·Р±Р»РѕРєСѓРІР°РЅРЅСЏ РґРІРµСЂРµР№
+        "event:resolved",      // 1 СѓСЃСѓРЅРµРЅРЅСЏ Р°РЅРѕРјР°Р»СЊРЅРѕС— РїРѕРґС–С—
+        "recovery:Dreamcore",  // 2 РІС–РґРЅРѕРІР»РµРЅРЅСЏ СЃС‚СЂРµСЃСѓ РІ Р”СЂС–РјРєРѕСЂС–
+        "visit:Street",        // 3 РІС–Р·РёС‚ Сѓ РњС–СЃС‚Рѕ
+        "clean",               // 4 С‡РёСЃС‚РѕС‚Р°
+        "angel"                // 5 Р·СѓСЃС‚СЂС–С‡ Р· РѕРєРѕРј-Р°РЅРіРµР»РѕРј
+    };
+
+    [Header("РџРѕС‡Р°С‚РѕРє Р·РјС–РЅРё")]
+    [Tooltip("РќРµРѕР±РѕРІ'СЏР·РєРѕРІРѕ: РїРѕСЂРѕР¶РЅС–Р№ РѕР±'С”РєС‚ Р±С–Р»СЏ СЃС‚РѕР»Сѓ. Р“СЂР°РІРµС†СЊ СЃС‚Р°РІРёС‚СЊСЃСЏ СЃСЋРґРё, РєРѕР»Рё РєРµСЂСѓРІР°РЅРЅСЏ РІС–Р»СЊРЅРµ")]
     [SerializeField] private Transform deskSpawn;
-    [Tooltip("Яка частка стресу лишається на новій зміні (0 = скинути повністю)")]
+    [Tooltip("РЇРєР° С‡Р°СЃС‚РєР° СЃС‚СЂРµСЃСѓ Р»РёС€Р°С”С‚СЊСЃСЏ РЅР° РЅРѕРІС–Р№ Р·РјС–РЅС– (0 = СЃРєРёРЅСѓС‚Рё РїРѕРІРЅС–СЃС‚СЋ)")]
     [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.4f;
     [SerializeField] private float reportCheckInterval = 0.25f;
 
-    [Header("Тестування")]
-    [Tooltip("Для ПКМ-меню 'Debug: почати зміну' у Play Mode")]
+    [Header("РўРµСЃС‚СѓРІР°РЅРЅСЏ")]
+    [Tooltip("Р”Р»СЏ РџРљРњ-РјРµРЅСЋ 'Debug: РїРѕС‡Р°С‚Рё Р·РјС–РЅСѓ' Сѓ Play Mode")]
     [SerializeField] private int debugShift = 2;
 
     public event Action<int> OnShiftBegan;
@@ -45,8 +61,14 @@ public class ShiftManager : MonoBehaviour
     public string ReportBlockReason { get; private set; } = "";
     public int ShiftCount => shifts != null ? shifts.Length : 0;
 
+    // РЎРєС–Р»СЊРєРё СЂР°Р·С–РІ РіСЂР°РІРµС†СЊ Р·Р°РїРµСЂРµС‡РёРІ СЃРїСЂР°РІР¶РЅС–Р№ РєРѕРЅС‚Р°РєС‚ Р· Р°РЅРіРµР»РѕРј (РґР»СЏ РєС–РЅС†С–РІРєРё)
+    public int AngelHelpCount { get; private set; }
+    public bool AngelHelped => AngelHelpCount > 0;
+
     private int sessionSeed;
     private float nextCheck;
+    private bool firstBegin = true;
+    private bool pendingAngelHelp;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -104,11 +126,15 @@ public class ShiftManager : MonoBehaviour
 
     public bool IsDoorOpen(string doorId) => Current == null || Current.IsDoorOpen(doorId);
 
+    // РЎРµРєС‚РѕСЂ, СЏРєРёР№ РіСЂР°РІРµС†СЊ РѕР±СЂР°РІ СЃС‚СЂС–Р»РєР°РјРё Сѓ Р·РІС–С‚С–. -1 РІ Р°СЃРµС‚С– Р·РјС–РЅРё = РЅРµ РїРµСЂРµРІС–СЂСЏС‚Рё
+    public bool IsReportSectorCorrect(int selectedSector) =>
+        Current == null || Current.reportSectorIndex < 0 || selectedSector == Current.reportSectorIndex;
+
     public void BeginShift(int shift)
     {
         if (shifts == null || shifts.Length == 0)
         {
-            Debug.LogError("[ShiftManager] Заповни масив Shifts.", this);
+            Debug.LogError("[ShiftManager] Р—Р°РїРѕРІРЅРё РјР°СЃРёРІ Shifts.", this);
             return;
         }
 
@@ -116,23 +142,30 @@ public class ShiftManager : MonoBehaviour
         ShiftDefinition def = shifts[shift - 1];
         if (def == null)
         {
-            Debug.LogError($"[ShiftManager] Елемент {shift - 1} масиву Shifts порожній.", this);
+            Debug.LogError($"[ShiftManager] Р•Р»РµРјРµРЅС‚ {shift - 1} РјР°СЃРёРІСѓ Shifts РїРѕСЂРѕР¶РЅС–Р№.", this);
             return;
         }
 
         CurrentShift = shift;
         Current = def;
         Phase = ShiftPhase.Running;
-        SetReportAvailable(false, "ЗАВДАННЯ НЕ ВИКОНАНО");
+        pendingAngelHelp = false;
+        SetReportAvailable(false, "Р—РђР’Р”РђРќРќРЇ РќР• Р’РРљРћРќРђРќРћ");
 
         int seed = unchecked(sessionSeed * 31 + shift * 7919);
 
-        if (DoorCodeManager.Instance != null) DoorCodeManager.Instance.GenerateForShift(shift);
+        // DoorCodeManager СѓР¶Рµ Р·РіРµРЅРµСЂСѓРІР°РІ РєРѕРґРё РІ Awake РґР»СЏ СЃРІРѕС”С— СЃС‚Р°СЂС‚РѕРІРѕС— Р·РјС–РЅРё.
+        // РЇРєС‰Рѕ С†Рµ С‚Р° СЃР°РјР° Р·РјС–РЅР°, РІРґСЂСѓРіРµ РЅРµ РіРµРЅРµСЂСѓС”РјРѕ (С–РЅР°РєС€Рµ РїР°СЂРѕР»С– РґСѓР±Р»СЋСЋС‚СЊСЃСЏ РІ Console)
+        DoorCodeManager codes = DoorCodeManager.Instance;
+        if (codes != null && !(firstBegin && codes.CurrentShift == shift))
+            codes.GenerateForShift(shift);
+        firstBegin = false;
+
         if (log != null) log.Begin(shift);
         if (BucketContents.Instance != null) BucketContents.Instance.Clear();
         if (paperSpawner != null) paperSpawner.Scatter(seed, def.paperCount);
         if (puddleSpawner != null) puddleSpawner.Scatter(seed + 1, def.puddleCount);
-        if (scheduler != null) scheduler.BeginShift(def); // його OnShiftReset вмикає світло
+        if (scheduler != null) scheduler.BeginShift(def); // Р№РѕРіРѕ OnShiftReset РІРјРёРєР°С” СЃРІС–С‚Р»Рѕ
 
         PlayerStress stress = PlayerStress.Instance;
         if (stress != null) stress.SetStress(stress.currentStress * stressCarryOver);
@@ -145,10 +178,17 @@ public class ShiftManager : MonoBehaviour
         OnShiftBegan?.Invoke(shift);
     }
 
-    // Викликає термінал після підтвердження правильного звіту. false = гра закінчилась
+    // Р’РёРєР»РёРєР°С” С‚РµСЂРјС–РЅР°Р» РїС–СЃР»СЏ РїС–РґС‚РІРµСЂРґР¶РµРЅРЅСЏ РїСЂР°РІРёР»СЊРЅРѕРіРѕ Р·РІС–С‚Сѓ. false = РіСЂР° Р·Р°РєС–РЅС‡РёР»Р°СЃСЊ
     public bool FinishShiftAndAdvance()
     {
         if (Phase != ShiftPhase.Running) return false;
+
+        if (pendingAngelHelp)
+        {
+            AngelHelpCount++;
+            pendingAngelHelp = false;
+            Debug.Log($"[ShiftManager] Р“СЂР°РІРµС†СЊ Р·Р°РїРµСЂРµС‡РёРІ РєРѕРЅС‚Р°РєС‚ Р· Р°РЅРіРµР»РѕРј. AngelHelpCount = {AngelHelpCount}", this);
+        }
 
         OnShiftFinished?.Invoke(CurrentShift);
 
@@ -156,7 +196,7 @@ public class ShiftManager : MonoBehaviour
         {
             Phase = ShiftPhase.Finished;
             if (scheduler != null) scheduler.StopAll();
-            SetReportAvailable(false, "ЗМІНИ ЗАВЕРШЕНО");
+            SetReportAvailable(false, "Р—РњР†РќР Р—РђР’Р•Р РЁР•РќРћ");
             OnAllShiftsFinished?.Invoke();
             return false;
         }
@@ -165,25 +205,28 @@ public class ShiftManager : MonoBehaviour
         return true;
     }
 
-    // Звіряє перемикачі звіту із ShiftLog. false = ключі не задані, термінал використає свою стару перевірку
+    // Р—РІС–СЂСЏС” С‡РµРєР±РѕРєСЃРё Р·РІС–С‚Сѓ С–Р· ShiftLog. Р—РІС–С‚ РїСЂР°РІРёР»СЊРЅРёР№, СЏРєС‰Рѕ РІС–РґРјС–С‡РµРЅРѕ СЂС–РІРЅРѕ С‚Рµ, С‰Рѕ СЃС‚Р°Р»РѕСЃСЏ.
+    // Р§РµРєР±РѕРєСЃ Р°РЅРіРµР»Р° РЅРµ РІРїР»РёРІР°С” РЅР° РїСЂР°РІРёР»СЊРЅС–СЃС‚СЊ: Р№РѕРіРѕ СЃС‚Р°РЅ Р»РёС€Рµ Р·Р°РїР°Рј'СЏС‚РѕРІСѓС”С‚СЊСЃСЏ.
     public bool TryValidateReport(bool[] checkedTasks, out bool valid)
     {
         valid = false;
+        pendingAngelHelp = false;
 
-        string[] keys = Current != null ? Current.reportKeys : null;
-        if (keys == null || log == null || checkedTasks == null) return false;
-
-        bool anyKey = false;
-        foreach (string k in keys)
-            if (!string.IsNullOrWhiteSpace(k)) { anyKey = true; break; }
-        if (!anyKey) return false;
+        if (log == null || checkedTasks == null || reportKeys == null) return false;
 
         valid = true;
         for (int i = 0; i < checkedTasks.Length; i++)
         {
-            string key = i < keys.Length ? keys[i] : null;
-            bool expected = !string.IsNullOrWhiteSpace(key) && log.Has(key.Trim());
-            if (checkedTasks[i] != expected) valid = false;
+            string key = i < reportKeys.Length ? reportKeys[i] : null;
+            bool happened = !string.IsNullOrWhiteSpace(key) && log.Has(key.Trim());
+
+            if (i == AngelToggleIndex)
+            {
+                pendingAngelHelp = happened && !checkedTasks[i];
+                continue;
+            }
+
+            if (checkedTasks[i] != happened) valid = false;
         }
 
         return true;
@@ -193,10 +236,10 @@ public class ShiftManager : MonoBehaviour
     {
         string reason = null;
 
-        if (tasks != null && !tasks.AllDone) reason = "НЕ ВСІ ЗАВДАННЯ ВИКОНАНО";
-        else if (scheduler != null && !scheduler.QuotaExhausted) reason = "ОЧІКУЮТЬСЯ ПОДІЇ ЗМІНИ";
-        else if (scheduler != null && scheduler.ActiveCount > 0) reason = "АНОМАЛІЮ НЕ УСУНЕНО";
-        else if (ArmoredDoorController.AnyDoorOpen) reason = "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
+        if (tasks != null && !tasks.AllDone) reason = "РќР• Р’РЎР† Р—РђР’Р”РђРќРќРЇ Р’РРљРћРќРђРќРћ";
+        else if (scheduler != null && !scheduler.QuotaExhausted) reason = "РћР§Р†РљРЈР®РўР¬РЎРЇ РџРћР”Р†Р‡ Р—РњР†РќР";
+        else if (scheduler != null && scheduler.ActiveCount > 0) reason = "РђРќРћРњРђР›Р†Р® РќР• РЈРЎРЈРќР•РќРћ";
+        else if (ArmoredDoorController.AnyDoorOpen) reason = "Р—РђР§РРќР†РўР¬ РЈРЎР† Р”Р’Р•Р Р† (Р’Р•РќРўРР›Р¬ РќРђ 0)";
 
         SetReportAvailable(reason == null, reason ?? "");
     }
@@ -210,7 +253,7 @@ public class ShiftManager : MonoBehaviour
         OnReportAvailabilityChanged?.Invoke(available);
     }
 
-    // Стрес росте від прибирання й від незакритих подій
+    // РЎС‚СЂРµСЃ СЂРѕСЃС‚Рµ РІС–Рґ РїСЂРёР±РёСЂР°РЅРЅСЏ Р№ РІС–Рґ РЅРµР·Р°РєСЂРёС‚РёС… РїРѕРґС–Р№
     private void ApplyStressOverTime()
     {
         PlayerStress stress = PlayerStress.Instance;
@@ -274,53 +317,55 @@ public class ShiftManager : MonoBehaviour
 
     private void HandleEventResolved(GameEventDefinition def)
     {
-        if (log != null) log.Record("event:" + def.eventId + ":resolved");
+        if (log == null) return;
+        log.Record("event:" + def.eventId + ":resolved");
+        log.Record("event:resolved"); // Р·Р°РіР°Р»СЊРЅРёР№ РєР»СЋС‡ РґР»СЏ Р·РІС–С‚Сѓ
     }
 
     private void HandleEventOverdue(GameEventDefinition def)
     {
         if (log == null) return;
         log.Record("event:" + def.eventId + ":overdue");
-        log.AddPenalty("подію " + def.eventId + " не виправили вчасно");
+        log.AddPenalty("РїРѕРґС–СЋ " + def.eventId + " РЅРµ РІРёРїСЂР°РІРёР»Рё РІС‡Р°СЃРЅРѕ");
     }
 
-    // ---- Тестування (ПКМ на назві компонента в Inspector, у Play Mode) ----
+    // ---- РўРµСЃС‚СѓРІР°РЅРЅСЏ (РџРљРњ РЅР° РЅР°Р·РІС– РєРѕРјРїРѕРЅРµРЅС‚Р° РІ Inspector, Сѓ Play Mode) ----
 
-    [ContextMenu("Debug: почати зміну (поле Debug Shift)")]
+    [ContextMenu("Debug: РїРѕС‡Р°С‚Рё Р·РјС–РЅСѓ (РїРѕР»Рµ Debug Shift)")]
     private void DebugBeginShift()
     {
         if (Application.isPlaying) BeginShift(debugShift);
     }
 
-    [ContextMenu("Debug: закрити всі події")]
+    [ContextMenu("Debug: Р·Р°РєСЂРёС‚Рё РІСЃС– РїРѕРґС–С—")]
     private void DebugResolveAll()
     {
         if (!Application.isPlaying || scheduler == null) return;
-        Debug.Log($"[ShiftManager] Закрито подій: {scheduler.ForceResolveAll()}", this);
+        Debug.Log($"[ShiftManager] Р—Р°РєСЂРёС‚Рѕ РїРѕРґС–Р№: {scheduler.ForceResolveAll()}", this);
     }
 
-    [ContextMenu("Debug: чому звіт заблоковано")]
+    [ContextMenu("Debug: С‡РѕРјСѓ Р·РІС–С‚ Р·Р°Р±Р»РѕРєРѕРІР°РЅРѕ")]
     private void DebugDiagnoseReport()
     {
         if (!Application.isPlaying) return;
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"Зміна {CurrentShift}, фаза {Phase}, ReportAvailable = {ReportAvailable}, причина: '{ReportBlockReason}'");
+        sb.AppendLine($"Р—РјС–РЅР° {CurrentShift}, С„Р°Р·Р° {Phase}, ReportAvailable = {ReportAvailable}, РїСЂРёС‡РёРЅР°: '{ReportBlockReason}'");
 
         if (tasks != null)
         {
-            sb.AppendLine($"Завдання: {tasks.CompletedCount}/{tasks.Count}");
+            sb.AppendLine($"Р—Р°РІРґР°РЅРЅСЏ: {tasks.CompletedCount}/{tasks.Count}");
             for (int i = 0; i < tasks.Count; i++)
             {
                 ShiftTask t = Current != null && Current.tasks != null && i < Current.tasks.Length ? Current.tasks[i] : null;
-                sb.AppendLine($"  [{i}] {(t != null ? t.type + " " + t.doorId : "?")}: {(tasks.IsDone(i) ? "ГОТОВО" : "НЕ ГОТОВО")}");
+                sb.AppendLine($"  [{i}] {(t != null ? t.type + " " + t.doorId : "?")}: {(tasks.IsDone(i) ? "Р“РћРўРћР’Рћ" : "РќР• Р“РћРўРћР’Рћ")}");
             }
         }
 
         if (scheduler != null)
-            sb.AppendLine($"Квота вичерпана: {scheduler.QuotaExhausted}, активних подій: {scheduler.ActiveCount}");
+            sb.AppendLine($"РљРІРѕС‚Р° РІРёС‡РµСЂРїР°РЅР°: {scheduler.QuotaExhausted}, Р°РєС‚РёРІРЅРёС… РїРѕРґС–Р№: {scheduler.ActiveCount}");
 
-        sb.AppendLine($"Якісь двері відчинені (вентиль не на 0): {ArmoredDoorController.AnyDoorOpen}");
+        sb.AppendLine($"РЇРєС–СЃСЊ РґРІРµСЂС– РІС–РґС‡РёРЅРµРЅС– (РІРµРЅС‚РёР»СЊ РЅРµ РЅР° 0): {ArmoredDoorController.AnyDoorOpen}");
         Debug.Log(sb.ToString(), this);
     }
 }

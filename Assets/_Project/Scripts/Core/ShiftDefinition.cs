@@ -1,26 +1,26 @@
-using System;
+п»їusing System;
 using UnityEngine;
 
 public enum ShiftTaskType
 {
-    CollectPapers,      // всі папірці у відрі
-    MopPuddles,         // всі калюжі прибрані
-    DecodeSignal,       // у терміналі розшифровано код дверей doorId
-    UnlockDoor,         // на клавіатурі введено правильний код дверей doorId
-    EnterRecoveryZone,  // гравець зайшов у StressRecoveryZone з Location Id = doorId (порожнє = будь-яка)
-    ResolveAllEvents,    // не використовується: звіт і так чекає на всі події
-    Cleanliness         // і папірці, і калюжі прибрані
+    CollectPapers,      // РІСЃС– РїР°РїС–СЂС†С– Сѓ РІС–РґСЂС–
+    MopPuddles,         // РІСЃС– РєР°Р»СЋР¶С– РїСЂРёР±СЂР°РЅС–
+    DecodeSignal,       // Сѓ С‚РµСЂРјС–РЅР°Р»С– СЂРѕР·С€РёС„СЂРѕРІР°РЅРѕ РєРѕРґ РґРІРµСЂРµР№ doorId
+    UnlockDoor,         // РЅР° РєР»Р°РІС–Р°С‚СѓСЂС– РІРІРµРґРµРЅРѕ РїСЂР°РІРёР»СЊРЅРёР№ РєРѕРґ РґРІРµСЂРµР№ doorId
+    EnterRecoveryZone,  // РіСЂР°РІРµС†СЊ Р·Р°Р№С€РѕРІ Сѓ StressRecoveryZone Р· Location Id = doorId (РїРѕСЂРѕР¶РЅС” = Р±СѓРґСЊ-СЏРєР°)
+    ResolveAllEvents,    // РЅРµ РІРёРєРѕСЂРёСЃС‚РѕРІСѓС”С‚СЊСЃСЏ: Р·РІС–С‚ С– С‚Р°Рє С‡РµРєР°С” РЅР° РІСЃС– РїРѕРґС–С—
+    Cleanliness         // С– РїР°РїС–СЂС†С–, С– РєР°Р»СЋР¶С– РїСЂРёР±СЂР°РЅС–
 }
 
 [Serializable]
 public class ShiftTask
 {
-    [Tooltip("Підпис лише для вас в Inspector. Текст у терміналі задає TaskItemUI")]
+    [Tooltip("РџС–РґРїРёСЃ Р»РёС€Рµ РґР»СЏ РІР°СЃ РІ Inspector. РўРµРєСЃС‚ Сѓ С‚РµСЂРјС–РЅР°Р»С– Р·Р°РґР°С” TaskItemUI")]
     public string label;
     public ShiftTaskType type;
-    [Tooltip("Для DecodeSignal і UnlockDoor: Windmills, Dreamcore, Street, Secret. Для EnterRecoveryZone: Location Id зони. Порожнє = будь-який")]
+    [Tooltip("Р”Р»СЏ DecodeSignal С– UnlockDoor: Windmills, Dreamcore, Street, Secret. Р”Р»СЏ EnterRecoveryZone: Location Id Р·РѕРЅРё. РџРѕСЂРѕР¶РЅС” = Р±СѓРґСЊ-СЏРєРёР№")]
     public string doorId;
-    [Tooltip("Номер рядка (з нуля) у tasksList терміналу. Рядки, які жодне завдання не використовує, ховаються")]
+    [Tooltip("РќРѕРјРµСЂ СЂСЏРґРєР° (Р· РЅСѓР»СЏ) Сѓ tasksList С‚РµСЂРјС–РЅР°Р»Сѓ. Р СЏРґРєРё, СЏРєС– Р¶РѕРґРЅРµ Р·Р°РІРґР°РЅРЅСЏ РЅРµ РІРёРєРѕСЂРёСЃС‚РѕРІСѓС”, С…РѕРІР°СЋС‚СЊСЃСЏ")]
     public int terminalIndex;
 }
 
@@ -34,40 +34,41 @@ public class ShiftEventQuota
 [CreateAssetMenu(fileName = "Shift_1", menuName = "Shifts/Shift Definition")]
 public class ShiftDefinition : ScriptableObject
 {
-    public string displayName = "Зміна 1";
+    public string displayName = "Р—РјС–РЅР° 1";
 
-    [Header("Доступні виміри (doorId)")]
+    [Header("Р”РѕСЃС‚СѓРїРЅС– РІРёРјС–СЂРё (doorId)")]
     public string[] openDoorIds = { "Windmills" };
 
-    [Header("Прибирання")]
+    [Header("РџСЂРёР±РёСЂР°РЅРЅСЏ")]
     [Min(0)] public int paperCount = 8;
     [Min(0)] public int puddleCount = 4;
 
-    [Header("Завдання")]
+    [Header("Р—Р°РІРґР°РЅРЅСЏ")]
     public ShiftTask[] tasks;
 
-    [Header("Події")]
+    [Header("РџРѕРґС–С—")]
     public ShiftEventQuota[] events;
     [Min(1)] public int maxConcurrentEvents = 2;
-    [Tooltip("Секунд, які додаються до першого очікування перед першою подією")]
+    [Tooltip("РЎРµРєСѓРЅРґ, СЏРєС– РґРѕРґР°СЋС‚СЊСЃСЏ РґРѕ РїРµСЂС€РѕРіРѕ РѕС‡С–РєСѓРІР°РЅРЅСЏ РїРµСЂРµРґ РїРµСЂС€РѕСЋ РїРѕРґС–С”СЋ")]
     [Min(0)] public float eventsStartDelay = 30f;
 
-    [Header("Стрес (частки шкали 0..1)")]
-    [Tooltip("За кожен зібраний папірець")]
+    [Header("РЎС‚СЂРµСЃ (С‡Р°СЃС‚РєРё С€РєР°Р»Рё 0..1)")]
+    [Tooltip("Р—Р° РєРѕР¶РµРЅ Р·С–Р±СЂР°РЅРёР№ РїР°РїС–СЂРµС†СЊ")]
     public float paperStress = 0.01f;
-    [Tooltip("За секунду, поки гравець миє підлогу")]
+    [Tooltip("Р—Р° СЃРµРєСѓРЅРґСѓ, РїРѕРєРё РіСЂР°РІРµС†СЊ РјРёС” РїС–РґР»РѕРіСѓ")]
     public float moppingStressPerSecond = 0.004f;
-    [Tooltip("Одноразово, коли подія стала активною")]
+    [Tooltip("РћРґРЅРѕСЂР°Р·РѕРІРѕ, РєРѕР»Рё РїРѕРґС–СЏ СЃС‚Р°Р»Р° Р°РєС‚РёРІРЅРѕСЋ")]
     public float eventAppearStress = 0.08f;
-    [Tooltip("За секунду, поки подія активна й не виправлена")]
+    [Tooltip("Р—Р° СЃРµРєСѓРЅРґСѓ, РїРѕРєРё РїРѕРґС–СЏ Р°РєС‚РёРІРЅР° Р№ РЅРµ РІРёРїСЂР°РІР»РµРЅР°")]
     public float eventStressPerSecond = 0.003f;
-    [Tooltip("У скільки разів швидше росте стрес, коли подію ігнорують довго (після Resolution Window події)")]
+    [Tooltip("РЈ СЃРєС–Р»СЊРєРё СЂР°Р·С–РІ С€РІРёРґС€Рµ СЂРѕСЃС‚Рµ СЃС‚СЂРµСЃ, РєРѕР»Рё РїРѕРґС–СЋ С–РіРЅРѕСЂСѓСЋС‚СЊ РґРѕРІРіРѕ (РїС–СЃР»СЏ Resolution Window РїРѕРґС–С—)")]
     [Min(1f)] public float overdueStressMultiplier = 4f;
-    [Tooltip("За скільки секунд після Resolution Window множник виростає до максимуму")]
+    [Tooltip("Р—Р° СЃРєС–Р»СЊРєРё СЃРµРєСѓРЅРґ РїС–СЃР»СЏ Resolution Window РјРЅРѕР¶РЅРёРє РІРёСЂРѕСЃС‚Р°С” РґРѕ РјР°РєСЃРёРјСѓРјСѓ")]
     [Min(1f)] public float overdueRampSeconds = 120f;
 
-    [Header("Звіт: ключ ShiftLog для кожного з 6 перемикачів (порожньо = має бути знятий)")]
-    public string[] reportKeys = new string[6];
+    [Header("Р—РІС–С‚")]
+    [Tooltip("РЎРµРєС‚РѕСЂ, СЏРєРёР№ РіСЂР°РІРµС†СЊ РјР°С” РѕР±СЂР°С‚Рё СЃС‚СЂС–Р»РєР°РјРё: 0 Р’С–С‚СЂСЏРєРё, 1 Р”СЂС–РјРєРѕСЂ, 2 РњС–СЃС‚Рѕ. -1 = РЅРµ РїРµСЂРµРІС–СЂСЏС‚Рё")]
+    public int reportSectorIndex = 1;
 
     public bool IsDoorOpen(string doorId)
     {
