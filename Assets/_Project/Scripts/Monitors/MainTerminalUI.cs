@@ -191,6 +191,7 @@ public class MainTerminalUI : MonoBehaviour
 
     private CanvasGroup canvasGroup;
     private Coroutine screenTurnOnCoroutine;
+    private Vector2[] taskSlotPositions;
 
     private void Awake()
     {
@@ -200,6 +201,7 @@ public class MainTerminalUI : MonoBehaviour
         {
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
         }
+        CacheTaskSlotPositions();
     }
 
     private void OnEnable()
@@ -859,18 +861,41 @@ public class MainTerminalUI : MonoBehaviour
         UpdateTasksUI();
     }
 
+    private void CacheTaskSlotPositions()
+    {
+        if (taskSlotPositions != null || tasksList == null || tasksList.Count == 0) return;
+
+        taskSlotPositions = new Vector2[tasksList.Count];
+        for (int i = 0; i < tasksList.Count; i++)
+        {
+            if (tasksList[i] != null && tasksList[i].transform is RectTransform rt)
+            {
+                taskSlotPositions[i] = rt.anchoredPosition;
+            }
+        }
+    }
+
     public void UpdateTasksUI()
     {
+        CacheTaskSlotPositions();
         if (TaskManager.Instance != null) TaskManager.Instance.ApplyToTerminal(this);
 
         if (tasksList == null || tasksList.Count == 0) return;
 
         int total = 0;
         int completed = 0;
+        int slotIndex = 0;
         for (int i = 0; i < tasksList.Count; i++)
         {
             var task = tasksList[i];
             if (task == null || !task.gameObject.activeSelf) continue;
+
+            if (taskSlotPositions != null && slotIndex < taskSlotPositions.Length && task.transform is RectTransform rt)
+            {
+                rt.anchoredPosition = taskSlotPositions[slotIndex];
+            }
+            slotIndex++;
+
             total++;
             if (task.IsCompleted) completed++;
         }
