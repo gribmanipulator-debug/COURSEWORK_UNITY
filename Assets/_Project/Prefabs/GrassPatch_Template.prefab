@@ -104,22 +104,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GrassPatch
   size: {x: 4, y: 4}
-  tuftsPerSquareMeter: 50
+  tuftsPerSquareMeter: 40
   bladesPerTuft: 3
   seed: 1
   buildOnAwake: 0
-  minHeight: 0.2
+  minHeight: 0.3
   maxHeight: 0.8
-  minWidth: 0.05
-  maxWidth: 0.09
+  minWidth: 0.06
+  maxWidth: 0.1
   bend: 0.3
   midWidth: 0.8
-  tuftSpread: 0.05
+  tuftSpread: 0.07
   bladeMesh: {fileID: 0}
   modelScale: 1
   modelTiltDegrees: 8
   noiseScale: 0.6
-  coverage: 0.1
+  coverage: 0
   edgeMargin: 0
   flowersEnabled: 1
   flowerColors:

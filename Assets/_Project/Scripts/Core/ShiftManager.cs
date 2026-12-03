@@ -139,6 +139,7 @@ public class ShiftManager : MonoBehaviour
         }
 
         shift = Mathf.Clamp(shift, 1, shifts.Length);
+        Debug.Log($"[ShiftManager] Починається зміна {shift}");
         ShiftDefinition def = shifts[shift - 1];
         if (def == null)
         {
@@ -181,6 +182,12 @@ public class ShiftManager : MonoBehaviour
     // Викликає термінал після підтвердження правильного звіту. false = гра закінчилась
     public bool FinishShiftAndAdvance()
     {
+        if (Phase != ShiftPhase.Running || !ReportAvailable)
+        {
+            Debug.LogWarning("[ShiftManager] Повторний або передчасний виклик завершення зміни проігноровано.", this);
+            return false;
+        }
+
         if (Phase != ShiftPhase.Running) return false;
 
         if (pendingAngelHelp)

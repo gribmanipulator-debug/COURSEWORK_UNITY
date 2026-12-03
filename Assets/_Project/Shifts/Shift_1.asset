@@ -39,14 +39,8 @@ MonoBehaviour:
   eventsStartDelay: 30
   paperStress: 0.01
   moppingStressPerSecond: 0.004
-  eventAppearStress: 0.08
-  eventStressPerSecond: 0.003
-  overdueStressMultiplier: 4
-  overdueRampSeconds: 120
-  reportKeys:
-  - signal:Dreamcore
-  - door:Dreamcore
-  - clean
-  - 
-  - 
-  - recovery:Dreamcore
+  eventAppearStress: 0.04
+  eventStressPerSecond: 0.0012
+  overdueStressMultiplier: 3
+  overdueRampSeconds: 180
+  reportSectorIndex: 1

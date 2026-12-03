@@ -1,5 +1,5 @@
-//Прикріплює/відпускає предмет до гравця коли його брати
-//чіпляється на предмети з layer Carryable які гравець може нести мишкою
+п»ї//РџСЂРёРєСЂС–РїР»СЋС”/РІС–РґРїСѓСЃРєР°С” РїСЂРµРґРјРµС‚ РґРѕ РіСЂР°РІС†СЏ РєРѕР»Рё Р№РѕРіРѕ Р±СЂР°С‚Рё
+//С‡С–РїР»СЏС”С‚СЊСЃСЏ РЅР° РїСЂРµРґРјРµС‚Рё Р· layer Carryable СЏРєС– РіСЂР°РІРµС†СЊ РјРѕР¶Рµ РЅРµСЃС‚Рё РјРёС€РєРѕСЋ
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,11 +7,11 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(Rigidbody))]
 public class CarryableItem : MonoBehaviour
 {
-    [Header("Сцени")]
-    [Tooltip("true: при підйомі предмет переходить у Hub і живе далі. false: лишається у своїй сцені й зникає разом із нею (іграшки Дрімкору)")]
+    [Header("РЎС†РµРЅРё")]
+    [Tooltip("true: РїСЂРё РїС–РґР№РѕРјС– РїСЂРµРґРјРµС‚ РїРµСЂРµС…РѕРґРёС‚СЊ Сѓ Hub С– Р¶РёРІРµ РґР°Р»С–. false: Р»РёС€Р°С”С‚СЊСЃСЏ Сѓ СЃРІРѕС—Р№ СЃС†РµРЅС– Р№ Р·РЅРёРєР°С” СЂР°Р·РѕРј С–Р· РЅРµСЋ (С–РіСЂР°С€РєРё Р”СЂС–РјРєРѕСЂСѓ)")]
     [SerializeField] private bool persistAcrossScenes = true;
 
-    [Header("Кидок (ПКМ під час утримання)")]
+    [Header("РљРёРґРѕРє (РџРљРњ РїС–Рґ С‡Р°СЃ СѓС‚СЂРёРјР°РЅРЅСЏ)")]
     [SerializeField] private bool canBeThrown = true;
     [SerializeField] private float throwSpeed = 8f;
     [SerializeField] private float throwSpin = 6f;
@@ -36,8 +36,8 @@ public class CarryableItem : MonoBehaviour
         itemColliders = GetComponentsInChildren<Collider>();
         originSceneName = gameObject.scene.name;
 
-        // Interpolation згладжує видиму позицію МІЖ фізичними кроками (FixedUpdate рідший за кадри рендеру) -
-        // без цього швидкий рух Rigidbody виглядає "сходинками"/тремтінням/розмиттям
+        // Interpolation Р·РіР»Р°РґР¶СѓС” РІРёРґРёРјСѓ РїРѕР·РёС†С–СЋ РњР†Р– С„С–Р·РёС‡РЅРёРјРё РєСЂРѕРєР°РјРё (FixedUpdate СЂС–РґС€РёР№ Р·Р° РєР°РґСЂРё СЂРµРЅРґРµСЂСѓ) -
+        // Р±РµР· С†СЊРѕРіРѕ С€РІРёРґРєРёР№ СЂСѓС… Rigidbody РІРёРіР»СЏРґР°С” "СЃС…РѕРґРёРЅРєР°РјРё"/С‚СЂРµРјС‚С–РЅРЅСЏРј/СЂРѕР·РјРёС‚С‚СЏРј
         rb.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
@@ -55,18 +55,18 @@ public class CarryableItem : MonoBehaviour
     {
         if (isBeingHeld || rb == null) return;
 
-        // Нас цікавить лише вивантаження РІДНОЇ сцени предмета, коли він уже живе в іншій (переніс у Hub)
+        // РќР°СЃ С†С–РєР°РІРёС‚СЊ Р»РёС€Рµ РІРёРІР°РЅС‚Р°Р¶РµРЅРЅСЏ Р Р†Р”РќРћР‡ СЃС†РµРЅРё РїСЂРµРґРјРµС‚Р°, РєРѕР»Рё РІС–РЅ СѓР¶Рµ Р¶РёРІРµ РІ С–РЅС€С–Р№ (РїРµСЂРµРЅС–СЃ Сѓ Hub)
         if (scene.name != originSceneName) return;
         if (gameObject.scene.name == originSceneName) return;
 
-        // Якщо під предметом є підлога (наприклад Hub), нічого не робимо
+        // РЇРєС‰Рѕ РїС–Рґ РїСЂРµРґРјРµС‚РѕРј С” РїС–РґР»РѕРіР° (РЅР°РїСЂРёРєР»Р°Рґ Hub), РЅС–С‡РѕРіРѕ РЅРµ СЂРѕР±РёРјРѕ
         foreach (RaycastHit h in Physics.RaycastAll(transform.position + Vector3.up * 0.1f, Vector3.down, 5f,
                      ~0, QueryTriggerInteraction.Ignore))
         {
             if (!h.collider.transform.IsChildOf(transform)) return;
         }
 
-        // Висить над порожнечею вивантаженого виміру: заморожуємо
+        // Р’РёСЃРёС‚СЊ РЅР°Рґ РїРѕСЂРѕР¶РЅРµС‡РµСЋ РІРёРІР°РЅС‚Р°Р¶РµРЅРѕРіРѕ РІРёРјС–СЂСѓ: Р·Р°РјРѕСЂРѕР¶СѓС”РјРѕ
         rb.isKinematic = true;
         rb.useGravity = false;
     }
@@ -74,21 +74,24 @@ public class CarryableItem : MonoBehaviour
     public void StartHold(Collider playerCollider)
     {
         isBeingHeld = true;
-        Grabbed?.Invoke(this);   // кільця на палці відчіпляються ще до зміни фізики
+        Grabbed?.Invoke(this);   // РєС–Р»СЊС†СЏ РЅР° РїР°Р»С†С– РІС–РґС‡С–РїР»СЏСЋС‚СЊСЃСЏ С‰Рµ РґРѕ Р·РјС–РЅРё С„С–Р·РёРєРё
 
         rb.isKinematic = false;
         rb.useGravity = false;
         rb.freezeRotation = true;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        // Collider лишається УВІМКНЕНИМ - предмет фізично не повинен провалюватись
+        // Collider Р»РёС€Р°С”С‚СЊСЃСЏ РЈР’Р†РњРљРќР•РќРРњ - РїСЂРµРґРјРµС‚ С„С–Р·РёС‡РЅРѕ РЅРµ РїРѕРІРёРЅРµРЅ РїСЂРѕРІР°Р»СЋРІР°С‚РёСЃСЊ
         SetIgnorePlayer(playerCollider, true);
 
-        if (persistAcrossScenes && transform.parent == null)
+        if (persistAcrossScenes)
         {
             Scene hubScene = SceneManager.GetSceneByName("Hub");
             if (hubScene.IsValid() && gameObject.scene != hubScene)
+            {
+                if (transform.parent != null) transform.SetParent(null, true);
                 SceneManager.MoveGameObjectToScene(gameObject, hubScene);
+            }
         }
     }
 
@@ -97,15 +100,15 @@ public class CarryableItem : MonoBehaviour
         Vector3 toTarget = targetPosition - rb.position;
         Vector3 desiredVelocity = toTarget * followSpeed;
 
-        // Обмежуємо максимальну швидкість - без цього великий стрибок цілі (наприклад одразу
-        // після захоплення, коли предмет ще далеко від точки утримання) дає величезну
-        // миттєву швидкість, яка проскакує повз ціль і викликає коливання/тремтіння
+        // РћР±РјРµР¶СѓС”РјРѕ РјР°РєСЃРёРјР°Р»СЊРЅСѓ С€РІРёРґРєС–СЃС‚СЊ - Р±РµР· С†СЊРѕРіРѕ РІРµР»РёРєРёР№ СЃС‚СЂРёР±РѕРє С†С–Р»С– (РЅР°РїСЂРёРєР»Р°Рґ РѕРґСЂР°Р·Сѓ
+        // РїС–СЃР»СЏ Р·Р°С…РѕРїР»РµРЅРЅСЏ, РєРѕР»Рё РїСЂРµРґРјРµС‚ С‰Рµ РґР°Р»РµРєРѕ РІС–Рґ С‚РѕС‡РєРё СѓС‚СЂРёРјР°РЅРЅСЏ) РґР°С” РІРµР»РёС‡РµР·РЅСѓ
+        // РјРёС‚С‚С”РІСѓ С€РІРёРґРєС–СЃС‚СЊ, СЏРєР° РїСЂРѕСЃРєР°РєСѓС” РїРѕРІР· С†С–Р»СЊ С– РІРёРєР»РёРєР°С” РєРѕР»РёРІР°РЅРЅСЏ/С‚СЂРµРјС‚С–РЅРЅСЏ
         if (desiredVelocity.magnitude > maxSpeed)
         {
             desiredVelocity = desiredVelocity.normalized * maxSpeed;
         }
 
-        // Згладжуємо ЗМІНУ швидкості замість різкого стрибка до нового значення щокадру
+        // Р—РіР»Р°РґР¶СѓС”РјРѕ Р—РњР†РќРЈ С€РІРёРґРєРѕСЃС‚С– Р·Р°РјС–СЃС‚СЊ СЂС–Р·РєРѕРіРѕ СЃС‚СЂРёР±РєР° РґРѕ РЅРѕРІРѕРіРѕ Р·РЅР°С‡РµРЅРЅСЏ С‰РѕРєР°РґСЂСѓ
         rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, desiredVelocity, 0.5f);
     }
 
@@ -113,14 +116,14 @@ public class CarryableItem : MonoBehaviour
     {
         isBeingHeld = false;
         rb.useGravity = true;
-        rb.freezeRotation = false; // дозволяємо природно перекинутись/впасти під час падіння
+        rb.freezeRotation = false; // РґРѕР·РІРѕР»СЏС”РјРѕ РїСЂРёСЂРѕРґРЅРѕ РїРµСЂРµРєРёРЅСѓС‚РёСЃСЊ/РІРїР°СЃС‚Рё РїС–Рґ С‡Р°СЃ РїР°РґС–РЅРЅСЏ
         LastReleaseTime = Time.time;
 
         SetIgnorePlayer(playerCollider, false);
         Released?.Invoke(this);
     }
 
-    // Відпускає предмет із розгоном уздовж напрямку (викликає CarrySystem по ПКМ)
+    // Р’С–РґРїСѓСЃРєР°С” РїСЂРµРґРјРµС‚ С–Р· СЂРѕР·РіРѕРЅРѕРј СѓР·РґРѕРІР¶ РЅР°РїСЂСЏРјРєСѓ (РІРёРєР»РёРєР°С” CarrySystem РїРѕ РџРљРњ)
     public void Throw(Vector3 direction, Collider playerCollider)
     {
         EndHold(playerCollider);
@@ -138,31 +141,31 @@ public class CarryableItem : MonoBehaviour
             if (c != null) Physics.IgnoreCollision(c, playerCollider, ignore);
     }
 
-    // ---- Перенесення через портал ----
+    // ---- РџРµСЂРµРЅРµСЃРµРЅРЅСЏ С‡РµСЂРµР· РїРѕСЂС‚Р°Р» ----
 
-    // "Режим привида": на час переходу предмет не має колізій і не підкоряється фізиці -
-    // тож нічого (портал, дверна рамка, геометрія на тому боці) не може його заблокувати чи виштовхнути
+    // "Р РµР¶РёРј РїСЂРёРІРёРґР°": РЅР° С‡Р°СЃ РїРµСЂРµС…РѕРґСѓ РїСЂРµРґРјРµС‚ РЅРµ РјР°С” РєРѕР»С–Р·С–Р№ С– РЅРµ РїС–РґРєРѕСЂСЏС”С‚СЊСЃСЏ С„С–Р·РёС†С– -
+    // С‚РѕР¶ РЅС–С‡РѕРіРѕ (РїРѕСЂС‚Р°Р», РґРІРµСЂРЅР° СЂР°РјРєР°, РіРµРѕРјРµС‚СЂС–СЏ РЅР° С‚РѕРјСѓ Р±РѕС†С–) РЅРµ РјРѕР¶Рµ Р№РѕРіРѕ Р·Р°Р±Р»РѕРєСѓРІР°С‚Рё С‡Рё РІРёС€С‚РѕРІС…РЅСѓС‚Рё
     public void SetTransitGhost(bool ghost, Collider playerCollider)
     {
         foreach (Collider c in itemColliders)
             if (c != null && !c.isTrigger) c.enabled = !ghost;
 
-        // Interpolation "розмазує" стрибок на тисячі одиниць по кадру - на час переходу вимикаємо
+        // Interpolation "СЂРѕР·РјР°Р·СѓС”" СЃС‚СЂРёР±РѕРє РЅР° С‚РёСЃСЏС‡С– РѕРґРёРЅРёС†СЊ РїРѕ РєР°РґСЂСѓ - РЅР° С‡Р°СЃ РїРµСЂРµС…РѕРґСѓ РІРёРјРёРєР°С”РјРѕ
         rb.interpolation = ghost ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
         rb.isKinematic = ghost;
 
         if (!ghost)
         {
             rb.linearVelocity = Vector3.zero;
-            rb.useGravity = !isBeingHeld; // якщо гравець устиг відпустити предмет під час переходу - він падає
+            rb.useGravity = !isBeingHeld; // СЏРєС‰Рѕ РіСЂР°РІРµС†СЊ СѓСЃС‚РёРі РІС–РґРїСѓСЃС‚РёС‚Рё РїСЂРµРґРјРµС‚ РїС–Рґ С‡Р°СЃ РїРµСЂРµС…РѕРґСѓ - РІС–РЅ РїР°РґР°С”
 
-            // Вимкнення/вмикання колайдера (і CharacterController під час телепорту) скидає
-            // Physics.IgnoreCollision - тому виставляємо його знову
+            // Р’РёРјРєРЅРµРЅРЅСЏ/РІРјРёРєР°РЅРЅСЏ РєРѕР»Р°Р№РґРµСЂР° (С– CharacterController РїС–Рґ С‡Р°СЃ С‚РµР»РµРїРѕСЂС‚Сѓ) СЃРєРёРґР°С”
+            // Physics.IgnoreCollision - С‚РѕРјСѓ РІРёСЃС‚Р°РІР»СЏС”РјРѕ Р№РѕРіРѕ Р·РЅРѕРІСѓ
             if (isBeingHeld) SetIgnorePlayer(playerCollider, true);
         }
     }
 
-    // Миттєво ставить предмет у точку (без фізичного "доганяння")
+    // РњРёС‚С‚С”РІРѕ СЃС‚Р°РІРёС‚СЊ РїСЂРµРґРјРµС‚ Сѓ С‚РѕС‡РєСѓ (Р±РµР· С„С–Р·РёС‡РЅРѕРіРѕ "РґРѕРіР°РЅСЏРЅРЅСЏ")
     public void SnapTo(Vector3 position)
     {
         transform.position = position;
