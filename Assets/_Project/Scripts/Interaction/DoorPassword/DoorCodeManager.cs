@@ -45,6 +45,8 @@ public class DoorCodeManager : MonoBehaviour
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
+    // Коди генеруються один раз за гру в Awake. Це лише передає номер зміни
+    public void SetCurrentShift(int shiftIndex) => CurrentShift = shiftIndex;
 
     private void Awake()
     {

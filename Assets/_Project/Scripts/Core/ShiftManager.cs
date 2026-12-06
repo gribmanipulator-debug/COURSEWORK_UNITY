@@ -67,7 +67,6 @@ public class ShiftManager : MonoBehaviour
 
     private int sessionSeed;
     private float nextCheck;
-    private bool firstBegin = true;
     private bool pendingAngelHelp;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -155,12 +154,8 @@ public class ShiftManager : MonoBehaviour
 
         int seed = unchecked(sessionSeed * 31 + shift * 7919);
 
-        // DoorCodeManager уже згенерував коди в Awake для своєї стартової зміни.
-        // Якщо це та сама зміна, вдруге не генеруємо (інакше паролі дублюються в Console)
-        DoorCodeManager codes = DoorCodeManager.Instance;
-        if (codes != null && !(firstBegin && codes.CurrentShift == shift))
-            codes.GenerateForShift(shift);
-        firstBegin = false;
+        // Коди генеруються один раз за гру. Тут лише передаємо номер зміни
+        if (DoorCodeManager.Instance != null) DoorCodeManager.Instance.SetCurrentShift(shift);
 
         if (log != null) log.Begin(shift);
         if (BucketContents.Instance != null) BucketContents.Instance.Clear();

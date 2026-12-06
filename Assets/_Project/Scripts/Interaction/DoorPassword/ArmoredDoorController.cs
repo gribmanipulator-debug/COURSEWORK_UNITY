@@ -62,6 +62,9 @@ public class ArmoredDoorController : MonoBehaviour
     [SerializeField] private Transform[] bolts;
     [SerializeField] private Vector3 boltSlideOffset = new Vector3(0f, 0.1f, 0f);
 
+    [Tooltip("true: після зачинення дверей і вентиля в нуль код треба вводити знову (з блокнота). false: двері лишаються розблокованими назавжди")]
+    [SerializeField] private bool relockWhenClosed = true;
+
     [Header("Стан (лише для перегляду в Play Mode)")]
     [SerializeField] private float debugValveProgress;
     [SerializeField] private float debugLeafAmount;
@@ -215,6 +218,7 @@ public class ArmoredDoorController : MonoBehaviour
         {
             if (openDoor == this) openDoor = null;
             if (preloader != null) preloader.SetLoadAllowed(false);
+            if (relockWhenClosed) IsUnlocked = false;
         }
 
         ApplyValve();
