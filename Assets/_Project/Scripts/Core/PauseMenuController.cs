@@ -66,9 +66,10 @@ public class PauseMenuController : MonoBehaviour
 
     private void Update()
     {
-        bool monitorOpenNow = MonitorUIController.Instance != null && MonitorUIController.Instance.IsOpen;
+        bool monitorOpenNow = (MonitorUIController.Instance != null && MonitorUIController.Instance.IsOpen)
+            || ArmoredDoorKeypad.IsAnyActive;
 
-        // Якщо цього кадру MonitorUIController був відкритий і щойно закрився по ESC — не відкриваємо паузу одразу
+        // Якщо цього кадру монітор або кодовий замок був відкритий і щойно закрився по ESC — не відкриваємо паузу одразу
         bool suppressThisFrame = monitorOpenNow || monitorWasOpenLastFrame;
         monitorWasOpenLastFrame = monitorOpenNow;
 
