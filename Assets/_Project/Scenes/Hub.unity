@@ -9648,7 +9648,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 994fc7dfe10a01342be280b4ee8fb6ea, type: 2}
   - {fileID: 11400000, guid: 9181eb6c643b2074080638b2b011d32a, type: 2}
   - {fileID: 11400000, guid: a058cb11c40792e47a4341b096556e4a, type: 2}
-  startShift: 1
+  startShift: 2
   scheduler: {fileID: 858643490}
   tasks: {fileID: 858643499}
   log: {fileID: 858643498}
@@ -11678,7 +11678,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 939995447}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f04236649dbf3234795ef39d506b69c0, type: 3}
   m_Name: 
