@@ -86,7 +86,7 @@ public class PortalLock : MonoBehaviour
 
     private void ApplyState(bool closed)
     {
-        if (teleporter != null) teleporter.enabled = !closed;
+        if (teleporter != null) teleporter.Locked = closed;
         if (portalRenderer != null) portalRenderer.enabled = !closed;
         if (closedVisual != null) closedVisual.SetActive(closed);
     }

@@ -16,6 +16,10 @@ public class DioramaCamera : MonoBehaviour
     [SerializeField] private float panDegrees = 12f;
     [SerializeField] private float panSpeed = 0.25f;
 
+    [Header("Атмосфера виміру")]
+    [Tooltip("Пресет світу, який показує ця діорама (небо, туман, ambient)")]
+    [SerializeField] private AtmospherePreset preset;
+
     private Camera cam;
     private Quaternion baseRotation;
     private float nextFrameTime;
@@ -53,7 +57,9 @@ public class DioramaCamera : MonoBehaviour
             transform.rotation = baseRotation * Quaternion.Euler(0f, yaw, 0f);
         }
 
+        if (preset != null) preset.Apply();
         cam.Render();
+        if (preset != null && AtmosphereController.Instance != null) AtmosphereController.Instance.ReapplyCurrent();
     }
 
     private bool IsWatched()

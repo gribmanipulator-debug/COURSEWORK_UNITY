@@ -145,7 +145,7 @@ Transform:
   m_GameObject: {fileID: 150218287}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 33.833, y: -33.046, z: 38.716}
+  m_LocalPosition: {x: 33.913, y: -33.046, z: 38.716}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -251,13 +251,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 371663976}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 34.64, y: -30.98, z: 38.55}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: -0, w: -0.7071068}
+  m_LocalPosition: {x: 33.266, y: -32.074, z: 39.004}
   m_LocalScale: {x: 1, y: 2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 471189419}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
 --- !u!114 &371663978
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -412,9 +412,13 @@ MonoBehaviour:
   sourcePortalAnchorId: HubDoorToStreet
   destinationPortal: {fileID: 371663977}
   portalCamera: {fileID: 608012694}
+  useObliqueClip: 1
   clipOffset: 0.02
   clipDisableDistance: 0.1
-  useObliqueClip: 1
+  minFacing: 0.2
+  maxObliqueDistance: 40
+  renderOnlyWhenVisible: 1
+  maxRenderDistance: 120
 --- !u!114 &608012692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -881,13 +885,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1390988571}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 33.791, y: -33.513, z: 38.66}
   m_LocalScale: {x: 1, y: 1, z: 0.57522}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 471189419}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &1390988573
 MonoBehaviour:
   m_ObjectHideFlags: 0
