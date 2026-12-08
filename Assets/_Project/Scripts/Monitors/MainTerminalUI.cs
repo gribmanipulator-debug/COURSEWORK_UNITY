@@ -810,6 +810,7 @@ public class MainTerminalUI : MonoBehaviour
         if (cameraFeeds != null && index >= 0 && index < cameraFeeds.Length && cameraDisplay != null)
         {
             cameraDisplay.texture = cameraFeeds[index];
+            cameraDisplay.color = cameraFeeds[index] != null ? Color.white : Color.black;
         }
 
         if (textCameraName != null && cameraTitles != null && index >= 0 && index < cameraTitles.Length)
