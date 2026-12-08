@@ -253,8 +253,17 @@ public class GeneratorPuzzle : MonoBehaviour
         }
     }
 
+    public void SetIndicatorPreview(bool visible)
+    {
+        foreach (GeneratorButton button in buttons)
+        {
+            if (button != null)
+                button.SetIndicatorPreview(visible);
+        }
+    }
+
     #if UNITY_EDITOR
-        [ContextMenu("DEBUG / Generate New Puzzle")]
+    [ContextMenu("DEBUG / Generate New Puzzle")]
         private void DebugGenerateNewPuzzle()
         {
             GenerateNewPuzzle();

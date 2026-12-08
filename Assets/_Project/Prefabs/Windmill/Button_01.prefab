@@ -164,5 +164,4 @@ MonoBehaviour:
   redMaterial: {fileID: 2100000, guid: c799e68e58ef039468eb9e105cf694c1, type: 2}
   greenMaterial: {fileID: 2100000, guid: a871fb98598ceeb42a7f302ccdebe960, type: 2}
   disabledMaterial: {fileID: 2100000, guid: ca520da39b2916845ba017e0c5de1d8b, type: 2}
-  offMaterial: {fileID: 2100000, guid: 6717ebbfb04e29a40969cbf8fb5261b8, type: 2}
   coverOpenForTesting: 1

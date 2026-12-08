@@ -1,6 +1,7 @@
 
 using System;
 using UnityEngine;
+using System.Collections;
 
 public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
@@ -16,12 +17,12 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
     [SerializeField] private Material redMaterial;
     [SerializeField] private Material greenMaterial;
     [SerializeField] private Material disabledMaterial;
-    [SerializeField] private Material offMaterial;
 
     [Header("Testing")]
     [SerializeField] private bool coverOpenForTesting = true;
 
     private bool coverOpen;
+    private bool indicatorPreview = false;
 
     public int ButtonIndex => buttonIndex;
     public bool IsActive => isActive;
@@ -29,11 +30,27 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
 
     // The puzzle controller will subscribe to this event later.
     public event Action<int> ButtonPressed;
+    [Header("Button Animation")]
+    [SerializeField] private Transform movingPart;
+
+    [SerializeField] private Vector3 offRotation = new Vector3(-12f, 0f, 0f);
+    [SerializeField] private Vector3 onRotation = new Vector3(12f, 0f, 0f);
+
+    [SerializeField] private float rotationDuration = 0.2f;
+
+    private Quaternion baseRotation;
+    private Coroutine rotationCoroutine;
+
 
     private void Awake()
     {
         coverOpen = coverOpenForTesting;
+
+        if (movingPart != null)
+            baseRotation = movingPart.localRotation;
+
         UpdateVisual();
+        SetPoseImmediate();
     }
 
     public void Interact(PlayerInteractor interactor)
@@ -76,17 +93,30 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
         isGreen = green;
 
         UpdateVisual();
+        SetPoseImmediate();
     }
 
     public void SetGreen(bool green)
     {
+        if (isGreen == green)
+            return;
+
         isGreen = green;
+
         UpdateVisual();
+        AnimatePose();
     }
 
     public void SetCoverOpen(bool open)
     {
         coverOpen = open;
+        indicatorPreview = false;
+        UpdateVisual();
+    }
+
+    public void SetIndicatorPreview(bool visible)
+    {
+        indicatorPreview = visible;
         UpdateVisual();
     }
 
@@ -97,11 +127,9 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
 
         Material targetMaterial;
 
-        if (!coverOpen)
-        {
-            targetMaterial = offMaterial;
-        }
-        else if (!isActive)
+        // Disabled buttons are always gray.
+        // Active buttons are also gray until powered on.
+        if (!isActive || (!coverOpen && !indicatorPreview))
         {
             targetMaterial = disabledMaterial;
         }
@@ -118,5 +146,70 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
         {
             buttonRenderer.sharedMaterial = targetMaterial;
         }
+    }
+
+
+    private void SetPoseImmediate()
+    {
+        if (movingPart == null)
+            return;
+
+        if (rotationCoroutine != null)
+        {
+            StopCoroutine(rotationCoroutine);
+            rotationCoroutine = null;
+        }
+
+        Vector3 targetRotation = isGreen
+            ? onRotation
+            : offRotation;
+
+        movingPart.localRotation =
+            baseRotation * Quaternion.Euler(targetRotation);
+    }
+
+    private void AnimatePose()
+    {
+        if (movingPart == null)
+            return;
+
+        if (rotationCoroutine != null)
+            StopCoroutine(rotationCoroutine);
+
+        rotationCoroutine = StartCoroutine(RotateButton());
+    }
+
+    private IEnumerator RotateButton()
+    {
+        Quaternion startRotation = movingPart.localRotation;
+
+        Vector3 targetAngles = isGreen
+            ? onRotation
+            : offRotation;
+
+        Quaternion targetRotation =
+            baseRotation * Quaternion.Euler(targetAngles);
+
+        float elapsed = 0f;
+        float duration = Mathf.Max(0.01f, rotationDuration);
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+
+            float t = Mathf.Clamp01(elapsed / duration);
+            t = Mathf.SmoothStep(0f, 1f, t);
+
+            movingPart.localRotation = Quaternion.Slerp(
+                startRotation,
+                targetRotation,
+                t
+            );
+
+            yield return null;
+        }
+
+        movingPart.localRotation = targetRotation;
+        rotationCoroutine = null;
     }
 }
