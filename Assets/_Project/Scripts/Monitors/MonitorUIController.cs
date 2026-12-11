@@ -41,17 +41,21 @@ public class MonitorUIController : MonoBehaviour
         // UI/Close має дві прив'язки: Escape і Q. Окремий Update з Keyboard.current більше не потрібен
         controls.UI.Enable();
         controls.UI.Close.performed += OnClosePressed;
+        MonitorPowerGate.Changed += HandlePowerChanged;
     }
 
     private void OnDisable()
     {
         controls.UI.Close.performed -= OnClosePressed;
         controls.UI.Disable();
+        MonitorPowerGate.Changed -= HandlePowerChanged;
     }
 
     /// <summary>Режим «гравець стоїть біля монітора»: наближення камери + блокування керування.</summary>
     public bool OpenMonitor(MonitorType type, string locationId, Transform monitorTransform)
     {
+        if (MonitorPowerGate.PowerOut) return false;
+
         if (IsOpen) return false;
 
         currentPanel = GetPanel(type);
@@ -67,6 +71,8 @@ public class MonitorUIController : MonoBehaviour
     /// <summary>Режим «гравець сидить за столом»: лише показати панель (камера вже дивиться на монітор).</summary>
     public bool OpenPanel(MonitorType type, string locationId)
     {
+        if (MonitorPowerGate.PowerOut) return false;
+
         if (IsOpen) return false;
 
         currentPanel = GetPanel(type);
@@ -78,6 +84,10 @@ public class MonitorUIController : MonoBehaviour
         return true;
     }
 
+    private void HandlePowerChanged(bool powerOut)
+    {
+        if (powerOut && IsOpen) CloseMonitor();
+    }
     private IEnumerator ZoomAndShow(MonitorType type, string locationId)
     {
         yield return Zoom(zoomedFOV);

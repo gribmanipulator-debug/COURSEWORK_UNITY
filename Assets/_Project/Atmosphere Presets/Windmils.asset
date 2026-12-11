@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Windmils
   m_EditorClassIdentifier: Assembly-CSharp::AtmospherePreset
   skybox: {fileID: 2100000, guid: fc6f0083857f27c4ea5f2d6c53f6a590, type: 2}
-  fogColor: {r: 0, g: 0, b: 0, a: 1}
+  fogColor: {r: 0.048593793, g: 0.048593793, b: 0.13207549, a: 1}
   fogDensity: 0.004
-  ambientColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
+  ambientColor: {r: 0.12524737, g: 0.12524737, b: 0.18490559, a: 1}
   heightFogColor: {r: 0, g: 0, b: 0, a: 1}
   heightFogBottomY: -12
   heightFogTopY: -3

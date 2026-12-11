@@ -33,7 +33,7 @@ MonoBehaviour:
     terminalIndex: 2
   - label: ResolveAllEvents
     type: 5
-    doorId: 
+    doorId: Windmills
     terminalIndex: 3
   - label: EnterRecoveryZone
     type: 4
@@ -42,6 +42,7 @@ MonoBehaviour:
   events:
   - definition: {fileID: 11400000, guid: 182b39f3b87625e4fb372d1246605187, type: 2}
     count: 1
+    requiresSignalFor: 
   maxConcurrentEvents: 1
   eventsStartDelay: 30
   paperStress: 0.01

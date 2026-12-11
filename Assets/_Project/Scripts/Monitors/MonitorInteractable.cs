@@ -28,6 +28,7 @@ public class MonitorInteractable : MonoBehaviour, IInteractable, IHasInteraction
 
     public void Interact(PlayerInteractor interactor)
     {
+        if (MonitorPowerGate.PowerOut) return;
         WorkstationChair chair = GetWorkstationChair();
 
         // 1. Сідаємо в крісло робочого місця!
@@ -44,10 +45,9 @@ public class MonitorInteractable : MonoBehaviour, IInteractable, IHasInteraction
         }
     }
 
-    public CursorIconType GetCursorIconType() => CursorIconType.Monitor;
+    public CursorIconType GetCursorIconType() =>
+    MonitorPowerGate.PowerOut ? CursorIconType.LockedDoor : CursorIconType.Monitor;
 
-    public string GetInteractionPrompt()
-    {
-        return "[E] ТЕРМІНАЛ";
-    }
+    public string GetInteractionPrompt() =>
+    MonitorPowerGate.PowerOut ? "[НЕМАЄ ЖИВЛЕННЯ]" : "[E] ТЕРМІНАЛ";
 }

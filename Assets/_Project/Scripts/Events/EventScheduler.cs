@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,15 +8,15 @@ public class RuntimeEventState
 {
     public GameEventDefinition definition;
     public EventPhase phase = EventPhase.Idle;
-    public float timer;     // Warning: секунд до початку події
-    public float elapsed;   // Active: скільки секунд подія триває
-    public bool overdue;    // Active довше за Resolution Window
+    public float timer;     // Warning: СЃРµРєСѓРЅРґ РґРѕ РїРѕС‡Р°С‚РєСѓ РїРѕРґС–С—
+    public float elapsed;   // Active: СЃРєС–Р»СЊРєРё СЃРµРєСѓРЅРґ РїРѕРґС–СЏ С‚СЂРёРІР°С”
+    public bool overdue;    // Active РґРѕРІС€Рµ Р·Р° Resolution Window
 }
 
-// Запускає події за квотою зміни. Чіпляти на об'єкт у сцені Hub.
-// Правила: квота на зміну, не більше maxConcurrentEvents одночасно, одна подія на локацію.
-// Подія НЕ зникає сама: вона тримається, доки її не виправлять (ResolveEvent).
-// Коли вона триває довше за Resolution Window, вона стає простроченою (OnEventOverdue).
+// Р—Р°РїСѓСЃРєР°С” РїРѕРґС–С— Р·Р° РєРІРѕС‚РѕСЋ Р·РјС–РЅРё. Р§С–РїР»СЏС‚Рё РЅР° РѕР±'С”РєС‚ Сѓ СЃС†РµРЅС– Hub.
+// РџСЂР°РІРёР»Р°: РєРІРѕС‚Р° РЅР° Р·РјС–РЅСѓ, РЅРµ Р±С–Р»СЊС€Рµ maxConcurrentEvents РѕРґРЅРѕС‡Р°СЃРЅРѕ, РѕРґРЅР° РїРѕРґС–СЏ РЅР° Р»РѕРєР°С†С–СЋ.
+// РџРѕРґС–СЏ РќР• Р·РЅРёРєР°С” СЃР°РјР°: РІРѕРЅР° С‚СЂРёРјР°С”С‚СЊСЃСЏ, РґРѕРєРё С—С— РЅРµ РІРёРїСЂР°РІР»СЏС‚СЊ (ResolveEvent).
+// РљРѕР»Рё РІРѕРЅР° С‚СЂРёРІР°С” РґРѕРІС€Рµ Р·Р° Resolution Window, РІРѕРЅР° СЃС‚Р°С” РїСЂРѕСЃС‚СЂРѕС‡РµРЅРѕСЋ (OnEventOverdue).
 public class EventScheduler : MonoBehaviour
 {
     private class Slot
@@ -25,7 +25,9 @@ public class EventScheduler : MonoBehaviour
         public int remaining;
         public bool armed;
         public bool first = true;
-        public float timer; // секунд до початку фази попередження
+        public float timer; // СЃРµРєСѓРЅРґ РґРѕ РїРѕС‡Р°С‚РєСѓ С„Р°Р·Рё РїРѕРїРµСЂРµРґР¶РµРЅРЅСЏ
+        [Tooltip("doorId, СЃРёРіРЅР°Р» СЏРєРѕРіРѕ РјР°С” Р±СѓС‚Рё СЂРѕР·С€РёС„СЂРѕРІР°РЅРёР№, РїРµСЂС€ РЅС–Р¶ РїРѕРґС–СЏ Р·РјРѕР¶Рµ РїРѕС‡Р°С‚РёСЃСЊ. РџРѕСЂРѕР¶РЅСЊРѕ = Р±РµР· СѓРјРѕРІРё")]
+        public string requiresSignalFor;
     }
 
     public event Action<GameEventDefinition> OnEventWarningStarted;
@@ -44,10 +46,10 @@ public class EventScheduler : MonoBehaviour
 
     public int ActiveCount => active.Count;
 
-    // Для підрахунку стресу: foreach по цьому не створює сміття
+    // Р”Р»СЏ РїС–РґСЂР°С…СѓРЅРєСѓ СЃС‚СЂРµСЃСѓ: foreach РїРѕ С†СЊРѕРјСѓ РЅРµ СЃС‚РІРѕСЂСЋС” СЃРјС–С‚С‚СЏ
     public Dictionary<string, RuntimeEventState>.ValueCollection ActiveStates => active.Values;
 
-    // Усі події квоти вже стартували
+    // РЈСЃС– РїРѕРґС–С— РєРІРѕС‚Рё РІР¶Рµ СЃС‚Р°СЂС‚СѓРІР°Р»Рё
     public bool QuotaExhausted
     {
         get
@@ -58,7 +60,7 @@ public class EventScheduler : MonoBehaviour
         }
     }
 
-    // Квота вичерпана й жодна подія не триває
+    // РљРІРѕС‚Р° РІРёС‡РµСЂРїР°РЅР° Р№ Р¶РѕРґРЅР° РїРѕРґС–СЏ РЅРµ С‚СЂРёРІР°С”
     public bool QuotaFinished => QuotaExhausted && active.Count == 0;
 
     public bool IsActive(string eventId) => active.ContainsKey(eventId);
@@ -85,7 +87,7 @@ public class EventScheduler : MonoBehaviour
             foreach (ShiftEventQuota q in shift.events)
             {
                 if (q == null || q.definition == null || string.IsNullOrWhiteSpace(q.definition.eventId)) continue;
-                slots.Add(new Slot { def = q.definition, remaining = Mathf.Max(1, q.count) });
+                slots.Add(new Slot { def = q.definition, remaining = Mathf.Max(1, q.count), requiresSignalFor = q.requiresSignalFor });
             }
         }
 
@@ -116,7 +118,7 @@ public class EventScheduler : MonoBehaviour
         return true;
     }
 
-    // Лише для тестування: закриває всі події, навіть ті, що ще в попередженні
+    // Р›РёС€Рµ РґР»СЏ С‚РµСЃС‚СѓРІР°РЅРЅСЏ: Р·Р°РєСЂРёРІР°С” РІСЃС– РїРѕРґС–С—, РЅР°РІС–С‚СЊ С‚С–, С‰Рѕ С‰Рµ РІ РїРѕРїРµСЂРµРґР¶РµРЅРЅС–
     public int ForceResolveAll()
     {
         buffer.Clear();
@@ -144,7 +146,7 @@ public class EventScheduler : MonoBehaviour
 
         foreach (RuntimeEventState s in buffer)
         {
-            // подію могли закрити обробником іншої події в цьому ж кадрі
+            // РїРѕРґС–СЋ РјРѕРіР»Рё Р·Р°РєСЂРёС‚Рё РѕР±СЂРѕР±РЅРёРєРѕРј С–РЅС€РѕС— РїРѕРґС–С— РІ С†СЊРѕРјСѓ Р¶ РєР°РґСЂС–
             if (!active.TryGetValue(s.definition.eventId, out RuntimeEventState current) || current != s) continue;
 
             if (s.phase == EventPhase.Warning)
@@ -176,7 +178,11 @@ public class EventScheduler : MonoBehaviour
             if (slot.remaining <= 0) continue;
 
             GameEventDefinition def = slot.def;
-            if (active.ContainsKey(def.eventId)) continue; // та сама подія ще триває
+            if (active.ContainsKey(def.eventId)) continue; // С‚Р° СЃР°РјР° РїРѕРґС–СЏ С‰Рµ С‚СЂРёРІР°С”
+
+            if (!string.IsNullOrEmpty(slot.requiresSignalFor) &&
+    (ShiftLog.Instance == null || !ShiftLog.Instance.Has("signal:" + slot.requiresSignalFor)))
+                continue;
 
             if (!slot.armed)
             {
@@ -186,7 +192,7 @@ public class EventScheduler : MonoBehaviour
             }
 
             slot.timer -= Time.deltaTime;
-            if (slot.timer > 0f || !CanStart(def)) continue; // якщо зайнято, чекаємо з таймером <= 0
+            if (slot.timer > 0f || !CanStart(def)) continue; // СЏРєС‰Рѕ Р·Р°Р№РЅСЏС‚Рѕ, С‡РµРєР°С”РјРѕ Р· С‚Р°Р№РјРµСЂРѕРј <= 0
 
             StartWarning(slot);
         }

@@ -29,6 +29,8 @@ public class ShiftEventQuota
 {
     public GameEventDefinition definition;
     [Min(1)] public int count = 1;
+    [Tooltip("doorId, сигнал якого має бути розшифрований, перш ніж подія зможе початись. Порожньо = без умови")]
+    public string requiresSignalFor;
 }
 
 [CreateAssetMenu(fileName = "Shift_1", menuName = "Shifts/Shift Definition")]

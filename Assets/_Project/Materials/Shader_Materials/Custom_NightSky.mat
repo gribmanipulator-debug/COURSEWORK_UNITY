@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _MoonSize: 0.9997
-    - _StarBrightness: 1.5
+    - _StarBrightness: 1
     - _StarDensity: 600
     - _StarThreshold: 0.9993
     m_Colors:

@@ -219,6 +219,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void OnEnable()
     {
+        MonitorPowerGate.Changed += HandlePowerChanged;
         Instance = this;
         if (controls == null) controls = new PlayerControls();
 
@@ -244,6 +245,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private void OnDisable()
     {
+        MonitorPowerGate.Changed -= HandlePowerChanged;
         if (controls != null)
         {
             controls.Workstation.LookLeft.performed -= OnLookLeft;
@@ -297,6 +299,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     public void Interact(PlayerInteractor interactor)
     {
+        if (MonitorPowerGate.PowerOut) return;
         if (isTransitioning || currentState != ChairState.Standing) return;
         if (!CanInteract(interactor.transform.root.position)) return;
 
@@ -411,6 +414,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
 
     private bool CanEnterCurrentMonitor()
     {
+        if (MonitorPowerGate.PowerOut) return false;
         if (IsLookingAtMainMonitor() && terminalCanvas != null) return true;
         if (GetCurrentMonitorData() != null) return true;
         return false;
@@ -422,10 +426,36 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         if (seatControlsHintUI != null) seatControlsHintUI.SetActive(true);
     }
 
+    private void HandlePowerChanged(bool powerOut)
+    {
+        if (powerOut) StartCoroutine(KickRoutine());
+        else if (currentState == ChairState.SittingDesk && !isTransitioning) UpdatePromptsVisibility();
+    }
+
+    private IEnumerator KickRoutine()
+    {
+        while (isTransitioning) yield return null; // дочекатись, поки камера доїде
+
+        if (currentState != ChairState.InTerminal)
+        {
+            UpdatePromptsVisibility();
+            yield break;
+        }
+
+        if (panelOpen)
+        {
+            if (MonitorUIController.Instance != null) MonitorUIController.Instance.CloseMonitor();
+        }
+        else
+        {
+            ExitMainTerminal();
+        }
+    }
     // ---------- Вхід / вихід з інтерфейсу ----------
 
     private void EnterCurrentMonitor()
     {
+        if (MonitorPowerGate.PowerOut) return;
         // Якщо дивимось на головний монітор — відкриваємо MainTerminalUI
         if (IsLookingAtMainMonitor() && terminalCanvas != null)
         {
@@ -450,6 +480,7 @@ public class WorkstationChair : MonoBehaviour, IInteractable
     /// <summary>Вхід у Canvas головного монітора з кінематографічним наближенням.</summary>
     public void EnterMainTerminal()
     {
+        if (MonitorPowerGate.PowerOut) return;
         if (currentState != ChairState.SittingDesk || isTransitioning) return;
 
         if (terminalZoomCoroutine != null) StopCoroutine(terminalZoomCoroutine);
