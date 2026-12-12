@@ -14,7 +14,8 @@ public class RuntimeEventState
 }
 
 // Запускає події за квотою зміни. Чіпляти на об'єкт у сцені Hub.
-// Правила: квота на зміну, не більше maxConcurrentEvents одночасно, одна подія на локацію.
+// Правила: квота на зміну, не більше maxConcurrentEvents одночасно, одна подія на локацію,
+// подія може чекати на розшифрований сигнал (Requires Signal For у квоті зміни).
 // Подія НЕ зникає сама: вона тримається, доки її не виправлять (ResolveEvent).
 // Коли вона триває довше за Resolution Window, вона стає простроченою (OnEventOverdue).
 public class EventScheduler : MonoBehaviour
@@ -23,11 +24,10 @@ public class EventScheduler : MonoBehaviour
     {
         public GameEventDefinition def;
         public int remaining;
+        public string requiresSignalFor;
         public bool armed;
         public bool first = true;
         public float timer; // секунд до початку фази попередження
-        [Tooltip("doorId, сигнал якого має бути розшифрований, перш ніж подія зможе початись. Порожньо = без умови")]
-        public string requiresSignalFor;
     }
 
     public event Action<GameEventDefinition> OnEventWarningStarted;
@@ -87,7 +87,13 @@ public class EventScheduler : MonoBehaviour
             foreach (ShiftEventQuota q in shift.events)
             {
                 if (q == null || q.definition == null || string.IsNullOrWhiteSpace(q.definition.eventId)) continue;
-                slots.Add(new Slot { def = q.definition, remaining = Mathf.Max(1, q.count), requiresSignalFor = q.requiresSignalFor });
+
+                slots.Add(new Slot
+                {
+                    def = q.definition,
+                    remaining = Mathf.Max(1, q.count),
+                    requiresSignalFor = q.requiresSignalFor != null ? q.requiresSignalFor.Trim() : null
+                });
             }
         }
 
@@ -171,6 +177,16 @@ public class EventScheduler : MonoBehaviour
         }
     }
 
+    // Умова сигналу виконана, якщо поле порожнє або код цих дверей уже розшифровано.
+    // Розшифровані коди зберігаються на всю гру, тому перевіряємо саме DoorCodeManager.
+    private static bool SignalReady(Slot slot)
+    {
+        if (string.IsNullOrEmpty(slot.requiresSignalFor)) return true;
+
+        DoorCodeManager codes = DoorCodeManager.Instance;
+        return codes != null && codes.IsRevealed(slot.requiresSignalFor);
+    }
+
     private void TickSlots()
     {
         foreach (Slot slot in slots)
@@ -180,9 +196,8 @@ public class EventScheduler : MonoBehaviour
             GameEventDefinition def = slot.def;
             if (active.ContainsKey(def.eventId)) continue; // та сама подія ще триває
 
-            if (!string.IsNullOrEmpty(slot.requiresSignalFor) &&
-    (ShiftLog.Instance == null || !ShiftLog.Instance.Has("signal:" + slot.requiresSignalFor)))
-                continue;
+            // Поки сигнал не розшифровано, таймер навіть не запускається
+            if (!SignalReady(slot)) continue;
 
             if (!slot.armed)
             {
@@ -192,7 +207,7 @@ public class EventScheduler : MonoBehaviour
             }
 
             slot.timer -= Time.deltaTime;
-            if (slot.timer > 0f || !CanStart(def)) continue; // якщо зайнято, чекаємо з таймером <= 0
+            if (slot.timer > 0f || !CanStart(def)) continue; // якщо зайнято, чекаємо з таймером ≤ 0
 
             StartWarning(slot);
         }
@@ -216,5 +231,25 @@ public class EventScheduler : MonoBehaviour
 
         active[slot.def.eventId] = state;
         OnEventWarningStarted?.Invoke(slot.def);
+    }
+
+    // ПКМ на назві компонента в Play Mode: чому подія ще не почалась
+    [ContextMenu("Debug: стан подій")]
+    private void DebugState()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"running = {running}, активних подій = {active.Count}, макс. одночасно = {maxConcurrent}, слотів = {slots.Count}");
+
+        foreach (Slot s in slots)
+        {
+            string need = string.IsNullOrEmpty(s.requiresSignalFor)
+                ? "умови немає"
+                : $"потрібен сигнал '{s.requiresSignalFor}': {(SignalReady(s) ? "розшифровано" : "ще НЕ розшифровано")}";
+
+            sb.AppendLine($"  {s.def.eventId}: лишилось {s.remaining}, таймер {(s.armed ? s.timer.ToString("F0") + " с" : "не запущено")}, {need}, " +
+                          $"локація '{s.def.locationId}' зайнята = {IsLocationBusy(s.def.locationId)}");
+        }
+
+        Debug.Log(sb.ToString(), this);
     }
 }

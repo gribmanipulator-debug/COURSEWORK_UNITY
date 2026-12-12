@@ -8,8 +8,8 @@ public enum ShiftTaskType
     DecodeSignal,       // у терміналі розшифровано код дверей doorId
     UnlockDoor,         // на клавіатурі введено правильний код дверей doorId
     EnterRecoveryZone,  // гравець зайшов у StressRecoveryZone з Location Id = doorId (порожнє = будь-яка)
-    ResolveAllEvents,    // не використовується: звіт і так чекає на всі події
-    Cleanliness         // і папірці, і калюжі прибрані
+    ResolveAllEvents,   // не використовується: звіт і так чекає на всі події
+    Cleanliness         // і папірці, і калюжі прибрані (одне завдання «Чистота»)
 }
 
 [Serializable]
@@ -29,7 +29,8 @@ public class ShiftEventQuota
 {
     public GameEventDefinition definition;
     [Min(1)] public int count = 1;
-    [Tooltip("doorId, сигнал якого має бути розшифрований, перш ніж подія зможе початись. Порожньо = без умови")]
+
+    [Tooltip("doorId, сигнал якого має бути розшифрований, перш ніж подія зможе початись (наприклад Windmills). Порожньо = без умови")]
     public string requiresSignalFor;
 }
 
@@ -56,17 +57,17 @@ public class ShiftDefinition : ScriptableObject
 
     [Header("Стрес (частки шкали 0..1)")]
     [Tooltip("За кожен зібраний папірець")]
-    public float paperStress = 0.01f;
+    public float paperStress = 0.004f;
     [Tooltip("За секунду, поки гравець миє підлогу")]
-    public float moppingStressPerSecond = 0.004f;
+    public float moppingStressPerSecond = 0.0012f;
     [Tooltip("Одноразово, коли подія стала активною")]
-    public float eventAppearStress = 0.08f;
+    public float eventAppearStress = 0.04f;
     [Tooltip("За секунду, поки подія активна й не виправлена")]
-    public float eventStressPerSecond = 0.003f;
+    public float eventStressPerSecond = 0.0012f;
     [Tooltip("У скільки разів швидше росте стрес, коли подію ігнорують довго (після Resolution Window події)")]
-    [Min(1f)] public float overdueStressMultiplier = 4f;
+    [Min(1f)] public float overdueStressMultiplier = 3f;
     [Tooltip("За скільки секунд після Resolution Window множник виростає до максимуму")]
-    [Min(1f)] public float overdueRampSeconds = 120f;
+    [Min(1f)] public float overdueRampSeconds = 180f;
 
     [Header("Звіт")]
     [Tooltip("Сектор, який гравець має обрати стрілками: 0 Вітряки, 1 Дрімкор, 2 Місто. -1 = не перевіряти")]
