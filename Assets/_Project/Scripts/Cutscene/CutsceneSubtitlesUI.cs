@@ -1,0 +1,225 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+/// <summary>
+/// Керує показом субтитрів передісторії внизу екрана під час кат-сцени
+/// з появою тексту зліва направо по літерах.
+/// </summary>
+public class CutsceneSubtitlesUI : MonoBehaviour
+{
+    [Serializable]
+    public class SubtitleLine
+    {
+        [Tooltip("Текст субтитру, який з'явиться на екрані.")]
+        [TextArea(2, 4)]
+        public string text;
+
+        [Tooltip("Пауза (у секундах) перед появою цього рядка.")]
+        [Min(0f)]
+        public float delayBefore = 0f;
+
+        [Tooltip("Скільки секунд повний рядок залишається на екрані після завершення друку.")]
+        [Min(0.1f)]
+        public float duration = 2.5f;
+    }
+
+    [Header("Посилання на UI")]
+    [SerializeField] private TMP_Text subtitleText;
+    [Tooltip("Необов'язково: CanvasGroup для плавного зникнення/появи. Якщо не задано, текст просто вмикається/вимикається.")]
+    [SerializeField] private CanvasGroup canvasGroup;
+
+    [Header("Ефект друку (зліва направо по буквах)")]
+    [SerializeField] private bool typewriterEffect = true;
+    [Tooltip("Швидкість появи літер (символів за секунду).")]
+    [Min(1f)]
+    [SerializeField] private float charsPerSecond = 40f;
+
+    [Header("Звук друку субтитрів")]
+    [SerializeField] private AudioClip typeClip;
+    [Range(0f, 1f)]
+    [SerializeField] private float typeVolume = 0.25f;
+    [Min(1)]
+    [SerializeField] private int charsPerSound = 2;
+
+    [Header("Налаштування анімації")]
+    [SerializeField] private float fadeDuration = 0.2f;
+    [SerializeField] private bool hideOnAwake = true;
+
+    [Header("Список субтитрів")]
+    [SerializeField] private List<SubtitleLine> lines = new List<SubtitleLine>();
+
+    private Coroutine playRoutine;
+    private AudioSource typeAudioSource;
+
+    public bool IsPlaying => playRoutine != null;
+
+    private void Awake()
+    {
+        if (typeClip == null)
+        {
+            typeClip = Resources.Load<AudioClip>("Audio/sfx_subtitle_type");
+        }
+
+        typeAudioSource = GetComponent<AudioSource>();
+        if (typeAudioSource == null)
+        {
+            typeAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+        typeAudioSource.playOnAwake = false;
+        typeAudioSource.loop = false;
+        typeAudioSource.spatialBlend = 0f;
+
+        if (hideOnAwake)
+        {
+            HideImmediate();
+        }
+    }
+
+    /// <summary>
+    /// Запускає послідовний показ усіх субтитрів зі списку.
+    /// </summary>
+    public void Play()
+    {
+        Stop();
+
+        if (subtitleText == null || lines == null || lines.Count == 0)
+        {
+            return;
+        }
+
+        playRoutine = StartCoroutine(PlaySequenceRoutine());
+    }
+
+    /// <summary>
+    /// Миттєво зупиняє показ субтитрів та ховає текст.
+    /// </summary>
+    public void Stop()
+    {
+        if (playRoutine != null)
+        {
+            StopCoroutine(playRoutine);
+            playRoutine = null;
+        }
+
+        HideImmediate();
+    }
+
+    private IEnumerator PlaySequenceRoutine()
+    {
+        for (int i = 0; i < lines.Count; i++)
+        {
+            SubtitleLine line = lines[i];
+
+            if (line.delayBefore > 0f)
+            {
+                yield return new WaitForSeconds(line.delayBefore);
+            }
+
+            subtitleText.text = line.text;
+            subtitleText.gameObject.SetActive(true);
+
+            if (typewriterEffect)
+            {
+                subtitleText.maxVisibleCharacters = 0;
+                subtitleText.ForceMeshUpdate();
+
+                if (canvasGroup != null)
+                {
+                    canvasGroup.alpha = 1f;
+                }
+
+                int totalCharacters = subtitleText.textInfo.characterCount;
+                float interval = 1f / Mathf.Max(1f, charsPerSecond);
+                float timer = 0f;
+                int visibleCount = 0;
+
+                while (visibleCount < totalCharacters)
+                {
+                    timer += Time.deltaTime;
+                    int targetCount = Mathf.Min(totalCharacters, Mathf.FloorToInt(timer / interval) + 1);
+                    if (targetCount > visibleCount)
+                    {
+                        visibleCount = targetCount;
+                        subtitleText.maxVisibleCharacters = visibleCount;
+                        PlayTypeTick(visibleCount, line.text);
+                    }
+                    yield return null;
+                }
+
+                subtitleText.maxVisibleCharacters = totalCharacters;
+            }
+            else
+            {
+                subtitleText.maxVisibleCharacters = int.MaxValue;
+
+                if (canvasGroup != null && fadeDuration > 0f)
+                {
+                    yield return FadeCanvasGroup(0f, 1f, fadeDuration);
+                }
+                else if (canvasGroup != null)
+                {
+                    canvasGroup.alpha = 1f;
+                }
+            }
+
+            yield return new WaitForSeconds(line.duration);
+
+            if (canvasGroup != null && fadeDuration > 0f)
+            {
+                yield return FadeCanvasGroup(1f, 0f, fadeDuration);
+            }
+            else
+            {
+                subtitleText.gameObject.SetActive(false);
+            }
+        }
+
+        HideImmediate();
+        playRoutine = null;
+    }
+
+    private void PlayTypeTick(int visibleCount, string fullText)
+    {
+        if (typeClip == null || typeAudioSource == null) return;
+        if (visibleCount % Mathf.Max(1, charsPerSound) != 0) return;
+
+        int idx = Mathf.Clamp(visibleCount - 1, 0, fullText.Length - 1);
+        if (fullText.Length > 0 && char.IsWhiteSpace(fullText[idx])) return;
+
+        typeAudioSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+        typeAudioSource.PlayOneShot(typeClip, typeVolume);
+    }
+
+    private IEnumerator FadeCanvasGroup(float from, float to, float time)
+    {
+        float elapsed = 0f;
+        canvasGroup.alpha = from;
+
+        while (elapsed < time)
+        {
+            elapsed += Time.deltaTime;
+            canvasGroup.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / time));
+            yield return null;
+        }
+
+        canvasGroup.alpha = to;
+    }
+
+    private void HideImmediate()
+    {
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+        }
+
+        if (subtitleText != null)
+        {
+            subtitleText.text = string.Empty;
+            subtitleText.maxVisibleCharacters = 0;
+            subtitleText.gameObject.SetActive(false);
+        }
+    }
+}
