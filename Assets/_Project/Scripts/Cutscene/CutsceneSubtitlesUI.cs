@@ -57,8 +57,21 @@ public class CutsceneSubtitlesUI : MonoBehaviour
 
     private Coroutine playRoutine;
     private AudioSource typeAudioSource;
+    private bool skipCurrentLineRequested;
 
     public bool IsPlaying => playRoutine != null;
+    public int CurrentLineIndex { get; private set; }
+    public int LineCount => lines != null ? lines.Count : 0;
+
+    /// <summary>
+    /// Повертає нормалізований прогрес (0..1) наступної фрази після поточного рядка.
+    /// </summary>
+    public float GetNextLineNormalizedProgress()
+    {
+        int total = LineCount;
+        if (total <= 0) return 1f;
+        return Mathf.Clamp01((CurrentLineIndex + 1f) / total);
+    }
 
     private void Awake()
     {
@@ -137,10 +150,26 @@ public class CutsceneSubtitlesUI : MonoBehaviour
     }
 
     /// <summary>
+    /// Пропускає тільки поточну фразу субтитрів і переходить до наступної.
+    /// </summary>
+    public bool SkipCurrentLine()
+    {
+        if (!IsPlaying)
+        {
+            return false;
+        }
+
+        skipCurrentLineRequested = true;
+        return true;
+    }
+
+    /// <summary>
     /// Миттєво зупиняє показ субтитрів та ховає текст.
     /// </summary>
     public void Stop()
     {
+        skipCurrentLineRequested = false;
+
         if (playRoutine != null)
         {
             StopCoroutine(playRoutine);
@@ -154,11 +183,23 @@ public class CutsceneSubtitlesUI : MonoBehaviour
     {
         for (int i = 0; i < lines.Count; i++)
         {
+            CurrentLineIndex = i;
+            skipCurrentLineRequested = false;
             SubtitleLine line = lines[i];
 
             if (line.delayBefore > 0f)
             {
-                yield return new WaitForSeconds(line.delayBefore);
+                float delayElapsed = 0f;
+                while (delayElapsed < line.delayBefore && !skipCurrentLineRequested)
+                {
+                    delayElapsed += Time.deltaTime;
+                    yield return null;
+                }
+            }
+
+            if (skipCurrentLineRequested)
+            {
+                continue;
             }
 
             subtitleText.text = line.text;
@@ -179,7 +220,7 @@ public class CutsceneSubtitlesUI : MonoBehaviour
                 float timer = 0f;
                 int visibleCount = 0;
 
-                while (visibleCount < totalCharacters)
+                while (visibleCount < totalCharacters && !skipCurrentLineRequested)
                 {
                     timer += Time.deltaTime;
                     int targetCount = Mathf.Min(totalCharacters, Mathf.FloorToInt(timer / interval) + 1);
@@ -208,7 +249,22 @@ public class CutsceneSubtitlesUI : MonoBehaviour
                 }
             }
 
-            yield return new WaitForSeconds(line.duration);
+            if (skipCurrentLineRequested)
+            {
+                continue;
+            }
+
+            float holdElapsed = 0f;
+            while (holdElapsed < line.duration && !skipCurrentLineRequested)
+            {
+                holdElapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            if (skipCurrentLineRequested)
+            {
+                continue;
+            }
 
             if (canvasGroup != null && fadeDuration > 0f)
             {

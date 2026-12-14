@@ -71,6 +71,8 @@ public class IntroCutsceneController : MonoBehaviour
     private bool isInMenu;
     private bool isPlaying;
     private float currentMenuAngleOffset;
+    private float catchUpTargetElapsed = -1f;
+    private float catchUpVelocity;
 
     private AudioListener cutsceneAudioListener;
     private AudioListener playerAudioListener;
@@ -138,7 +140,14 @@ public class IntroCutsceneController : MonoBehaviour
 
         if (Keyboard.current != null && Keyboard.current[skipKey].wasPressedThisFrame)
         {
-            SkipCutscene();
+            if (subtitlesUI != null && subtitlesUI.IsPlaying)
+            {
+                float nextProgress = subtitlesUI.GetNextLineNormalizedProgress();
+                if (subtitlesUI.SkipCurrentLine())
+                {
+                    catchUpTargetElapsed = Mathf.Max(catchUpTargetElapsed, nextProgress * Mathf.Max(0.01f, moveDuration));
+                }
+            }
         }
     }
 
@@ -276,6 +285,8 @@ public class IntroCutsceneController : MonoBehaviour
     {
         isPlaying = true;
         isInMenu = false;
+        catchUpTargetElapsed = -1f;
+        catchUpVelocity = 0f;
         onCutsceneStarted?.Invoke();
 
         if (PlayerControlLock.Instance != null)
@@ -309,6 +320,15 @@ public class IntroCutsceneController : MonoBehaviour
         while (elapsed < safeDuration)
         {
             elapsed += Time.deltaTime;
+            if (catchUpTargetElapsed > elapsed)
+            {
+                elapsed = Mathf.SmoothDamp(elapsed, catchUpTargetElapsed, ref catchUpVelocity, 0.35f);
+            }
+            else
+            {
+                catchUpVelocity = 0f;
+            }
+
             float t = Mathf.Clamp01(elapsed / safeDuration);
             float k = movementCurve != null ? movementCurve.Evaluate(t) : t;
 
