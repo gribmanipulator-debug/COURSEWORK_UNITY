@@ -24,19 +24,39 @@ public class LocationAudioManager : MonoBehaviour
         public float targetVolume;
     }
 
-    [Header("Звуки дверей")]
+    private class ValveAudioState
+    {
+        public ArmoredDoorController door;
+        public AudioSource source;
+        public float lastValveProgress;
+        public float stopGraceTimer;
+    }
+
+    [Header("Звуки дверей, предметів та кодового замка")]
     [SerializeField] private AudioClip doorOpenClip;
     [SerializeField] private AudioClip doorCloseClip;
     [SerializeField] private AudioClip doorUnlockClip;
     [SerializeField] private AudioClip armoredDoorUnlockClip;
+    [SerializeField] private AudioClip wrongPasswordClip;
+    [SerializeField] private AudioClip valveTurnClip;
+    [SerializeField] private AudioClip itemPickupClip;
     [Range(0f, 1f)]
     [SerializeField] private float doorVolume = 0.75f;
+    [Range(0f, 1f)]
+    [SerializeField] private float wrongPasswordVolume = 0.7f;
+    [Range(0f, 1f)]
+    [SerializeField] private float valveVolume = 0.6f;
+    [Range(0f, 1f)]
+    [SerializeField] private float pickupVolume = 0.7f;
     [SerializeField] private Vector2 pitchVariation = new Vector2(0.95f, 1.05f);
 
-    [Header("Основні фонові звуки локацій")]
+    [Header("Основні фонові звуки та музика локацій")]
     [SerializeField] private AudioClip hubAmbientClip;
     [Range(0f, 1f)]
     [SerializeField] private float hubAmbientVolume = 0.16f;
+    [SerializeField] private AudioClip hubMusicClip;
+    [Range(0f, 1f)]
+    [SerializeField] private float hubMusicVolume = 0.24f;
 
     [SerializeField] private AudioClip windmillsAmbientClip;
     [Range(0f, 1f)]
@@ -56,6 +76,15 @@ public class LocationAudioManager : MonoBehaviour
 
     private readonly List<LocationChannel> locationChannels = new List<LocationChannel>();
     private readonly Dictionary<Door, DoorState> trackedDoors = new Dictionary<Door, DoorState>();
+    private readonly List<ValveAudioState> trackedValves = new List<ValveAudioState>();
+    private volatile bool pendingWrongPasswordSfx;
+    private float lastWrongPasswordTime = -10f;
+
+    private InventorySystem trackedInventory;
+    private int lastInventoryTotalCount;
+    private CarrySystem trackedCarrySystem;
+    private bool wasHoldingCarryable;
+    private float lastPickupSfxTime = -10f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -92,50 +121,68 @@ public class LocationAudioManager : MonoBehaviour
         if (doorCloseClip == null) doorCloseClip = Resources.Load<AudioClip>("Audio/sfx_door_close");
         if (doorUnlockClip == null) doorUnlockClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_unlock");
         if (armoredDoorUnlockClip == null) armoredDoorUnlockClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_unlock");
+        if (wrongPasswordClip == null) wrongPasswordClip = Resources.Load<AudioClip>("Audio/sfx_wrong_password");
+        if (valveTurnClip == null) valveTurnClip = Resources.Load<AudioClip>("Audio/sfx_valve_turn");
+        if (itemPickupClip == null) itemPickupClip = Resources.Load<AudioClip>("Audio/sfx_item_pickup");
 
         if (hubAmbientClip == null) hubAmbientClip = Resources.Load<AudioClip>("Audio/ambient_hub_layer");
+        if (hubMusicClip == null) hubMusicClip = Resources.Load<AudioClip>("Audio/music_hub_ambient");
         if (windmillsAmbientClip == null) windmillsAmbientClip = Resources.Load<AudioClip>("Audio/ambient_windmills_layer");
         if (dreamcoreAmbientClip == null) dreamcoreAmbientClip = Resources.Load<AudioClip>("Audio/ambient_dreamcore_layer");
 
-        AddLocationChannel("Hub", hubAmbientClip, hubAmbientVolume);
-        AddLocationChannel("Windmills", windmillsAmbientClip, windmillsAmbientVolume);
-        AddLocationChannel("DreamCore", dreamcoreAmbientClip, dreamcoreAmbientVolume);
+        AddLocationChannel("Hub", hubAmbientClip, hubAmbientVolume, "Ambient_Hub");
+        AddLocationChannel("Hub", hubMusicClip, hubMusicVolume, "Music_Hub");
+        AddLocationChannel("Windmills", windmillsAmbientClip, windmillsAmbientVolume, "Ambient_Windmills");
+        AddLocationChannel("DreamCore", dreamcoreAmbientClip, dreamcoreAmbientVolume, "Ambient_DreamCore");
     }
 
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
         ArmoredDoorController.OnDoorUnlocked += HandleArmoredDoorUnlocked;
+        PaperPickup.OnCollected += HandlePaperCollected;
+        Application.logMessageReceived += HandleLogMessage;
+        BindPlayerPickupSystems();
     }
 
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         ArmoredDoorController.OnDoorUnlocked -= HandleArmoredDoorUnlocked;
+        PaperPickup.OnCollected -= HandlePaperCollected;
+        Application.logMessageReceived -= HandleLogMessage;
+        UnbindPlayerPickupSystems();
     }
 
     private void Start()
     {
         RefreshTrackedDoors();
+        RefreshTrackedValves();
+        BindPlayerPickupSystems();
         currentLocationScene = DetectPlayerLocationScene();
     }
 
     private void Update()
     {
+        UpdatePendingKeypadSfx();
+        UpdateCarryPickupSound();
         UpdateDoorSounds();
+        UpdateValveSounds();
         UpdateLocationAmbients();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         RefreshTrackedDoors();
+        RefreshTrackedValves();
+        BindPlayerPickupSystems();
     }
 
-    private void AddLocationChannel(string sceneName, AudioClip clip, float targetVol)
+    private void AddLocationChannel(string sceneName, AudioClip clip, float targetVol, string channelName = null)
     {
         if (clip == null) return;
 
-        GameObject chObj = new GameObject("Ambient_" + sceneName);
+        GameObject chObj = new GameObject(string.IsNullOrEmpty(channelName) ? "Ambient_" + sceneName : channelName);
         chObj.transform.SetParent(transform, false);
 
         AudioSource src = chObj.AddComponent<AudioSource>();
@@ -302,6 +349,216 @@ public class LocationAudioManager : MonoBehaviour
             uiSfxSource.pitch = Random.Range(pitchVariation.x, pitchVariation.y);
             uiSfxSource.PlayOneShot(armoredDoorUnlockClip, doorVolume);
         }
+    }
+
+    private void HandleLogMessage(string condition, string stackTrace, LogType type)
+    {
+        if (!string.IsNullOrEmpty(condition) &&
+            condition.Contains("[Keypad ") &&
+            condition.Contains("Неправильний код:"))
+        {
+            pendingWrongPasswordSfx = true;
+        }
+    }
+
+    private void UpdatePendingKeypadSfx()
+    {
+        if (!pendingWrongPasswordSfx) return;
+        pendingWrongPasswordSfx = false;
+
+        if (Time.unscaledTime - lastWrongPasswordTime < 0.25f) return;
+        lastWrongPasswordTime = Time.unscaledTime;
+
+        if (wrongPasswordClip != null && uiSfxSource != null)
+        {
+            uiSfxSource.pitch = 1f;
+            uiSfxSource.PlayOneShot(wrongPasswordClip, wrongPasswordVolume);
+        }
+    }
+
+    private void RefreshTrackedValves()
+    {
+        if (valveTurnClip == null) return;
+
+        ArmoredDoorController[] armoredDoors = FindObjectsByType<ArmoredDoorController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < armoredDoors.Length; i++)
+        {
+            ArmoredDoorController door = armoredDoors[i];
+            if (door == null) continue;
+
+            bool alreadyTracked = false;
+            for (int j = 0; j < trackedValves.Count; j++)
+            {
+                if (trackedValves[j].door == door)
+                {
+                    alreadyTracked = true;
+                    break;
+                }
+            }
+            if (alreadyTracked) continue;
+
+            ArmoredDoorValve valve = door.GetComponentInChildren<ArmoredDoorValve>(true);
+            Vector3 soundPos = valve != null ? valve.transform.position : door.transform.position;
+
+            GameObject valveSfxObj = new GameObject($"ValveAudio_{door.DoorId}");
+            valveSfxObj.transform.SetParent(transform, false);
+            valveSfxObj.transform.position = soundPos;
+
+            AudioSource src = valveSfxObj.AddComponent<AudioSource>();
+            src.clip = valveTurnClip;
+            src.loop = true;
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = 1.5f;
+            src.maxDistance = 18f;
+            src.volume = 0f;
+
+            trackedValves.Add(new ValveAudioState
+            {
+                door = door,
+                source = src,
+                lastValveProgress = door.ValveProgress,
+                stopGraceTimer = 0f
+            });
+        }
+    }
+
+    private void UpdateValveSounds()
+    {
+        if (trackedValves.Count == 0 || valveTurnClip == null) return;
+
+        for (int i = trackedValves.Count - 1; i >= 0; i--)
+        {
+            ValveAudioState state = trackedValves[i];
+            if (state.door == null || state.source == null)
+            {
+                if (state.source != null) Destroy(state.source.gameObject);
+                trackedValves.RemoveAt(i);
+                continue;
+            }
+
+            float currentProgress = state.door.ValveProgress;
+            float delta = Mathf.Abs(currentProgress - state.lastValveProgress);
+            state.lastValveProgress = currentProgress;
+
+            if (delta > 0.0005f)
+            {
+                state.stopGraceTimer = 0.14f;
+            }
+            else if (state.stopGraceTimer > 0f)
+            {
+                state.stopGraceTimer -= Time.deltaTime;
+            }
+
+            bool isTurning = state.stopGraceTimer > 0f;
+            float targetVol = isTurning ? valveVolume : 0f;
+
+            if (isTurning && !state.source.isPlaying)
+            {
+                state.source.Play();
+            }
+
+            state.source.volume = Mathf.MoveTowards(state.source.volume, targetVol, Time.deltaTime * 8f);
+            state.source.pitch = Mathf.Lerp(0.95f, 1.06f, Mathf.Clamp01(delta * 120f));
+
+            if (!isTurning && state.source.volume <= 0.001f && state.source.isPlaying)
+            {
+                state.source.Pause();
+            }
+        }
+    }
+
+    // ---- Підбирання предметів та сміття ----
+
+    private void BindPlayerPickupSystems()
+    {
+        if (trackedInventory == null)
+        {
+            trackedInventory = FindFirstObjectByType<InventorySystem>();
+            if (trackedInventory != null)
+            {
+                lastInventoryTotalCount = GetTotalInventoryAmount(trackedInventory);
+                trackedInventory.OnInventoryChanged += HandleInventoryChanged;
+            }
+        }
+
+        if (trackedCarrySystem == null)
+        {
+            trackedCarrySystem = FindFirstObjectByType<CarrySystem>();
+            if (trackedCarrySystem != null)
+            {
+                wasHoldingCarryable = trackedCarrySystem.IsHolding;
+            }
+        }
+    }
+
+    private void UnbindPlayerPickupSystems()
+    {
+        if (trackedInventory != null)
+        {
+            trackedInventory.OnInventoryChanged -= HandleInventoryChanged;
+            trackedInventory = null;
+        }
+        trackedCarrySystem = null;
+    }
+
+    private void HandleInventoryChanged()
+    {
+        if (trackedInventory == null) return;
+
+        int newTotal = GetTotalInventoryAmount(trackedInventory);
+        if (newTotal > lastInventoryTotalCount)
+        {
+            PlayItemPickupSound();
+        }
+        lastInventoryTotalCount = newTotal;
+    }
+
+    private static int GetTotalInventoryAmount(InventorySystem inventory)
+    {
+        if (inventory == null) return 0;
+
+        int total = 0;
+        for (int i = 0; i < inventory.SlotCount; i++)
+        {
+            InventorySystem.Slot slot = inventory.GetSlot(i);
+            if (slot.item != null) total += slot.amount;
+        }
+        return total;
+    }
+
+    private void HandlePaperCollected(PaperPickup paper)
+    {
+        PlayItemPickupSound();
+    }
+
+    private void UpdateCarryPickupSound()
+    {
+        if (trackedCarrySystem == null)
+        {
+            trackedCarrySystem = FindFirstObjectByType<CarrySystem>();
+            if (trackedCarrySystem == null) return;
+            wasHoldingCarryable = trackedCarrySystem.IsHolding;
+            return;
+        }
+
+        bool isHoldingNow = trackedCarrySystem.IsHolding;
+        if (!wasHoldingCarryable && isHoldingNow)
+        {
+            PlayItemPickupSound();
+        }
+        wasHoldingCarryable = isHoldingNow;
+    }
+
+    private void PlayItemPickupSound()
+    {
+        if (itemPickupClip == null || uiSfxSource == null) return;
+        if (Time.unscaledTime - lastPickupSfxTime < 0.08f) return;
+
+        lastPickupSfxTime = Time.unscaledTime;
+        uiSfxSource.pitch = Random.Range(pitchVariation.x, pitchVariation.y);
+        uiSfxSource.PlayOneShot(itemPickupClip, pickupVolume);
     }
 
     private void PlaySfxAtPoint(AudioClip clip, Vector3 position, float volume, float maxDistance)

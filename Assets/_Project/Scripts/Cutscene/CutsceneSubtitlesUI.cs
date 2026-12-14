@@ -44,9 +44,13 @@ public class CutsceneSubtitlesUI : MonoBehaviour
     [Min(1)]
     [SerializeField] private int charsPerSound = 2;
 
-    [Header("Налаштування анімації")]
+    [Header("Налаштування анімації та тексту")]
     [SerializeField] private float fadeDuration = 0.2f;
     [SerializeField] private bool hideOnAwake = true;
+    [Tooltip("Якщо > 0, задає розмір шрифту субтитрів під час запуску.")]
+    [SerializeField] private float fontSizeOverride = 28f;
+    [Tooltip("Автоматично застосовує очищений текст передісторії без дужок та вказання мовців.")]
+    [SerializeField] private bool useCleanBackstoryDefaults = true;
 
     [Header("Список субтитрів")]
     [SerializeField] private List<SubtitleLine> lines = new List<SubtitleLine>();
@@ -72,9 +76,48 @@ public class CutsceneSubtitlesUI : MonoBehaviour
         typeAudioSource.loop = false;
         typeAudioSource.spatialBlend = 0f;
 
+        ApplyTextAndBackstorySettings();
+
         if (hideOnAwake)
         {
             HideImmediate();
+        }
+    }
+
+    private void ApplyTextAndBackstorySettings()
+    {
+        if (subtitleText != null)
+        {
+            subtitleText.alignment = TextAlignmentOptions.Center;
+
+            if (fontSizeOverride > 0f)
+            {
+                subtitleText.fontSize = fontSizeOverride;
+
+                RectTransform panelRt = subtitleText.transform.parent as RectTransform;
+                if (panelRt != null)
+                {
+                    panelRt.sizeDelta = new Vector2(
+                        Mathf.Max(panelRt.sizeDelta.x, 960f),
+                        Mathf.Max(panelRt.sizeDelta.y, 100f));
+                }
+            }
+        }
+
+        if (useCleanBackstoryDefaults)
+        {
+            lines = new List<SubtitleLine>
+            {
+                new SubtitleLine { text = "Нарешті дістався. Стара нафтобаза... і ні душі навколо.", delayBefore = 0.4f, duration = 2.2f },
+                new SubtitleLine { text = "Оператор OP-8492, прибуття зафіксовано. Зміна розпочинається.", delayBefore = 0.25f, duration = 2.5f },
+                new SubtitleLine { text = "Навколо порожньо, попередньої зміни не видно. Тут точно все гаразд?", delayBefore = 0.25f, duration = 2.3f },
+                new SubtitleLine { text = "Попередній персонал переведено. Зайві питання не передбачені контрактом.", delayBefore = 0.25f, duration = 2.3f },
+                new SubtitleLine { text = "Завдання просте: тримати базу в робочому стані, перевіряти показники та звітувати.", delayBefore = 0.2f, duration = 2.5f },
+                new SubtitleLine { text = "Глушина, залізо й дивний гул під ногами... Але гроші самі себе не зароблять.", delayBefore = 0.3f, duration = 2.3f },
+                new SubtitleLine { text = "Прохід у технічні зони обмежено. Потрібно дотримуватися інструкцій на терміналі.", delayBefore = 0.25f, duration = 2.2f },
+                new SubtitleLine { text = "Зміна розпочалась. Перший список завдань уже чекає в операторській.", delayBefore = 0.2f, duration = 2.3f },
+                new SubtitleLine { text = "Час заходити всередину й братися до роботи.", delayBefore = 0.25f, duration = 2.0f }
+            };
         }
     }
 

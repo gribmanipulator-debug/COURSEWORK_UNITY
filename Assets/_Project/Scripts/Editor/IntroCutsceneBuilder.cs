@@ -127,7 +127,7 @@ public class IntroCutsceneBuilder : Editor
         panelRt.anchorMax = new Vector2(0.5f, 0f);
         panelRt.pivot = new Vector2(0.5f, 0f);
         panelRt.anchoredPosition = new Vector2(0f, 38f);
-        panelRt.sizeDelta = new Vector2(760f, 70f);
+        panelRt.sizeDelta = new Vector2(960f, 100f);
 
         canvasGroup = panelObj.AddComponent<CanvasGroup>();
 
@@ -141,9 +141,9 @@ public class IntroCutsceneBuilder : Editor
 
         TextMeshProUGUI textMesh = textObj.AddComponent<TextMeshProUGUI>();
         if (font != null) textMesh.font = font;
-        textMesh.fontSize = 22f;
+        textMesh.fontSize = 28f;
         textMesh.color = new Color(0.92f, 0.98f, 0.95f, 1f);
-        textMesh.alignment = TextAlignmentOptions.MidlineLeft;
+        textMesh.alignment = TextAlignmentOptions.Center;
         textMesh.textWrappingMode = TextWrappingModes.Normal;
         textMesh.raycastTarget = false;
         textMesh.text = string.Empty;
@@ -178,15 +178,15 @@ public class IntroCutsceneBuilder : Editor
 
         SerializedProperty linesProp = so.FindProperty("lines");
         linesProp.ClearArray();
-        AddSubtitleLine(linesProp, 0, "Марк (думки): «Нарешті дістався. Стара нафтобаза... і ні душі навколо».", 0.4f, 2.2f);
-        AddSubtitleLine(linesProp, 1, "Диспетчер «CENTRAL» (рація, з перешкодами): «Увага. Оператор OP-8492, прибуття зафіксовано. Вітаємо на зміні».", 0.25f, 2.5f);
-        AddSubtitleLine(linesProp, 2, "Марк: «Прийом. Навколо порожньо, попередньої зміни не видно. Тут точно все гаразд?»", 0.25f, 2.3f);
-        AddSubtitleLine(linesProp, 3, "Диспетчер «CENTRAL»: «Попередній персонал переведено. Зайві питання не передбачені контрактом».", 0.25f, 2.3f);
-        AddSubtitleLine(linesProp, 4, "Диспетчер «CENTRAL»: «Твоє завдання просте: тримати базу в робочому стані, перевіряти показники та звітувати».", 0.2f, 2.5f);
-        AddSubtitleLine(linesProp, 5, "Марк (думки): «Глушина, залізо й дивний гул під ногами... Але гроші самі себе не зароблять».", 0.3f, 2.3f);
-        AddSubtitleLine(linesProp, 6, "Диспетчер «CENTRAL»: «Прохід у технічні зони обмежено. Дотримуйся інструкцій на терміналі».", 0.25f, 2.2f);
-        AddSubtitleLine(linesProp, 7, "Диспетчер «CENTRAL»: «Зміна розпочалась. Перший список завдань уже чекає в операторській».", 0.2f, 2.3f);
-        AddSubtitleLine(linesProp, 8, "Марк: «Зрозумів. Заходжу всередину й беруся до роботи».", 0.25f, 2.0f);
+        AddSubtitleLine(linesProp, 0, "Нарешті дістався. Стара нафтобаза... і ні душі навколо.", 0.4f, 2.2f);
+        AddSubtitleLine(linesProp, 1, "Оператор OP-8492, прибуття зафіксовано. Зміна розпочинається.", 0.25f, 2.5f);
+        AddSubtitleLine(linesProp, 2, "Навколо порожньо, попередньої зміни не видно. Тут точно все гаразд?", 0.25f, 2.3f);
+        AddSubtitleLine(linesProp, 3, "Попередній персонал переведено. Зайві питання не передбачені контрактом.", 0.25f, 2.3f);
+        AddSubtitleLine(linesProp, 4, "Завдання просте: тримати базу в робочому стані, перевіряти показники та звітувати.", 0.2f, 2.5f);
+        AddSubtitleLine(linesProp, 5, "Глушина, залізо й дивний гул під ногами... Але гроші самі себе не зароблять.", 0.3f, 2.3f);
+        AddSubtitleLine(linesProp, 6, "Прохід у технічні зони обмежено. Потрібно дотримуватися інструкцій на терміналі.", 0.25f, 2.2f);
+        AddSubtitleLine(linesProp, 7, "Зміна розпочалась. Перший список завдань уже чекає в операторській.", 0.2f, 2.3f);
+        AddSubtitleLine(linesProp, 8, "Час заходити всередину й братися до роботи.", 0.25f, 2.0f);
 
         so.ApplyModifiedPropertiesWithoutUndo();
     }
