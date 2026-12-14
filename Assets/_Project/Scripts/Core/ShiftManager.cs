@@ -1,11 +1,13 @@
-﻿using System;
+﻿using NUnit.Framework.Interfaces;
+using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum ShiftPhase { Idle, Running, Finished }
 
 // На Managers у Hub. Починає зміни, скидає все потрібне, веде стрес від роботи й подій,
-// вирішує, коли відкрити звіт, і звіряє звіт із журналом.
+// вирішує, коли відкрити звіт, звіряє звіт із журналом і влаштовує зрив, коли стрес доходить до кінця.
 public class ShiftManager : MonoBehaviour
 {
     public static ShiftManager Instance { get; private set; }
@@ -15,7 +17,7 @@ public class ShiftManager : MonoBehaviour
 
     [Tooltip("Елемент 0 = зміна 1, елемент 1 = зміна 2 тощо")]
     [SerializeField] private ShiftDefinition[] shifts;
-    [Tooltip("З якої зміни починається гра. Змініть число, щоб одразу запустити потрібну зміну. Те саме число поставте в DoorCodeManager")]
+    [Tooltip("З якої зміни починається гра. Змініть число, щоб одразу запустити потрібну зміну")]
     [SerializeField] private int startShift = 1;
 
     [Header("Системи")]
@@ -42,8 +44,21 @@ public class ShiftManager : MonoBehaviour
     [Tooltip("Необов'язково: порожній об'єкт біля столу. Гравець ставиться сюди, коли керування вільне")]
     [SerializeField] private Transform deskSpawn;
     [Tooltip("Яка частка стресу лишається на новій зміні (0 = скинути повністю)")]
-    [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.4f;
+    [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.3f;
     [SerializeField] private float reportCheckInterval = 0.25f;
+
+    [Header("Зрив: стрес дійшов до кінця, зміна починається заново")]
+    [Tooltip("Рівень стресу, з якого починається відлік зриву")]
+    [SerializeField, Range(0.5f, 1f)] private float breakdownThreshold = 0.99f;
+    [Tooltip("Скільки секунд стрес має триматися на максимумі, щоб стався зрив. Це шанс встигнути в Дрімкор")]
+    [SerializeField] private float breakdownHoldSeconds = 4f;
+    [Tooltip("Стрес на початку повторної спроби")]
+    [SerializeField, Range(0f, 1f)] private float stressAfterBreakdown = 0.2f;
+    [SerializeField] private float fadeOutSeconds = 2f;
+    [SerializeField] private float messageSeconds = 2.5f;
+    [SerializeField] private float fadeInSeconds = 2f;
+    [TextArea(2, 4)]
+    [SerializeField] private string breakdownMessage = "СТРЕС КРИТИЧНИЙ.\nОПЕРАТОР ВТРАТИВ ПРИТОМНІСТЬ.\nЗМІНА ПОЧИНАЄТЬСЯ ЗАНОВО.";
 
     [Header("Тестування")]
     [Tooltip("Для ПКМ-меню 'Debug: почати зміну' у Play Mode")]
@@ -61,13 +76,15 @@ public class ShiftManager : MonoBehaviour
     public string ReportBlockReason { get; private set; } = "";
     public int ShiftCount => shifts != null ? shifts.Length : 0;
 
-    // Скільки разів гравець заперечив справжній контакт з ангелом (для кінцівки)
-    public int AngelHelpCount { get; private set; }
-    public bool AngelHelped => AngelHelpCount > 0;
+    // Скільки разів гравець заперечив справжній контакт з ангелом (для кінцівки). Переживає повторний запуск зміни
+    public int AngelHelpCount => RunState.AngelHelpCount;
+    public bool AngelHelped => RunState.AngelHelpCount > 0;
 
     private int sessionSeed;
     private float nextCheck;
     private bool pendingAngelHelp;
+    private bool breakingDown;
+    private float breakdownTimer;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -82,7 +99,9 @@ public class ShiftManager : MonoBehaviour
 
         Instance = this;
         sessionSeed = Environment.TickCount;
-        CurrentShift = Mathf.Clamp(startShift, 1, Mathf.Max(ShiftCount, 1));
+        CurrentShift = RunState.Restarting
+            ? RunState.ResumeShift
+            : Mathf.Clamp(startShift, 1, Mathf.Max(ShiftCount, 1));
     }
 
     private void OnEnable()
@@ -110,13 +129,20 @@ public class ShiftManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    private void Start() => BeginShift(startShift);
+    private void Start()
+    {
+        bool restarting = RunState.Restarting;
+        BeginShift(restarting ? RunState.ResumeShift : startShift);
+
+        if (restarting) StartCoroutine(AfterRestartRoutine());
+    }
 
     private void Update()
     {
-        if (Phase != ShiftPhase.Running) return;
+        if (Phase != ShiftPhase.Running || breakingDown) return;
 
         ApplyStressOverTime();
+        CheckBreakdown();
 
         if (Time.time < nextCheck) return;
         nextCheck = Time.time + reportCheckInterval;
@@ -138,7 +164,6 @@ public class ShiftManager : MonoBehaviour
         }
 
         shift = Mathf.Clamp(shift, 1, shifts.Length);
-        Debug.Log($"[ShiftManager] Починається зміна {shift}");
         ShiftDefinition def = shifts[shift - 1];
         if (def == null)
         {
@@ -150,11 +175,12 @@ public class ShiftManager : MonoBehaviour
         Current = def;
         Phase = ShiftPhase.Running;
         pendingAngelHelp = false;
+        breakdownTimer = 0f;
         SetReportAvailable(false, "ЗАВДАННЯ НЕ ВИКОНАНО");
 
         int seed = unchecked(sessionSeed * 31 + shift * 7919);
 
-        // Коди генеруються один раз за гру. Тут лише передаємо номер зміни
+        // Паролі генеруються один раз за гру (DoorCodeManager.Awake). Тут лише передаємо номер зміни
         if (DoorCodeManager.Instance != null) DoorCodeManager.Instance.SetCurrentShift(shift);
 
         if (log != null) log.Begin(shift);
@@ -183,13 +209,11 @@ public class ShiftManager : MonoBehaviour
             return false;
         }
 
-        if (Phase != ShiftPhase.Running) return false;
-
         if (pendingAngelHelp)
         {
-            AngelHelpCount++;
+            RunState.AngelHelpCount++;
             pendingAngelHelp = false;
-            Debug.Log($"[ShiftManager] Гравець заперечив контакт з ангелом. AngelHelpCount = {AngelHelpCount}", this);
+            Debug.Log($"[ShiftManager] Гравець заперечив контакт з ангелом. AngelHelpCount = {RunState.AngelHelpCount}", this);
         }
 
         OnShiftFinished?.Invoke(CurrentShift);
@@ -289,6 +313,63 @@ public class ShiftManager : MonoBehaviour
         PlayerStress.Instance.AddStress(Current.paperStress);
     }
 
+    // ---- Зрив ----
+
+    // Відлік іде, поки стрес на максимумі; якщо гравець вчасно знизив його, відлік повільно спадає
+    private void CheckBreakdown()
+    {
+        PlayerStress stress = PlayerStress.Instance;
+        if (stress == null) return;
+
+        if (stress.currentStress >= breakdownThreshold)
+            breakdownTimer += Time.deltaTime;
+        else
+            breakdownTimer = Mathf.Max(0f, breakdownTimer - Time.deltaTime * 2f);
+
+        if (breakdownTimer >= breakdownHoldSeconds) StartCoroutine(BreakdownRoutine());
+    }
+
+    // Екран гасне, гравець бачить повідомлення, потім Hub завантажується заново (Single).
+    // Це гарантовано закриває всі двері, виміри, сеанси клавіатури/терміналу й предмети в руках.
+    private IEnumerator BreakdownRoutine()
+    {
+        breakingDown = true;
+
+        if (PlayerControlLock.Instance != null) PlayerControlLock.Instance.Lock(this, false);
+
+        ScreenFader fader = ScreenFader.Instance;
+        if (fader != null)
+        {
+            fader.SetText(breakdownMessage);
+            yield return fader.FadeTo(1f, fadeOutSeconds);
+            yield return new WaitForSecondsRealtime(messageSeconds);
+        }
+
+        RunState.Restarting = true;
+        RunState.ResumeShift = CurrentShift;
+        DimensionObjectState.Clear();
+
+        SceneManager.LoadScene(gameObject.scene.name, LoadSceneMode.Single);
+    }
+
+    // Після перезавантаження: стрес на заданий рівень, потім екран світлішає
+    private IEnumerator AfterRestartRoutine()
+    {
+        PlayerStress stress = PlayerStress.Instance;
+        if (stress != null) stress.SetStress(stressAfterBreakdown);
+
+        ScreenFader fader = ScreenFader.Instance;
+        if (fader != null)
+        {
+            fader.SetText($"ЗМІНА {CurrentShift}\nПОВТОРНИЙ ЗАПУСК");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return fader.FadeTo(0f, fadeInSeconds);
+            fader.SetText("");
+        }
+
+        RunState.Restarting = false;
+    }
+
     private IEnumerator PlaceAtDesk()
     {
         if (deskSpawn == null) yield break;
@@ -344,6 +425,12 @@ public class ShiftManager : MonoBehaviour
     {
         if (!Application.isPlaying || scheduler == null) return;
         Debug.Log($"[ShiftManager] Закрито подій: {scheduler.ForceResolveAll()}", this);
+    }
+
+    [ContextMenu("Debug: стрес на максимум (перевірка зриву)")]
+    private void DebugMaxStress()
+    {
+        if (Application.isPlaying && PlayerStress.Instance != null) PlayerStress.Instance.SetStress(1f);
     }
 
     [ContextMenu("Debug: чому звіт заблоковано")]

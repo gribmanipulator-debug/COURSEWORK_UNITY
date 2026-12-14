@@ -75,6 +75,7 @@ public class PauseMenuController : MonoBehaviour
 
         BindButtons();
         LoadSavedSettings();
+        if (RunState.Restarting) hasStartedGame = true;
     }
 
     private void Start()

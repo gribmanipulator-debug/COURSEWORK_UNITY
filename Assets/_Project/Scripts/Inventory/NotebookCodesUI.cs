@@ -1,42 +1,56 @@
-using System.Collections;
+п»їusing System.Collections;
 using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Блокнот оператора: показує пароли дверей, які гравець уже розшифрував.
-// Відкривається клавішею Tab і сам спливає на кілька секунд, коли записано новий пароль.
-// Клавіша читається напряму з Keyboard.current, окремої дії в Input Actions не потрібно.
 public class NotebookCodesUI : MonoBehaviour
 {
-    [Tooltip("Панель блокнота (Image зі спрайтом листка) на Canvas")]
+    [Tooltip("РџР°РЅРµР»СЊ Р±Р»РѕРєРЅРѕС‚Р° (Image Р·С– СЃРїСЂР°Р№С‚РѕРј Р»РёСЃС‚РєР°) РЅР° Canvas")]
     [SerializeField] private GameObject panel;
     [SerializeField] private TMP_Text text;
 
-    [Header("Які двері показувати (порядок = порядок рядків)")]
-    [SerializeField] private string[] doorIds = { "Dreamcore", "Windmills", "Street", "Secret" };
-    [SerializeField] private string[] titles = { "ДРІМКОР", "ВІТРЯКИ", "МІСТО", "СЕКРЕТНА" };
+    [Header("РџСЂРµРґРјРµС‚ Р±Р»РѕРєРЅРѕС‚")]
+    [Tooltip("InventorySystem Р· РѕР±'С”РєС‚Р° Player")]
+    [SerializeField] private InventorySystem inventory;
+    [Tooltip("РђСЃРµС‚ ItemData Р±Р»РѕРєРЅРѕС‚Р°")]
+    [SerializeField] private ItemData notebookItem;
 
-    [Header("Поведінка")]
-    [Tooltip("Скільки секунд блокнот сам тримається відкритим після нового запису. 0 = не відкриватись")]
+    [Header("РЇРєС– РґРІРµСЂС– РїРѕРєР°Р·СѓРІР°С‚Рё (РїРѕСЂСЏРґРѕРє = РїРѕСЂСЏРґРѕРє СЂСЏРґРєС–РІ)")]
+    [SerializeField] private string[] doorIds = { "Dreamcore", "Windmills", "Street" };
+    [SerializeField] private string[] titles = { "Р”Р Р†РњРљРћР ", "Р’Р†РўР РЇРљР", "РњР†РЎРўРћ" };
+
+    [Header("РџРѕРІРµРґС–РЅРєР°")]
+    [Tooltip("РЎРєС–Р»СЊРєРё СЃРµРєСѓРЅРґ Р±Р»РѕРєРЅРѕС‚ СЃР°Рј С‚СЂРёРјР°С”С‚СЊСЃСЏ РІС–РґРєСЂРёС‚РёРј РїС–СЃР»СЏ РЅРѕРІРѕРіРѕ Р·Р°РїРёСЃСѓ. 0 = РЅРµ РІС–РґРєСЂРёРІР°С‚РёСЃСЊ")]
     [SerializeField] private float showOnRevealSeconds = 4f;
 
-    [Header("Звук запису (необов'язково)")]
+    [Header("Р—РІСѓРє Р·Р°РїРёСЃСѓ (РЅРµРѕР±РѕРІ'СЏР·РєРѕРІРѕ)")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip writeClip;
 
     private Coroutine autoHide;
     private bool hooked;
 
+    private bool HasNotebook => inventory != null && inventory.HasItem(notebookItem);
+
     private void Awake()
     {
         if (panel != null) panel.SetActive(false);
+
+        if (inventory == null || notebookItem == null)
+            Debug.LogError("[Notebook] РќРµ РїСЂРёР·РЅР°С‡РµРЅРѕ Inventory Р°Р±Рѕ Notebook Item.", this);
     }
 
-    private void OnEnable() => Hook();
+    private void OnEnable()
+    {
+        if (inventory != null) inventory.OnInventoryChanged += HandleInventoryChanged;
+        Hook();
+    }
 
     private void OnDisable()
     {
+        if (inventory != null) inventory.OnInventoryChanged -= HandleInventoryChanged;
+
         if (hooked && DoorCodeManager.Instance != null)
             DoorCodeManager.Instance.OnCodeRevealed -= HandleRevealed;
         hooked = false;
@@ -44,7 +58,7 @@ public class NotebookCodesUI : MonoBehaviour
 
     private void Start()
     {
-        Hook();
+        //Hook();
         Refresh();
     }
 
@@ -53,7 +67,6 @@ public class NotebookCodesUI : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) Toggle();
     }
 
-    // DoorCodeManager може з'явитись пізніше за OnEnable, тому підписка ліниво
     private void Hook()
     {
         if (hooked || DoorCodeManager.Instance == null) return;
@@ -64,15 +77,28 @@ public class NotebookCodesUI : MonoBehaviour
     private void Toggle()
     {
         if (panel == null) return;
+        if (!panel.activeSelf && !HasNotebook) return;
 
         CancelAutoHide();
         panel.SetActive(!panel.activeSelf);
         if (panel.activeSelf) Refresh();
     }
 
+    // РЇРєС‰Рѕ Р±Р»РѕРєРЅРѕС‚ РІРёРєРёРЅСѓР»Рё, РїР°РЅРµР»СЊ Р·Р°РєСЂРёРІР°С”С‚СЊСЃСЏ
+    private void HandleInventoryChanged()
+    {
+        if (HasNotebook || panel == null) return;
+
+        CancelAutoHide();
+        panel.SetActive(false);
+    }
+
     private void HandleRevealed(string doorId)
     {
         Refresh();
+
+        // Р‘РµР· Р±Р»РѕРєРЅРѕС‚Р° РЅРµ РїРѕРєР°Р·СѓС”РјРѕ РїР°РЅРµР»СЊ С– РЅРµ РіСЂР°С”РјРѕ Р·РІСѓРє Р·Р°РїРёСЃСѓ
+        if (!HasNotebook) return;
 
         if (audioSource != null && writeClip != null) audioSource.PlayOneShot(writeClip);
 
@@ -98,13 +124,12 @@ public class NotebookCodesUI : MonoBehaviour
         autoHide = null;
     }
 
-    // Можна викликати й ззовні, якщо у вас уже є свій блокнот
     public void Refresh()
     {
         if (text == null) return;
 
         var sb = new StringBuilder();
-        sb.AppendLine("ЗАПИСНИК ОПЕРАТОРА");
+        sb.AppendLine("Р—РђРџРРЎРќРРљ РћРџР•Р РђРўРћР Рђ");
         sb.AppendLine();
 
         bool any = false;
@@ -121,8 +146,6 @@ public class NotebookCodesUI : MonoBehaviour
                 sb.AppendLine($"{title}:  {string.Join("  ", code.ToCharArray())}");
             }
         }
-
-        if (!any) sb.AppendLine("...");
 
         text.text = sb.ToString();
     }

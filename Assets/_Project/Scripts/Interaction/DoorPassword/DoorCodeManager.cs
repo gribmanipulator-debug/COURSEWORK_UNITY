@@ -58,8 +58,19 @@ public class DoorCodeManager : MonoBehaviour
 
         Instance = this;
 
-        SessionSeed = randomizeEachLaunch ? Environment.TickCount : baseSeed;
-        GenerateForShift(startShift);
+        if (RunState.HasSession)
+        {
+            // повторний запуск зміни: ті самі паролі й ті самі розшифровані двері
+            SessionSeed = RunState.SessionSeed;
+            GenerateForShift(RunState.CodesShiftIndex);
+            foreach (string id in RunState.Revealed) revealed.Add(id);
+        }
+        else
+        {
+            SessionSeed = randomizeEachLaunch ? Environment.TickCount : baseSeed;
+            GenerateForShift(startShift);
+            RunState.BeginSession(SessionSeed, startShift);
+        }
     }
 
     private void OnDestroy()
@@ -203,6 +214,7 @@ public class DoorCodeManager : MonoBehaviour
     public void Reveal(string doorId)
     {
         if (!codes.ContainsKey(doorId) || !revealed.Add(doorId)) return;
+        RunState.Revealed.Add(doorId);
         OnCodeRevealed?.Invoke(doorId);
     }
 
