@@ -4,7 +4,7 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Генератор меню паузи за макетом Figma в активній сцені.
+/// Генератор Головного меню та Меню паузи (ESC) за макетами Figma в активній сцені.
 /// Запуск: меню вгорі Unity -> Echo-OS -> Створити меню паузи (ESC)
 /// </summary>
 public class PauseMenuBuilder : Editor
@@ -31,7 +31,7 @@ public class PauseMenuBuilder : Editor
 
         // 1. Canvas
         GameObject canvasObj = new GameObject("Canvas_PauseMenu");
-        Undo.RegisterCreatedObjectUndo(canvasObj, "Create Pause Menu");
+        Undo.RegisterCreatedObjectUndo(canvasObj, "Create Pause & Main Menu");
 
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -45,7 +45,7 @@ public class PauseMenuBuilder : Editor
         canvasObj.AddComponent<GraphicRaycaster>();
         PauseMenuController controller = canvasObj.AddComponent<PauseMenuController>();
 
-        // 2. Root Overlay (вмикається/вимикається при натисканні ESC)
+        // 2. Root Overlay (вмикається/вимикається при паузі або головному меню)
         GameObject rootObj = CreateUIObject("PauseRoot", canvasObj.transform);
         StretchFull(rootObj.GetComponent<RectTransform>());
         Image backdrop = rootObj.AddComponent<Image>();
@@ -60,29 +60,27 @@ public class PauseMenuBuilder : Editor
         frameRt.offsetMax = new Vector2(-76, -66);
         CreateBorderLines(frameObj.transform, FrameBorderColor, 2f);
 
-        // 4. Контейнер кнопок зліва
-        GameObject buttonsObj = CreateUIObject("Panel_Buttons", frameObj.transform);
-        RectTransform buttonsRt = buttonsObj.GetComponent<RectTransform>();
-        buttonsRt.anchorMin = new Vector2(0f, 0.5f);
-        buttonsRt.anchorMax = new Vector2(0f, 0.5f);
-        buttonsRt.pivot = new Vector2(0f, 0.5f);
-        buttonsRt.anchoredPosition = new Vector2(150f, 0f);
-        buttonsRt.sizeDelta = new Vector2(520f, 340f);
+        // 4A. Контейнер кнопок ГОЛОВНОГО МЕНЮ (3 без збереження, 4 зі збереженням — за макетами Figma)
+        GameObject mainMenuObj = CreateUIObject("Panel_MainMenuButtons", frameObj.transform);
+        ConfigureLeftButtonsContainer(mainMenuObj.GetComponent<RectTransform>(), 340f);
 
-        VerticalLayoutGroup vlg = buttonsObj.AddComponent<VerticalLayoutGroup>();
-        vlg.spacing = 24f;
-        vlg.childAlignment = TextAnchor.MiddleLeft;
-        vlg.childControlWidth = true;
-        vlg.childControlHeight = false;
-        vlg.childForceExpandWidth = true;
-        vlg.childForceExpandHeight = false;
+        Button btnStartShift = CreateFigmaButton("Btn_NewShift", "[НОВА ЗМІНА]", mainMenuObj.transform, font);
+        Button btnContinueShift = CreateFigmaButton("Btn_ContinueShift", "[ПРОДОВЖИТИ ЗМІНУ]", mainMenuObj.transform, font);
+        btnContinueShift.gameObject.SetActive(false);
+        Button btnMainMenuSettings = CreateFigmaButton("Btn_MainMenuSettings", "[НАЛАШТУВАННЯ]", mainMenuObj.transform, font);
+        Button btnMainMenuSaveQuit = CreateFigmaButton("Btn_MainMenuSaveAndQuit", "[ЗБЕРЕГТИ ТА ВИЙТИ]", mainMenuObj.transform, font);
+        mainMenuObj.SetActive(false);
+
+        // 4B. Контейнер кнопок ПАУЗИ (4 кнопки — за 2-м макетом Figma)
+        GameObject buttonsObj = CreateUIObject("Panel_Buttons", frameObj.transform);
+        ConfigureLeftButtonsContainer(buttonsObj.GetComponent<RectTransform>(), 340f);
 
         Button btnResume = CreateFigmaButton("Btn_Resume", "[ПРОДОВЖИТИ]", buttonsObj.transform, font);
         Button btnSettings = CreateFigmaButton("Btn_Settings", "[НАЛАШТУВАННЯ]", buttonsObj.transform, font);
         Button btnMainMenu = CreateFigmaButton("Btn_MainMenu", "[ГОЛОВНЕ МЕНЮ]", buttonsObj.transform, font);
         Button btnSaveQuit = CreateFigmaButton("Btn_SaveAndQuit", "[ЗБЕРЕГТИ ТА ВИЙТИ]", buttonsObj.transform, font);
 
-        // 5. Панель налаштувань (прихована на старті)
+        // 5. Панель налаштувань (спільна для обох меню, прихована на старті)
         GameObject settingsObj = CreateUIObject("Panel_Settings", frameObj.transform);
         RectTransform settingsRt = settingsObj.GetComponent<RectTransform>();
         settingsRt.anchorMin = new Vector2(0f, 0.5f);
@@ -136,11 +134,19 @@ public class PauseMenuBuilder : Editor
         SerializedObject so = new SerializedObject(controller);
         so.FindProperty("pauseRoot").objectReferenceValue = rootObj;
         so.FindProperty("buttonsContainer").objectReferenceValue = buttonsObj;
+        so.FindProperty("mainMenuButtonsContainer").objectReferenceValue = mainMenuObj;
         so.FindProperty("settingsPanel").objectReferenceValue = settingsObj;
+
+        so.FindProperty("btnStartShift").objectReferenceValue = btnStartShift;
+        so.FindProperty("btnContinueShift").objectReferenceValue = btnContinueShift;
+        so.FindProperty("btnMainMenuSettings").objectReferenceValue = btnMainMenuSettings;
+        so.FindProperty("btnMainMenuSaveQuit").objectReferenceValue = btnMainMenuSaveQuit;
+
         so.FindProperty("btnResume").objectReferenceValue = btnResume;
         so.FindProperty("btnSettings").objectReferenceValue = btnSettings;
         so.FindProperty("btnMainMenu").objectReferenceValue = btnMainMenu;
         so.FindProperty("btnSaveAndQuit").objectReferenceValue = btnSaveQuit;
+
         so.FindProperty("sliderVolume").objectReferenceValue = volSlider;
         so.FindProperty("textVolumeValue").objectReferenceValue = volText;
         so.FindProperty("sliderSensitivity").objectReferenceValue = sensSlider;
@@ -149,7 +155,24 @@ public class PauseMenuBuilder : Editor
         so.ApplyModifiedProperties();
 
         Selection.activeGameObject = canvasObj;
-        Debug.Log("<color=#00FF88>[Echo-OS]</color> Canvas_PauseMenu успішно створено за макетом Figma!");
+        Debug.Log("<color=#00FF88>[Echo-OS]</color> Canvas_PauseMenu (Головне меню + Пауза) успішно створено за макетами Figma!");
+    }
+
+    private static void ConfigureLeftButtonsContainer(RectTransform buttonsRt, float height)
+    {
+        buttonsRt.anchorMin = new Vector2(0f, 0.5f);
+        buttonsRt.anchorMax = new Vector2(0f, 0.5f);
+        buttonsRt.pivot = new Vector2(0f, 0.5f);
+        buttonsRt.anchoredPosition = new Vector2(150f, 0f);
+        buttonsRt.sizeDelta = new Vector2(520f, height);
+
+        VerticalLayoutGroup vlg = buttonsRt.gameObject.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 24f;
+        vlg.childAlignment = TextAnchor.MiddleLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
     }
 
     private static Button CreateFigmaButton(string name, string label, Transform parent, TMP_FontAsset font)
@@ -159,26 +182,18 @@ public class PauseMenuBuilder : Editor
         rt.sizeDelta = new Vector2(520f, 58f);
 
         Image bg = btnObj.AddComponent<Image>();
-        bg.color = ButtonBgColor;
+        bg.color = Color.white;
 
         CreateBorderLines(btnObj.transform, ButtonBorderColor, 1.5f);
 
         Button btn = btnObj.AddComponent<Button>();
         btn.targetGraphic = bg;
         ColorBlock cb = btn.colors;
-        cb.normalColor = Color.white;
-        cb.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1f);
-        cb.pressedColor = new Color(0.75f, 1.5f, 1.2f, 1f);
-        cb.selectedColor = Color.white;
-        cb.fadeDuration = 0.08f;
-        btn.colors = cb;
-
-        // Зміна фону при наведенні через ColorTint на Image
-        bg.color = Color.white;
         cb.normalColor = ButtonBgColor;
         cb.highlightedColor = ButtonHoverColor;
         cb.pressedColor = ButtonPressedColor;
         cb.selectedColor = ButtonBgColor;
+        cb.fadeDuration = 0.08f;
         btn.colors = cb;
 
         GameObject txtObj = CreateUIObject("Text", btnObj.transform);

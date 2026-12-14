@@ -1,15 +1,15 @@
-//чіпляється на порожній об'єкт Lights_Cabinet_Controller
+п»ї//С‡С–РїР»СЏС”С‚СЊСЃСЏ РЅР° РїРѕСЂРѕР¶РЅС–Р№ РѕР±'С”РєС‚ Lights_Cabinet_Controller
 using System.Collections;
 using UnityEngine;
 
-// Група ламп однієї кімнати: вмикається, вимикається і блимає разом
+// Р“СЂСѓРїР° Р»Р°РјРї РѕРґРЅС–С”С— РєС–РјРЅР°С‚Рё: РІРјРёРєР°С”С‚СЊСЃСЏ, РІРёРјРёРєР°С”С‚СЊСЃСЏ С– Р±Р»РёРјР°С” СЂР°Р·РѕРј
 public class LightGroup : MonoBehaviour
 {
-    [Header("Що керується")]
+    [Header("Р©Рѕ РєРµСЂСѓС”С‚СЊСЃСЏ")]
     [SerializeField] private Light[] lights;
-    [SerializeField] private Renderer[] emissiveRenderers; // меші ламп з увімкненим Emission у матеріалі
+    [SerializeField] private Renderer[] emissiveRenderers; // РјРµС€С– Р»Р°РјРї Р· СѓРІС–РјРєРЅРµРЅРёРј Emission Сѓ РјР°С‚РµСЂС–Р°Р»С–
 
-    [Header("Звук (необов'язково)")]
+    [Header("Р—РІСѓРє (РЅРµРѕР±РѕРІ'СЏР·РєРѕРІРѕ)")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip flickerClip;
     [SerializeField] private AudioClip powerOffClip;
@@ -26,36 +26,55 @@ public class LightGroup : MonoBehaviour
     {
         block = new MaterialPropertyBlock();
 
-        baseIntensities = new float[lights.Length];
-        for (int i = 0; i < lights.Length; i++)
-            baseIntensities[i] = lights[i].intensity;
+        int lightCount = lights != null ? lights.Length : 0;
+        baseIntensities = new float[lightCount];
+        for (int i = 0; i < lightCount; i++)
+        {
+            if (lights[i] != null)
+                baseIntensities[i] = lights[i].intensity;
+        }
 
-        baseEmissionColors = new Color[emissiveRenderers.Length];
-        for (int i = 0; i < emissiveRenderers.Length; i++)
-            baseEmissionColors[i] = emissiveRenderers[i].sharedMaterial.GetColor(EmissionColorId);
+        int rendererCount = emissiveRenderers != null ? emissiveRenderers.Length : 0;
+        baseEmissionColors = new Color[rendererCount];
+        for (int i = 0; i < rendererCount; i++)
+        {
+            if (emissiveRenderers[i] != null && emissiveRenderers[i].sharedMaterial != null)
+                baseEmissionColors[i] = emissiveRenderers[i].sharedMaterial.GetColor(EmissionColorId);
+        }
     }
 
-    // power: 1 = світить повністю, 0 = вимкнено
+    // power: 1 = СЃРІС–С‚РёС‚СЊ РїРѕРІРЅС–СЃС‚СЋ, 0 = РІРёРјРєРЅРµРЅРѕ
     public void SetPower(float power)
     {
         power = Mathf.Clamp01(power);
+        if (block == null) block = new MaterialPropertyBlock();
 
-        for (int i = 0; i < lights.Length; i++)
+        if (lights != null && baseIntensities != null)
         {
-            lights[i].intensity = baseIntensities[i] * power;
-            lights[i].enabled = power > 0.01f; // повністю вимкнена лампа не навантажує рендер
+            int count = Mathf.Min(lights.Length, baseIntensities.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (lights[i] == null) continue;
+                lights[i].intensity = baseIntensities[i] * power;
+                lights[i].enabled = power > 0.01f; // РїРѕРІРЅС–СЃС‚СЋ РІРёРјРєРЅРµРЅР° Р»Р°РјРїР° РЅРµ РЅР°РІР°РЅС‚Р°Р¶СѓС” СЂРµРЅРґРµСЂ
+            }
         }
 
-        // MaterialPropertyBlock міняє емісію, не створюючи копій матеріалів
-        for (int i = 0; i < emissiveRenderers.Length; i++)
+        // MaterialPropertyBlock РјС–РЅСЏС” РµРјС–СЃС–СЋ, РЅРµ СЃС‚РІРѕСЂСЋСЋС‡Рё РєРѕРїС–Р№ РјР°С‚РµСЂС–Р°Р»С–РІ
+        if (emissiveRenderers != null && baseEmissionColors != null)
         {
-            emissiveRenderers[i].GetPropertyBlock(block);
-            block.SetColor(EmissionColorId, baseEmissionColors[i] * power);
-            emissiveRenderers[i].SetPropertyBlock(block);
+            int count = Mathf.Min(emissiveRenderers.Length, baseEmissionColors.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (emissiveRenderers[i] == null) continue;
+                emissiveRenderers[i].GetPropertyBlock(block);
+                block.SetColor(EmissionColorId, baseEmissionColors[i] * power);
+                emissiveRenderers[i].SetPropertyBlock(block);
+            }
         }
     }
 
-    // rampDuration: за який час блимання доходить до максимуму (беремо warningDuration події)
+    // rampDuration: Р·Р° СЏРєРёР№ С‡Р°СЃ Р±Р»РёРјР°РЅРЅСЏ РґРѕС…РѕРґРёС‚СЊ РґРѕ РјР°РєСЃРёРјСѓРјСѓ (Р±РµСЂРµРјРѕ warningDuration РїРѕРґС–С—)
     public void StartFlicker(float rampDuration)
     {
         StopFlicker();
@@ -71,13 +90,13 @@ public class LightGroup : MonoBehaviour
         {
             float progress = Mathf.Clamp01((Time.time - startTime) / rampDuration);
 
-            // Що ближче до відключення, то частіші й глибші «провали» світла
+            // Р©Рѕ Р±Р»РёР¶С‡Рµ РґРѕ РІС–РґРєР»СЋС‡РµРЅРЅСЏ, С‚Рѕ С‡Р°СЃС‚С–С€С– Р№ РіР»РёР±С€С– В«РїСЂРѕРІР°Р»РёВ» СЃРІС–С‚Р»Р°
             float dipChance = Mathf.Lerp(0.15f, 0.7f, progress);
             bool dip = Random.value < dipChance;
 
             SetPower(dip ? Random.Range(0f, 0.35f) : Random.Range(0.75f, 1f));
 
-            // Нерівні паузи: саме нерівність ритму виглядає як несправна проводка
+            // РќРµСЂС–РІРЅС– РїР°СѓР·Рё: СЃР°РјРµ РЅРµСЂС–РІРЅС–СЃС‚СЊ СЂРёС‚РјСѓ РІРёРіР»СЏРґР°С” СЏРє РЅРµСЃРїСЂР°РІРЅР° РїСЂРѕРІРѕРґРєР°
             yield return new WaitForSeconds(Random.Range(0.04f, 0.3f));
         }
     }
