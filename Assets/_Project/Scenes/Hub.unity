@@ -12190,6 +12190,7 @@ GameObject:
   - component: {fileID: 858643500}
   - component: {fileID: 858643499}
   - component: {fileID: 858643498}
+  - component: {fileID: 858643501}
   m_Layer: 0
   m_Name: MANAGERS
   m_TagString: Untagged
@@ -12484,7 +12485,7 @@ MonoBehaviour:
   reportCheckInterval: 0.25
   breakdownThreshold: 0.99
   breakdownHoldSeconds: 4
-  stressAfterBreakdown: 0.2
+  stressAfterBreakdown: 0.15
   fadeOutSeconds: 2
   messageSeconds: 2.5
   fadeInSeconds: 2
@@ -12492,6 +12493,27 @@ MonoBehaviour:
     \u0412\u0422\u0420\u0410\u0422\u0418\u0412 \u041F\u0420\u0418\u0422\u041E\u041C\u041D\u0406\u0421\u0422\u042C.\n\u0417\u041C\u0406\u041D\u0410
     \u041F\u041E\u0427\u0418\u041D\u0410\u0404\u0422\u042C\u0421\u042F \u0417\u0410\u041D\u041E\u0412\u041E."
   debugShift: 1
+--- !u!114 &858643501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858643486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3829c955f77e0d4285860208da60aad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EndingController
+  shiftManager: {fileID: 858643500}
+  helpThreshold: 1
+  operatorEnding: "\u0417\u041C\u0406\u041D\u0418 \u0417\u0410\u0412\u0415\u0420\u0428\u0415\u041D\u041E.\n\u0412\u0410\u0428\u0406
+    \u0417\u0412\u0406\u0422\u0418 \u041F\u0420\u0418\u0419\u041D\u042F\u0422\u041E.\n\u041E\u0420\u0413\u0410\u041D\u0406\u0417\u0410\u0426\u0406\u042F
+    \u041F\u0420\u041E\u0414\u041E\u0412\u0416\u0423\u0404 \u0421\u041F\u041E\u0421\u0422\u0415\u0420\u0415\u0416\u0415\u041D\u041D\u042F."
+  angelEnding: "\u0412\u0418 \u041D\u0415 \u0420\u041E\u0417\u041F\u041E\u0412\u0406\u041B\u0418
+    \u041F\u0420\u041E \u041D\u042C\u041E\u0413\u041E.\n\u0412\u0406\u041D \u0426\u0415
+    \u041F\u0410\u041C'\u042F\u0422\u0410\u0404.\n\u0414\u0412\u0415\u0420\u0406
+    \u0411\u0406\u041B\u042C\u0428\u0415 \u041D\u0415 \u0417\u0410\u0427\u0418\u041D\u042F\u042E\u0422\u042C\u0421\u042F."
 --- !u!1 &859022641
 GameObject:
   m_ObjectHideFlags: 0
@@ -14532,6 +14554,7 @@ GameObject:
   - component: {fileID: 939995457}
   - component: {fileID: 939995458}
   - component: {fileID: 939995459}
+  - component: {fileID: 939995460}
   m_Layer: 10
   m_Name: Player
   m_TagString: Player
@@ -14872,6 +14895,20 @@ MonoBehaviour:
   strokeSpeed: 1.4
   strokeSway: 0.08
   strokeRampTime: 0.15
+--- !u!114 &939995460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 939995447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad30f9fff25424448827988af92adcde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StressComfort
+  lockedTremorScale: 0.1
+  blendSpeed: 3
 --- !u!4 &945982165 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b495f8f2455d72441a59a72cd6b3d08f, type: 3}
@@ -17841,10 +17878,18 @@ MonoBehaviour:
   doorCloseClip: {fileID: 8300000, guid: 37e2cf4cac1aaf041bca9a394022465d, type: 3}
   doorUnlockClip: {fileID: 0}
   armoredDoorUnlockClip: {fileID: 8300000, guid: b4ac70d3008c5b049a357b6ba22337ba, type: 3}
+  wrongPasswordClip: {fileID: 0}
+  valveTurnClip: {fileID: 0}
+  itemPickupClip: {fileID: 0}
   doorVolume: 0.75
+  wrongPasswordVolume: 0.7
+  valveVolume: 0.6
+  pickupVolume: 0.7
   pitchVariation: {x: 0.95, y: 1.05}
   hubAmbientClip: {fileID: 0}
   hubAmbientVolume: 0.094
+  hubMusicClip: {fileID: 0}
+  hubMusicVolume: 0.24
   windmillsAmbientClip: {fileID: 0}
   windmillsAmbientVolume: 0.28
   dreamcoreAmbientClip: {fileID: 0}
@@ -19769,6 +19814,8 @@ MonoBehaviour:
   charsPerSound: 2
   fadeDuration: 0.2
   hideOnAwake: 1
+  fontSizeOverride: 28
+  useCleanBackstoryDefaults: 1
   lines:
   - text: "\u041C\u0430\u0440\u043A (\u0434\u0443\u043C\u043A\u0438): \xAB\u041D\u0430\u0440\u0435\u0448\u0442\u0456
       \u0434\u0456\u0441\u0442\u0430\u0432\u0441\u044F. \u0421\u0442\u0430\u0440\u0430
@@ -21991,6 +22038,78 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1440172904}
   m_SourcePrefab: {fileID: 100100000, guid: ea7998823e0cffe49ab2ad4e640b330a, type: 3}
+--- !u!1 &1359414503
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1359414505}
+  - component: {fileID: 1359414504}
+  m_Layer: 0
+  m_Name: ShiftTransitionUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1359414504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1359414503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fef9926c0e445334eae8587c51d83976, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShiftTransitionUI
+  targetCanvas: {fileID: 0}
+  overlayGroup: {fileID: 0}
+  backgroundImage: {fileID: 0}
+  titleText: {fileID: 0}
+  useShiftDisplayName: 0
+  fallbackFormat: "\u0417\u041C\u0406\u041D\u0410 {0:D2}"
+  uppercaseTitle: 1
+  showBlinkingCursor: 1
+  cursorSymbol: _
+  canvasSortingOrder: 200
+  backgroundColor: {r: 0, g: 0, b: 0, a: 1}
+  textColor: {r: 0.92, g: 0.98, b: 0.95, a: 1}
+  fontSize: 56
+  customFont: {fileID: 0}
+  showShift1AfterIntroCutscene: 1
+  showOnFirstShift: 0
+  fadeInDuration: 0.45
+  delayBeforeTyping: 0.35
+  charsPerSecond: 8
+  longTextCharsPerSecond: 28
+  longTextThreshold: 24
+  holdDuration: 1.8
+  fadeOutDuration: 0.8
+  cursorBlinkInterval: 0.4
+  typeClip: {fileID: 0}
+  typeVolume: 0.35
+  pitchVariation: {x: 0.92, y: 1.04}
+  lockPlayerDuringTransition: 1
+--- !u!4 &1359414505
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1359414503}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -14.86646, y: 19.31576, z: -16.93439}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1363462397
 GameObject:
   m_ObjectHideFlags: 0
@@ -60530,3 +60649,4 @@ SceneRoots:
   - {fileID: 1105765465}
   - {fileID: 1662021155}
   - {fileID: 1415776494}
+  - {fileID: 1359414505}

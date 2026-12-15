@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// Чорний екран переходу між змінами з анімованим друком номера зміни (наприклад, «ЗМІНА 2»).
 /// Працює автоматично: підписується на ShiftManager (OnShiftFinished / OnShiftBegan),
 /// не перекриває початкову кат-сцену та меню, і використовує існуючий звук sfx_subtitle_type.
+/// Також показує повідомлення про зрив (PlayAndHold), повторний запуск зміни (PlayFromBlack) і кінцівки (PlayAndHold).
 /// </summary>
 public class ShiftTransitionUI : MonoBehaviour
 {
@@ -39,16 +40,20 @@ public class ShiftTransitionUI : MonoBehaviour
     [SerializeField] private bool showShift1AfterIntroCutscene = true;
     [Tooltip("Показувати екран також на старті першої зміни (вимкнено, щоб не перекривати кат-сцену/меню)")]
     [SerializeField] private bool showOnFirstShift = false;
-    [Min(0.05f)] [SerializeField] private float fadeInDuration = 0.45f;
-    [Min(0f)] [SerializeField] private float delayBeforeTyping = 0.35f;
-    [Min(1f)] [SerializeField] private float charsPerSecond = 8f;
-    [Min(0.2f)] [SerializeField] private float holdDuration = 1.8f;
-    [Min(0.05f)] [SerializeField] private float fadeOutDuration = 0.8f;
-    [Min(0.1f)] [SerializeField] private float cursorBlinkInterval = 0.4f;
+    [Min(0.05f)][SerializeField] private float fadeInDuration = 0.45f;
+    [Min(0f)][SerializeField] private float delayBeforeTyping = 0.35f;
+    [Min(1f)][SerializeField] private float charsPerSecond = 8f;
+    [Tooltip("Швидкість друку для довгих текстів (зрив, кінцівки)")]
+    [Min(1f)][SerializeField] private float longTextCharsPerSecond = 28f;
+    [Tooltip("Текст довший за це число символів друкується швидкістю для довгих текстів")]
+    [Min(1)][SerializeField] private int longTextThreshold = 24;
+    [Min(0.2f)][SerializeField] private float holdDuration = 1.8f;
+    [Min(0.05f)][SerializeField] private float fadeOutDuration = 0.8f;
+    [Min(0.1f)][SerializeField] private float cursorBlinkInterval = 0.4f;
 
     [Header("Звук друку")]
     [SerializeField] private AudioClip typeClip;
-    [Range(0f, 1f)] [SerializeField] private float typeVolume = 0.35f;
+    [Range(0f, 1f)][SerializeField] private float typeVolume = 0.35f;
     [SerializeField] private Vector2 pitchVariation = new Vector2(0.92f, 1.04f);
 
     [Header("Керування")]
@@ -103,6 +108,9 @@ public class ShiftTransitionUI : MonoBehaviour
 
         EnsureUI();
         HideImmediate();
+
+        // Після зриву сцена завантажується заново: одразу чорний екран, щоб не було видно меню чи вступу
+        if (RunState.Restarting) ShowBlackInstantly();
     }
 
     private void OnEnable()
@@ -237,6 +245,28 @@ public class ShiftTransitionUI : MonoBehaviour
     /// </summary>
     public void PlayTransition(string customText)
     {
+        PlayInternal(customText, fromBlack: false, stayBlack: false);
+    }
+
+    /// <summary>
+    /// Екран темніє, друкується текст, і екран ЛИШАЄТЬСЯ чорним (зрив, кінцівки).
+    /// Керування лишається заблокованим. Дочекатися завершення: while (IsPlaying) yield return null;
+    /// </summary>
+    public void PlayAndHold(string text)
+    {
+        PlayInternal(text, fromBlack: false, stayBlack: true);
+    }
+
+    /// <summary>
+    /// Починає з уже чорного екрана, друкує текст і плавно повертає гру (повторний запуск зміни після зриву).
+    /// </summary>
+    public void PlayFromBlack(string text)
+    {
+        PlayInternal(text, fromBlack: true, stayBlack: false);
+    }
+
+    private void PlayInternal(string customText, bool fromBlack, bool stayBlack)
+    {
         EnsureUI();
 
         if (transitionRoutine != null)
@@ -249,7 +279,7 @@ public class ShiftTransitionUI : MonoBehaviour
             ? customText.ToUpperInvariant()
             : (customText ?? string.Empty);
 
-        transitionRoutine = StartCoroutine(TransitionRoutine(finalText));
+        transitionRoutine = StartCoroutine(TransitionRoutine(finalText, fromBlack, stayBlack));
     }
 
     /// <summary>
@@ -283,6 +313,16 @@ public class ShiftTransitionUI : MonoBehaviour
         }
     }
 
+    private void ShowBlackInstantly()
+    {
+        if (targetCanvas != null) targetCanvas.gameObject.SetActive(true);
+
+        overlayGroup.alpha = 1f;
+        overlayGroup.blocksRaycasts = true;
+        overlayGroup.interactable = false;
+        titleText.text = string.Empty;
+    }
+
     private string ResolveShiftTitle(int shiftNumber)
     {
         if (useShiftDisplayName
@@ -301,7 +341,7 @@ public class ShiftTransitionUI : MonoBehaviour
         return string.Format(fallbackFormat, shiftNumber);
     }
 
-    private IEnumerator TransitionRoutine(string fullText)
+    private IEnumerator TransitionRoutine(string fullText, bool fromBlack, bool stayBlack)
     {
         if (targetCanvas != null)
         {
@@ -317,8 +357,15 @@ public class ShiftTransitionUI : MonoBehaviour
         overlayGroup.interactable = false;
         titleText.text = string.Empty;
 
-        // 1. Плавне затемнення в чорний екран
-        yield return FadeOverlay(overlayGroup.alpha, 1f, fadeInDuration);
+        // 1. Плавне затемнення в чорний екран (або одразу чорний)
+        if (fromBlack)
+        {
+            overlayGroup.alpha = 1f;
+        }
+        else
+        {
+            yield return FadeOverlay(overlayGroup.alpha, 1f, fadeInDuration);
+        }
 
         // 2. Коротка пауза в тиші перед друком
         if (delayBeforeTyping > 0f)
@@ -327,7 +374,8 @@ public class ShiftTransitionUI : MonoBehaviour
         }
 
         // 3. Анімований друк по літерах
-        float interval = 1f / Mathf.Max(1f, charsPerSecond);
+        float speed = fullText.Length > longTextThreshold ? longTextCharsPerSecond : charsPerSecond;
+        float interval = 1f / Mathf.Max(1f, speed);
         float timer = 0f;
         int visibleCount = 0;
 
@@ -383,6 +431,14 @@ public class ShiftTransitionUI : MonoBehaviour
             }
 
             yield return null;
+        }
+
+        // Зрив або кінцівка: екран лишається чорним із текстом, керування не повертаємо
+        if (stayBlack)
+        {
+            titleText.text = fullText;
+            transitionRoutine = null;
+            yield break;
         }
 
         // 5. Плавне повернення у гру
@@ -477,7 +533,7 @@ public class ShiftTransitionUI : MonoBehaviour
         textRt.anchorMin = new Vector2(0.5f, 0.5f);
         textRt.anchorMax = new Vector2(0.5f, 0.5f);
         textRt.pivot = new Vector2(0.5f, 0.5f);
-        textRt.sizeDelta = new Vector2(1200f, 180f);
+        textRt.sizeDelta = new Vector2(1400f, 420f);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         TMP_FontAsset fontToUse = ResolveFont();

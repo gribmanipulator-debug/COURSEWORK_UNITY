@@ -106,6 +106,13 @@ public class IntroCutsceneController : MonoBehaviour
 
     private void Start()
     {
+        if (RunState.Restarting)
+        {
+            // Після зриву без меню й вступу, одразу в гру
+            SetCutsceneCameraActive(false);
+            SetHiddenObjectsActive(true);
+            return;
+        }
         if (waitForMenuPlay)
         {
             EnterMenuBackgroundMode();

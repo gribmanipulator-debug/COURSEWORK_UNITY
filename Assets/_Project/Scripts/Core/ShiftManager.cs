@@ -335,36 +335,42 @@ public class ShiftManager : MonoBehaviour
     {
         breakingDown = true;
 
-        if (PlayerControlLock.Instance != null) PlayerControlLock.Instance.Lock(this, false);
-
-        ScreenFader fader = ScreenFader.Instance;
-        if (fader != null)
+        ShiftTransitionUI ui = ShiftTransitionUI.Instance;
+        if (ui != null)
         {
-            fader.SetText(breakdownMessage);
-            yield return fader.FadeTo(1f, fadeOutSeconds);
-            yield return new WaitForSecondsRealtime(messageSeconds);
+            ui.PlayAndHold(breakdownMessage);
+            while (ui.IsPlaying) yield return null;
+        }
+        else if (PlayerControlLock.Instance != null)
+        {
+            PlayerControlLock.Instance.Lock(this, false);
         }
 
         RunState.Restarting = true;
         RunState.ResumeShift = CurrentShift;
         DimensionObjectState.Clear();
-
+        // Сигнал, який треба було розшифрувати на проваленій зміні, розшифровується заново
+        if (Current != null && Current.tasks != null)
+        {
+            foreach (ShiftTask t in Current.tasks)
+            {
+                if (t != null && t.type == ShiftTaskType.DecodeSignal && !string.IsNullOrEmpty(t.doorId))
+                    RunState.Revealed.Remove(t.doorId);
+            }
+        }
         SceneManager.LoadScene(gameObject.scene.name, LoadSceneMode.Single);
     }
 
-    // Після перезавантаження: стрес на заданий рівень, потім екран світлішає
     private IEnumerator AfterRestartRoutine()
     {
         PlayerStress stress = PlayerStress.Instance;
         if (stress != null) stress.SetStress(stressAfterBreakdown);
 
-        ScreenFader fader = ScreenFader.Instance;
-        if (fader != null)
+        ShiftTransitionUI ui = ShiftTransitionUI.Instance;
+        if (ui != null)
         {
-            fader.SetText($"ЗМІНА {CurrentShift}\nПОВТОРНИЙ ЗАПУСК");
-            yield return new WaitForSecondsRealtime(1.5f);
-            yield return fader.FadeTo(0f, fadeInSeconds);
-            fader.SetText("");
+            ui.PlayFromBlack($"ЗМІНА {CurrentShift}\nПОВТОРНИЙ ЗАПУСК");
+            while (ui.IsPlaying) yield return null;
         }
 
         RunState.Restarting = false;

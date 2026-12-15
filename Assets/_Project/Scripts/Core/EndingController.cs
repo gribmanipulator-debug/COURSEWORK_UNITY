@@ -1,26 +1,23 @@
-using NUnit.Framework.Interfaces;
-using System.Collections;
+п»їusing System.Collections;
 using UnityEngine;
 
-// Спрощені кінцівки: після останньої зміни екран темніє й показується один із двох текстів.
+// РЎРїСЂРѕС‰РµРЅС– РєС–РЅС†С–РІРєРё: РїС–СЃР»СЏ РѕСЃС‚Р°РЅРЅСЊРѕС— Р·РјС–РЅРё РµРєСЂР°РЅ С‚РµРјРЅС–С” Р№ РїРѕРєР°Р·СѓС”С‚СЊСЃСЏ РѕРґРёРЅ С–Р· РґРІРѕС… С‚РµРєСЃС‚С–РІ.
 public class EndingController : MonoBehaviour
 {
     [SerializeField] private ShiftManager shiftManager;
 
-    [Tooltip("Скільки разів треба заперечити зустріч з ангелом, щоб отримати другу кінцівку")]
+    [Tooltip("РЎРєС–Р»СЊРєРё СЂР°Р·С–РІ С‚СЂРµР±Р° Р·Р°РїРµСЂРµС‡РёС‚Рё Р·СѓСЃС‚СЂС–С‡ Р· Р°РЅРіРµР»РѕРј, С‰РѕР± РѕС‚СЂРёРјР°С‚Рё РґСЂСѓРіСѓ РєС–РЅС†С–РІРєСѓ")]
     [SerializeField, Min(1)] private int helpThreshold = 1;
 
     [TextArea(3, 8)]
     [SerializeField]
     private string operatorEnding =
-        "ЗМІНИ ЗАВЕРШЕНО.\nВАШІ ЗВІТИ ПРИЙНЯТО.\nОРГАНІЗАЦІЯ ПРОДОВЖУЄ СПОСТЕРЕЖЕННЯ.";
+        "Р—РњР†РќР Р—РђР’Р•Р РЁР•РќРћ.\nР’РђРЁР† Р—Р’Р†РўР РџР РР™РќРЇРўРћ.\nРћР Р“РђРќР†Р—РђР¦Р†РЇ РџР РћР”РћР’Р–РЈР„ РЎРџРћРЎРўР•Р Р•Р–Р•РќРќРЇ.";
 
     [TextArea(3, 8)]
     [SerializeField]
     private string angelEnding =
-        "ВИ НЕ РОЗПОВІЛИ ПРО НЬОГО.\nВІН ЦЕ ПАМ'ЯТАЄ.\nДВЕРІ БІЛЬШЕ НЕ ЗАЧИНЯЮТЬСЯ.";
-
-    [SerializeField] private float fadeSeconds = 3f;
+        "Р’Р РќР• Р РћР—РџРћР’Р†Р›Р РџР Рћ РќР¬РћР“Рћ.\nР’Р†Рќ Р¦Р• РџРђРњ'РЇРўРђР„.\nР”Р’Р•Р Р† Р‘Р†Р›Р¬РЁР• РќР• Р—РђР§РРќРЇР®РўР¬РЎРЇ.";
 
     private bool playing;
 
@@ -28,7 +25,7 @@ public class EndingController : MonoBehaviour
     {
         if (shiftManager == null)
         {
-            Debug.LogError("[Ending] Не призначено Shift Manager.", this);
+            Debug.LogError("[Ending] РќРµ РїСЂРёР·РЅР°С‡РµРЅРѕ Shift Manager.", this);
             return;
         }
 
@@ -55,29 +52,27 @@ public class EndingController : MonoBehaviour
 
     private IEnumerator EndingRoutine(string text)
     {
-        // Один кадр, щоб термінал встиг закритися після підтвердження звіту
+        // РћРґРёРЅ РєР°РґСЂ, С‰РѕР± С‚РµСЂРјС–РЅР°Р» РІСЃС‚РёРі Р·Р°РєСЂРёС‚РёСЃСЏ РїС–СЃР»СЏ РїС–РґС‚РІРµСЂРґР¶РµРЅРЅСЏ Р·РІС–С‚Сѓ
         yield return null;
 
-        if (PlayerControlLock.Instance != null) PlayerControlLock.Instance.Lock(this, false);
-
-        ScreenFader fader = ScreenFader.Instance;
-        if (fader == null)
+        ShiftTransitionUI ui = ShiftTransitionUI.Instance;
+        if (ui == null)
         {
-            Debug.LogWarning("[Ending] У сцені немає ScreenFader. Текст кінцівки:\n" + text, this);
+            Debug.LogWarning("[Ending] РЈ СЃС†РµРЅС– РЅРµРјР°С” ShiftTransitionUI. РўРµРєСЃС‚ РєС–РЅС†С–РІРєРё:\n" + text, this);
             yield break;
         }
 
-        fader.SetText(text);
-        yield return fader.FadeTo(1f, fadeSeconds);
+        // Р•РєСЂР°РЅ С‚РµРјРЅС–С”, С‚РµРєСЃС‚ РґСЂСѓРєСѓС”С‚СЊСЃСЏ, РµРєСЂР°РЅ Р»РёС€Р°С”С‚СЊСЃСЏ С‡РѕСЂРЅРёРј
+        ui.PlayAndHold(text);
     }
 
-    [ContextMenu("Debug: кінцівка оператора")]
+    [ContextMenu("Debug: РєС–РЅС†С–РІРєР° РѕРїРµСЂР°С‚РѕСЂР°")]
     private void DebugOperator()
     {
         if (Application.isPlaying) Play(operatorEnding);
     }
 
-    [ContextMenu("Debug: кінцівка ангела")]
+    [ContextMenu("Debug: РєС–РЅС†С–РІРєР° Р°РЅРіРµР»Р°")]
     private void DebugAngel()
     {
         if (Application.isPlaying) Play(angelEnding);
