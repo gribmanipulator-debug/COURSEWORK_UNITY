@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -27,9 +28,11 @@ public class LocationAudioManager : MonoBehaviour
     private class ValveAudioState
     {
         public ArmoredDoorController door;
+        public Transform leafSoundAnchor;
         public AudioSource source;
         public float lastValveProgress;
         public float stopGraceTimer;
+        public bool wasLeafTargetOpen;
     }
 
     [Header("Звуки дверей, предметів та кодового замка")]
@@ -37,9 +40,15 @@ public class LocationAudioManager : MonoBehaviour
     [SerializeField] private AudioClip doorCloseClip;
     [SerializeField] private AudioClip doorUnlockClip;
     [SerializeField] private AudioClip armoredDoorUnlockClip;
+    [SerializeField] private AudioClip armoredDoorOpenClip;
+    [SerializeField] private AudioClip armoredDoorCloseClip;
     [SerializeField] private AudioClip wrongPasswordClip;
     [SerializeField] private AudioClip valveTurnClip;
     [SerializeField] private AudioClip itemPickupClip;
+    [SerializeField] private AudioClip mopWashClip;
+    [SerializeField] private AudioClip flashlightBurnoutClip;
+    [SerializeField] private AudioClip shiftFailClip;
+    [SerializeField] private AudioClip blackoutClip;
     [Range(0f, 1f)]
     [SerializeField] private float doorVolume = 0.75f;
     [Range(0f, 1f)]
@@ -48,6 +57,14 @@ public class LocationAudioManager : MonoBehaviour
     [SerializeField] private float valveVolume = 0.6f;
     [Range(0f, 1f)]
     [SerializeField] private float pickupVolume = 0.7f;
+    [Range(0f, 1f)]
+    [SerializeField] private float mopVolume = 0.55f;
+    [Range(0f, 1f)]
+    [SerializeField] private float flashlightBurnoutVolume = 0.75f;
+    [Range(0f, 1f)]
+    [SerializeField] private float shiftFailVolume = 0.85f;
+    [Range(0f, 1f)]
+    [SerializeField] private float blackoutVolume = 0.85f;
     [SerializeField] private Vector2 pitchVariation = new Vector2(0.95f, 1.05f);
 
     [Header("Основні фонові звуки та музика локацій")]
@@ -86,6 +103,13 @@ public class LocationAudioManager : MonoBehaviour
     private bool wasHoldingCarryable;
     private float lastPickupSfxTime = -10f;
 
+    private AudioSource mopSfxSource;
+    private Flashlight trackedFlashlight;
+    private bool wasBreakingDown;
+    private bool wasBlackoutActive;
+    private FieldInfo armoredLeafTargetField;
+    private FieldInfo shiftBreakingDownField;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
 
@@ -121,9 +145,30 @@ public class LocationAudioManager : MonoBehaviour
         if (doorCloseClip == null) doorCloseClip = Resources.Load<AudioClip>("Audio/sfx_door_close");
         if (doorUnlockClip == null) doorUnlockClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_unlock");
         if (armoredDoorUnlockClip == null) armoredDoorUnlockClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_unlock");
+        if (armoredDoorOpenClip == null) armoredDoorOpenClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_open");
+        if (armoredDoorCloseClip == null) armoredDoorCloseClip = Resources.Load<AudioClip>("Audio/sfx_armored_door_close");
         if (wrongPasswordClip == null) wrongPasswordClip = Resources.Load<AudioClip>("Audio/sfx_wrong_password");
         if (valveTurnClip == null) valveTurnClip = Resources.Load<AudioClip>("Audio/sfx_valve_turn");
         if (itemPickupClip == null) itemPickupClip = Resources.Load<AudioClip>("Audio/sfx_item_pickup");
+        if (mopWashClip == null) mopWashClip = Resources.Load<AudioClip>("Audio/sfx_mop_wash");
+        if (flashlightBurnoutClip == null) flashlightBurnoutClip = Resources.Load<AudioClip>("Audio/sfx_flashlight_burnout");
+        if (shiftFailClip == null) shiftFailClip = Resources.Load<AudioClip>("Audio/sfx_shift_fail");
+        if (blackoutClip == null) blackoutClip = Resources.Load<AudioClip>("Audio/sfx_blackout");
+
+        armoredLeafTargetField = typeof(ArmoredDoorController).GetField("leafTarget", BindingFlags.NonPublic | BindingFlags.Instance);
+        shiftBreakingDownField = typeof(ShiftManager).GetField("breakingDown", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        if (mopWashClip != null)
+        {
+            GameObject mopObj = new GameObject("Mop_Loop_SFX");
+            mopObj.transform.SetParent(transform, false);
+            mopSfxSource = mopObj.AddComponent<AudioSource>();
+            mopSfxSource.clip = mopWashClip;
+            mopSfxSource.loop = true;
+            mopSfxSource.playOnAwake = false;
+            mopSfxSource.spatialBlend = 0f;
+            mopSfxSource.volume = 0f;
+        }
 
         if (hubAmbientClip == null) hubAmbientClip = Resources.Load<AudioClip>("Audio/ambient_hub_layer");
         if (hubMusicClip == null) hubMusicClip = Resources.Load<AudioClip>("Audio/music_hub_ambient");
@@ -166,6 +211,9 @@ public class LocationAudioManager : MonoBehaviour
     {
         UpdatePendingKeypadSfx();
         UpdateCarryPickupSound();
+        UpdateMopWashSound();
+        UpdateShiftFailSound();
+        UpdateBlackoutSound();
         UpdateDoorSounds();
         UpdateValveSounds();
         UpdateLocationAmbients();
@@ -398,7 +446,9 @@ public class LocationAudioManager : MonoBehaviour
             if (alreadyTracked) continue;
 
             ArmoredDoorValve valve = door.GetComponentInChildren<ArmoredDoorValve>(true);
+            ArmoredDoorLeafInteractable leaf = door.GetComponentInChildren<ArmoredDoorLeafInteractable>(true);
             Vector3 soundPos = valve != null ? valve.transform.position : door.transform.position;
+            Transform leafAnchor = leaf != null ? leaf.transform : (valve != null ? valve.transform : door.transform);
 
             GameObject valveSfxObj = new GameObject($"ValveAudio_{door.DoorId}");
             valveSfxObj.transform.SetParent(transform, false);
@@ -417,16 +467,29 @@ public class LocationAudioManager : MonoBehaviour
             trackedValves.Add(new ValveAudioState
             {
                 door = door,
+                leafSoundAnchor = leafAnchor,
                 source = src,
                 lastValveProgress = door.ValveProgress,
-                stopGraceTimer = 0f
+                stopGraceTimer = 0f,
+                wasLeafTargetOpen = ReadArmoredLeafTargetOpen(door)
             });
         }
     }
 
+    private bool ReadArmoredLeafTargetOpen(ArmoredDoorController door)
+    {
+        if (door == null) return false;
+        if (armoredLeafTargetField != null)
+        {
+            object val = armoredLeafTargetField.GetValue(door);
+            if (val is float f) return f > 0.5f;
+        }
+        return door.LeafOpenOrMoving;
+    }
+
     private void UpdateValveSounds()
     {
-        if (trackedValves.Count == 0 || valveTurnClip == null) return;
+        if (trackedValves.Count == 0) return;
 
         for (int i = trackedValves.Count - 1; i >= 0; i--)
         {
@@ -437,6 +500,17 @@ public class LocationAudioManager : MonoBehaviour
                 trackedValves.RemoveAt(i);
                 continue;
             }
+
+            bool isLeafTargetOpen = ReadArmoredLeafTargetOpen(state.door);
+            if (isLeafTargetOpen != state.wasLeafTargetOpen)
+            {
+                state.wasLeafTargetOpen = isLeafTargetOpen;
+                AudioClip leafClip = isLeafTargetOpen ? armoredDoorOpenClip : armoredDoorCloseClip;
+                Vector3 pos = state.leafSoundAnchor != null ? state.leafSoundAnchor.position : state.door.transform.position;
+                PlaySfxAtPoint(leafClip, pos, 0.68f, 28f, 0.6f, 4f);
+            }
+
+            if (valveTurnClip == null) continue;
 
             float currentProgress = state.door.ValveProgress;
             float delta = Mathf.Abs(currentProgress - state.lastValveProgress);
@@ -491,6 +565,15 @@ public class LocationAudioManager : MonoBehaviour
                 wasHoldingCarryable = trackedCarrySystem.IsHolding;
             }
         }
+
+        if (trackedFlashlight == null)
+        {
+            trackedFlashlight = FindFirstObjectByType<Flashlight>();
+            if (trackedFlashlight != null)
+            {
+                trackedFlashlight.OverheatChanged += HandleFlashlightOverheatChanged;
+            }
+        }
     }
 
     private void UnbindPlayerPickupSystems()
@@ -500,7 +583,84 @@ public class LocationAudioManager : MonoBehaviour
             trackedInventory.OnInventoryChanged -= HandleInventoryChanged;
             trackedInventory = null;
         }
+        if (trackedFlashlight != null)
+        {
+            trackedFlashlight.OverheatChanged -= HandleFlashlightOverheatChanged;
+            trackedFlashlight = null;
+        }
         trackedCarrySystem = null;
+    }
+
+    private void HandleFlashlightOverheatChanged(bool isOverheated)
+    {
+        if (!isOverheated || flashlightBurnoutClip == null || uiSfxSource == null) return;
+
+        uiSfxSource.pitch = 1f;
+        uiSfxSource.PlayOneShot(flashlightBurnoutClip, flashlightBurnoutVolume);
+    }
+
+    private void UpdateMopWashSound()
+    {
+        if (mopSfxSource == null || mopWashClip == null) return;
+
+        bool isMopping = MopTool.Instance != null && MopTool.Instance.IsMopping;
+        if (isMopping && !mopSfxSource.isPlaying)
+        {
+            mopSfxSource.Play();
+        }
+
+        float targetVol = isMopping ? mopVolume : 0f;
+        mopSfxSource.volume = Mathf.MoveTowards(mopSfxSource.volume, targetVol, Time.deltaTime * 10f);
+
+        if (!isMopping && mopSfxSource.volume <= 0.001f && mopSfxSource.isPlaying)
+        {
+            mopSfxSource.Pause();
+        }
+    }
+
+    private void UpdateShiftFailSound()
+    {
+        bool isBreakingDown = false;
+        if (ShiftManager.Instance != null)
+        {
+            if (shiftBreakingDownField != null)
+            {
+                object val = shiftBreakingDownField.GetValue(ShiftManager.Instance);
+                if (val is bool b) isBreakingDown = b;
+            }
+            else if (ShiftTransitionUI.Instance != null &&
+                     ShiftTransitionUI.Instance.IsPlaying &&
+                     PlayerStress.Instance != null &&
+                     PlayerStress.Instance.currentStress >= 0.95f)
+            {
+                isBreakingDown = true;
+            }
+        }
+
+        if (!wasBreakingDown && isBreakingDown)
+        {
+            if (shiftFailClip != null && uiSfxSource != null)
+            {
+                uiSfxSource.pitch = 1f;
+                uiSfxSource.PlayOneShot(shiftFailClip, shiftFailVolume);
+            }
+        }
+
+        wasBreakingDown = isBreakingDown;
+    }
+
+    private void UpdateBlackoutSound()
+    {
+        bool isBlackoutNow = MonitorPowerGate.PowerOut;
+        if (!wasBlackoutActive && isBlackoutNow)
+        {
+            if (blackoutClip != null && uiSfxSource != null)
+            {
+                uiSfxSource.pitch = 1f;
+                uiSfxSource.PlayOneShot(blackoutClip, blackoutVolume);
+            }
+        }
+        wasBlackoutActive = isBlackoutNow;
     }
 
     private void HandleInventoryChanged()
@@ -561,7 +721,7 @@ public class LocationAudioManager : MonoBehaviour
         uiSfxSource.PlayOneShot(itemPickupClip, pickupVolume);
     }
 
-    private void PlaySfxAtPoint(AudioClip clip, Vector3 position, float volume, float maxDistance)
+    private void PlaySfxAtPoint(AudioClip clip, Vector3 position, float volume, float maxDistance, float spatialBlend = 1f, float minDistance = 1f)
     {
         if (clip == null) return;
 
@@ -572,9 +732,9 @@ public class LocationAudioManager : MonoBehaviour
         src.clip = clip;
         src.volume = Mathf.Clamp01(volume);
         src.pitch = Random.Range(pitchVariation.x, pitchVariation.y);
-        src.spatialBlend = 1f;
+        src.spatialBlend = Mathf.Clamp01(spatialBlend);
         src.rolloffMode = AudioRolloffMode.Logarithmic;
-        src.minDistance = 1f;
+        src.minDistance = Mathf.Max(0.5f, minDistance);
         src.maxDistance = Mathf.Max(2f, maxDistance);
         src.Play();
 
