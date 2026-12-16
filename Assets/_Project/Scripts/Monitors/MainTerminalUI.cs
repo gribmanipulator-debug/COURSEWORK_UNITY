@@ -622,8 +622,8 @@ public class MainTerminalUI : MonoBehaviour
         GenerateNewDoorCode();
         UpdateTasksHeader();
 
-        if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Windmills);
-        if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Corridors);
+        if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Corridors);
+        if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Windmills);
         if (channelObjectShift3 != null) channelObjectShift3.SetActive(currentTargetRoom == TargetRoom.Street);
         if (channelObjectShiftSecret != null) channelObjectShiftSecret.SetActive(currentTargetRoom == TargetRoom.Secret);
 
@@ -631,10 +631,10 @@ public class MainTerminalUI : MonoBehaviour
         {
             switch (currentTargetRoom)
             {
-                case TargetRoom.Windmills:
+                case TargetRoom.Corridors:
                     if (sprCh1Default != null) channelBarImage.sprite = sprCh1Default;
                     break;
-                case TargetRoom.Corridors:
+                case TargetRoom.Windmills:
                     if (sprCh2Default != null) channelBarImage.sprite = sprCh2Default;
                     break;
                 case TargetRoom.Street:
@@ -742,10 +742,10 @@ public class MainTerminalUI : MonoBehaviour
         {
             switch (currentTargetRoom)
             {
-                case TargetRoom.Windmills:
+                case TargetRoom.Corridors:
                     channelBarImage.sprite = isMatched && sprCh1Active != null ? sprCh1Active : sprCh1Default;
                     break;
-                case TargetRoom.Corridors:
+                case TargetRoom.Windmills:
                     channelBarImage.sprite = isMatched && sprCh2Active != null ? sprCh2Active : sprCh2Default;
                     break;
                 case TargetRoom.Street:

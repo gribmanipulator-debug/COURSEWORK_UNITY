@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
@@ -23,12 +24,20 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
     [SerializeField] private AudioClip successClip;
     [SerializeField] private AudioClip errorClip;
 
+    [Header("Спрайт курсора під час введення коду")]
+    [Tooltip("Спрайт курсора замість системної стрілки. Якщо порожньо — береться Idle.png")]
+    [SerializeField] private Sprite cursorSprite;
+    [SerializeField] private Vector2 cursorSize = new Vector2(36f, 36f);
+    [SerializeField] private Color cursorColor = Color.white;
+
     [SerializeField] private bool debugClicks = true;
 
     private PlayerControls controls;
     private string input = "";
     private bool active;
     private bool closeRequested;
+    private GameObject cursorCanvasObj;
+    private RectTransform cursorRect;
 
     public Transform ViewPoint => viewPoint;
     private void Awake() => controls = new PlayerControls();
@@ -48,6 +57,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
             active = false;
             IsAnyActive = false;
         }
+        SetKeypadCursorVisible(false);
     }
 
     private void OnClose(InputAction.CallbackContext ctx)
@@ -102,9 +112,10 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
 
         yield return PlayerControlLock.Instance.FocusRoutine(this, viewPoint, 0.5f, true);
 
-        // Гарантуємо, що системний курсор розблокований і видимий для натискання кнопок
+        // Розблоковуємо мишу, але показуємо власний спрайт-курсор замість системної стрілки
         Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        EnsureKeypadCursorUI();
+        UpdateKeypadCursor(false);
 
         bool success = false;
         while (!closeRequested && !success)
@@ -113,9 +124,13 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
             if (!paused)
             {
                 if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
-                if (!Cursor.visible) Cursor.visible = true;
+                UpdateKeypadCursor(false);
 
                 HandleInput(length);
+            }
+            else
+            {
+                UpdateKeypadCursor(true);
             }
 
             if (input.Length >= length)
@@ -145,6 +160,7 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
         }
 
         input = "";
+        SetKeypadCursorVisible(false);
 
         yield return PlayerControlLock.Instance.ReleaseRoutine(this, 0.4f);
         active = false;
@@ -211,5 +227,63 @@ public class ArmoredDoorKeypad : MonoBehaviour, IInteractable, IHasInteractionPr
     private void Play(AudioClip clip)
     {
         if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
+    private void EnsureKeypadCursorUI()
+    {
+        if (cursorSprite == null)
+        {
+#if UNITY_EDITOR
+            cursorSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/Crosshair/Idle.png");
+#endif
+        }
+
+        if (cursorCanvasObj != null || cursorSprite == null) return;
+
+        cursorCanvasObj = new GameObject("Canvas_KeypadCursor");
+        Canvas canvas = cursorCanvasObj.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 150;
+
+        GameObject imgObj = new GameObject("KeypadCursor", typeof(RectTransform));
+        imgObj.transform.SetParent(cursorCanvasObj.transform, false);
+
+        cursorRect = imgObj.GetComponent<RectTransform>();
+        cursorRect.anchorMin = new Vector2(0.5f, 0.5f);
+        cursorRect.anchorMax = new Vector2(0.5f, 0.5f);
+        cursorRect.pivot = new Vector2(0.5f, 0.5f);
+        cursorRect.sizeDelta = cursorSize;
+
+        Image img = imgObj.AddComponent<Image>();
+        img.sprite = cursorSprite;
+        img.color = cursorColor;
+        img.raycastTarget = false;
+    }
+
+    private void UpdateKeypadCursor(bool isPaused)
+    {
+        if (isPaused || cursorSprite == null)
+        {
+            SetKeypadCursorVisible(false);
+            if (!Cursor.visible) Cursor.visible = true;
+            return;
+        }
+
+        EnsureKeypadCursorUI();
+        SetKeypadCursorVisible(true);
+        if (Cursor.visible) Cursor.visible = false;
+
+        if (cursorRect != null && Mouse.current != null)
+        {
+            cursorRect.position = Mouse.current.position.ReadValue();
+        }
+    }
+
+    private void SetKeypadCursorVisible(bool visible)
+    {
+        if (cursorCanvasObj != null)
+        {
+            cursorCanvasObj.SetActive(visible);
+        }
     }
 }
