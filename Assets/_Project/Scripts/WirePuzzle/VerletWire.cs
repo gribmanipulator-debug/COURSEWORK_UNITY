@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(LineRenderer))]
@@ -11,332 +10,448 @@ public class VerletWire : MonoBehaviour
     [Header("Wire Physics")]
     [SerializeField, Range(2, 40)] private int minSegments = 5;
     [SerializeField, Range(5, 40)] private int segments = 24;
-
     [SerializeField] private float maxWireLength = 1.5f;
     [SerializeField] private float gravity = 9.81f;
     [SerializeField, Range(0f, 1f)] private float damping = 0.98f;
-    [SerializeField, Range(1, 40)] private int iterations = 40;
+    [SerializeField, Range(1, 40)] private int iterations = 24;
+    [SerializeField, Range(1, 4)] private int substeps = 2;
 
     [Header("Extension")]
     [SerializeField] private float slackMultiplier = 1f;
+    [SerializeField] private float visibleThreshold = 0.0005f;
+    [SerializeField] private float wireWidth = 0.025f;
 
-    [Header("Tension")]
-    [SerializeField] private float tautDistance = 0.02f;
-    [SerializeField, Range(0f, 1f)]
-    private float tautStrength = 0.07f;
+    [Header("Visual Settings")]
+    [SerializeField] private float visualTolerance = 0.005f;
 
+    [Header("Collisions")]
+    [SerializeField] private LayerMask collisionMask;
+    [SerializeField] private float wireRadius = 0.0125f;
+    [SerializeField] private float anchorClearance = 0.015f;
+    [SerializeField] private float collisionSkin = 0.001f;
+
+    private enum State { Stored, Dragging, Falling, Waiting, Retracting, Connected }
+    private State state;
     private LineRenderer lineRenderer;
-    private Vector3[] points;
-    private Vector3[] previousPoints;
-
+    private Vector3[] points, previousPoints, collisionPositions;
+    private readonly Collider[] collisionHits = new Collider[24];
     private int activeSegments;
     private float currentWireLength;
     private bool isExtended;
-    private bool isDragging;
+    private float elapsed, settledTime, pauseTime, retractSpeed, fallLimit, retractElapsed;
+    private LayerMask plugObstacleMask;
+    private float plugRadius = 0.0125f;
+    private float plugSkin = 0.001f;
+
     public float CurrentWireLength => currentWireLength;
     public float SlackMultiplier => Mathf.Max(1f, slackMultiplier);
+    public bool IsReturning => state == State.Falling || state == State.Waiting || state == State.Retracting;
+    public bool IsRetracting => state == State.Retracting;
+    private bool EndIsPinned => state == State.Dragging || state == State.Connected;
 
-    public void RetractWire(float length)
+    private void Awake()
     {
-        float distance = Vector3.Distance(
-            startAnchor.position,
-            plug.position
-        );
-
-        currentWireLength = Mathf.Clamp(
-            Mathf.Max(length, distance * slackMultiplier),
-            0f,
-            maxWireLength
-        );
-    }
-
-    private void Start()
-    {
+        lineRenderer = GetComponent<LineRenderer>();
         if (startAnchor == null || plug == null)
         {
-            Debug.LogError(
-                "VerletWire: Missing connections!", this
-            );
+            Debug.LogError("VerletWire: Missing connections!", this);
             enabled = false;
             return;
         }
-
-        lineRenderer = GetComponent<LineRenderer>();
         lineRenderer.useWorldSpace = true;
-        lineRenderer.widthMultiplier = 0.025f;
+        lineRenderer.widthMultiplier = wireWidth;
         lineRenderer.numCapVertices = 6;
-
         ResetWire();
+    }
+
+    public void ConfigurePlugCollisions(LayerMask mask, float radius, float skin)
+    {
+        plugObstacleMask = mask;
+        plugRadius = Mathf.Max(0.0001f, radius);
+        plugSkin = Mathf.Max(0f, skin);
+    }
+
+    public void SetMaxWireLength(float length)
+    {
+        maxWireLength = Mathf.Max(0.001f, length);
+    }
+
+    public void SetDragging(bool dragging)
+    {
+        if (!dragging)
+        {
+            if (state == State.Dragging) BeginReturn(0.2f, 0.25f, 1.5f);
+            return;
+        }
+        state = State.Dragging;
+        if (isExtended) previousPoints[activeSegments] = points[activeSegments] = plug.position;
+    }
+
+    // Called from Update while the mouse is held. The end is kinematic only here.
+    public void MoveDraggedPlug(Vector3 target)
+    {
+        if (state != State.Dragging || startAnchor == null) return;
+        Vector3 offset = target - startAnchor.position;
+        if (offset.magnitude > maxWireLength)
+            target = startAnchor.position + offset.normalized * maxWireLength;
+        LayerMask mask = plugObstacleMask.value != 0 ? plugObstacleMask : collisionMask;
+        Vector3 safe = Sweep(plug.position, target, plugRadius, mask, plugSkin, true);
+        // Sliding along a wall must not extend the cable past its maximum reach.
+        if (Vector3.Distance(startAnchor.position, safe) <= maxWireLength + 0.0001f)
+            plug.position = safe;
+        UpdatePinnedLength();
+    }
+
+    public bool CanSnap(Vector3 target)
+    {
+        if (Vector3.Distance(startAnchor.position, target) > maxWireLength + 0.0001f)
+            return false;
+        LayerMask mask = plugObstacleMask.value != 0 ? plugObstacleMask : collisionMask;
+        return Vector3.Distance(Sweep(plug.position, target, plugRadius,
+            mask, plugSkin), target) <= 0.0005f;
+    }
+
+    public void PinConnected(Vector3 target)
+    {
+        state = State.Connected;
+        plug.position = target;
+        UpdatePinnedLength();
+    }
+
+    public void BeginReturn(float pause, float speed, float maximumFallTime)
+    {
+        if (state == State.Connected || startAnchor == null) return;
+        UpdatePinnedLength();
+        if (!isExtended) { ResetWire(); return; }
+        state = State.Falling;
+        elapsed = settledTime = retractElapsed = 0f;
+        pauseTime = Mathf.Max(0f, pause);
+        retractSpeed = Mathf.Max(0.01f, speed);
+        fallLimit = Mathf.Max(0.15f, maximumFallTime);
+        // No artificial launch velocity when the mouse is released.
+        previousPoints[activeSegments] = points[activeSegments] = plug.position;
+    }
+
+    private void UpdatePinnedLength()
+    {
+        float distance = Vector3.Distance(startAnchor.position, plug.position);
+        currentWireLength = Mathf.Clamp(Mathf.Max(currentWireLength,
+            distance * SlackMultiplier), 0f, maxWireLength);
+        if (!isExtended && distance >= visibleThreshold)
+        {
+            isExtended = true;
+            InitializeStraight();
+            lineRenderer.enabled = true;
+        }
+        if (isExtended)
+        {
+            UpdateSegmentCount();
+            points[0] = startAnchor.position;
+            points[activeSegments] = plug.position;
+            previousPoints[activeSegments] = plug.position;
+        }
     }
 
     private void FixedUpdate()
     {
-        if (startAnchor == null || plug == null)
-            return;
+        if (state == State.Stored || startAnchor == null || plug == null) return;
+        if (EndIsPinned) UpdatePinnedLength();
+        if (!isExtended) return;
 
-        Vector3 start = startAnchor.position;
-        Vector3 direction = plug.position - start;
-        float distance = direction.magnitude;
-
-        float maximum = Mathf.Max(0.01f, maxWireLength);
-
-        if (distance > maximum)
+        float dt = Time.fixedDeltaTime;
+        Vector3 before = plug.position;
+        if (state == State.Retracting)
         {
-            plug.position =
-                start + direction.normalized * maximum;
-
-            distance = maximum;
+            currentWireLength = Mathf.MoveTowards(currentWireLength, 0.001f, retractSpeed * dt);
+            retractElapsed += dt;
+            UpdateSegmentCount();
         }
 
-        if (!isExtended)
+        int steps = Mathf.Max(1, substeps);
+        for (int s = 0; s < steps; s++) Simulate(dt / steps, steps);
+        if (!EndIsPinned) plug.position = points[activeSegments];
+
+        if (state == State.Falling)
         {
-            if (distance < 0.001f)
-                return;
-
-            InitializeWire();
-
-            isExtended = true;
-            lineRenderer.enabled = true;
+            elapsed += dt;
+            float speed = Vector3.Distance(before, plug.position) / Mathf.Max(dt, 0.0001f);
+            if (speed < 0.06f) settledTime += dt;
+            else settledTime = 0f;
+            if ((elapsed >= 0.15f && settledTime >= 0.15f) || elapsed >= fallLimit)
+            {
+                state = State.Waiting;
+                elapsed = 0f;
+            }
         }
-
-        float requiredLength = distance * slackMultiplier;
-
-        currentWireLength = Mathf.Clamp(
-            Mathf.Max(currentWireLength, requiredLength),
-            0f,
-            maximum
-        );
-
-        UpdateSegmentCount();
-
-        SimulateWire();
-        ApplyTension(distance);
+        else if (state == State.Waiting)
+        {
+            elapsed += dt;
+            if (elapsed >= pauseTime) state = State.Retracting;
+        }
+        else if (state == State.Retracting)
+        {
+            float distance = Vector3.Distance(startAnchor.position, plug.position);
+            if (currentWireLength <= 0.0011f && distance <= 0.008f)
+            {
+                ResetWire();
+            }
+            else if (retractElapsed > maxWireLength / retractSpeed + 2f)
+            {
+                // Fallback for a cable trapped by geometry. Never leave a tiny line forever.
+                Debug.LogWarning("[Wire] Return obstructed; resetting " + name, this);
+                ResetWire();
+            }
+        }
     }
 
-    private void InitializeWire()
+    private void InitializeStraight()
     {
         for (int i = 0; i <= activeSegments; i++)
         {
-            float t = (float)i / activeSegments;
-
-            Vector3 position = Vector3.Lerp(
-                startAnchor.position,
-                plug.position,
-                t
-            );
-
-            points[i] = position;
-            previousPoints[i] = position;
+            Vector3 p = Vector3.Lerp(startAnchor.position, plug.position, (float)i / activeSegments);
+            points[i] = previousPoints[i] = collisionPositions[i] = p;
         }
     }
 
     private void UpdateSegmentCount()
     {
-        int maximumSegments = Mathf.Max(
-            minSegments, segments
-        );
-
-        float progress = Mathf.Clamp01(
-            currentWireLength /
-            Mathf.Max(0.01f, maxWireLength)
-        );
-
-        int desiredSegments = Mathf.RoundToInt(
-            Mathf.Lerp(
-                minSegments,
-                maximumSegments,
-                progress
-            )
-        );
-
-        // During a single attempt, segments only increase.
-        if (desiredSegments <= activeSegments)
-            return;
-
-        Vector3[] newPoints =
-            new Vector3[desiredSegments + 1];
-
-        Vector3[] newPrevious =
-            new Vector3[desiredSegments + 1];
-
-        // Resample the existing curved wire.
-        // This avoids snapping back to a straight line.
-        for (int i = 0; i <= desiredSegments; i++)
+        int max = Mathf.Max(2, segments);
+        int min = Mathf.Clamp(minSegments, 2, max);
+        float progress = Mathf.Clamp01(currentWireLength / Mathf.Max(0.001f, maxWireLength));
+        int desired = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(min, max, progress)), min, max);
+        if (desired == activeSegments) return;
+        Vector3[] newPoints = new Vector3[desired + 1];
+        Vector3[] newPrevious = new Vector3[desired + 1];
+        for (int i = 0; i <= desired; i++)
         {
-            float oldIndex =
-                (float)i / desiredSegments * activeSegments;
-
-            int a = Mathf.FloorToInt(oldIndex);
+            float oldIndex = (float)i / desired * activeSegments;
+            int a = Mathf.Min(Mathf.FloorToInt(oldIndex), activeSegments);
             int b = Mathf.Min(a + 1, activeSegments);
-
             float t = oldIndex - a;
-
-            newPoints[i] = Vector3.Lerp(
-                points[a],
-                points[b],
-                t
-            );
-
-            newPrevious[i] = Vector3.Lerp(
-                previousPoints[a],
-                previousPoints[b],
-                t
-            );
+            newPoints[i] = Vector3.Lerp(points[a], points[b], t);
+            newPrevious[i] = Vector3.Lerp(previousPoints[a], previousPoints[b], t);
         }
-
         points = newPoints;
         previousPoints = newPrevious;
-
-        activeSegments = desiredSegments;
+        collisionPositions = (Vector3[])points.Clone();
+        activeSegments = desired;
         lineRenderer.positionCount = activeSegments + 1;
     }
 
-    public void SetMaxWireLength(float length)
+    private void Simulate(float dt, int steps)
     {
-        maxWireLength = length;
+        bool pinned = EndIsPinned;
+        int last = activeSegments;
+        int freeLast = pinned ? last - 1 : last;
+        Vector3 anchor = startAnchor.position;
+        points[0] = anchor;
+        if (pinned) points[last] = plug.position;
+        float damp = Mathf.Pow(Mathf.Clamp01(damping), 1f / steps);
+        // A very short cable has no room to visibly sag.
+        float gravityScale = Mathf.Clamp01(currentWireLength / 0.025f);
+        for (int i = 1; i <= freeLast; i++)
+        {
+            Vector3 p = points[i];
+            Vector3 velocity = (p - previousPoints[i]) * damp;
+            previousPoints[i] = p;
+            collisionPositions[i] = p;
+            points[i] = p + velocity + Vector3.down * (gravity * gravityScale * dt * dt);
+        }
+        ResolveCollisions(freeLast);
+
+        float rest = Mathf.Max(0.00001f, currentWireLength / last);
+        int solverIterations = Mathf.Max(1, iterations);
+        for (int j = 0; j < solverIterations; j++)
+        {
+            // Alternate directions so both ends converge without a one-sided bias.
+            for (int k = 0; k < last; k++)
+            {
+                int i = (j & 1) == 0 ? k : last - 1 - k;
+                Vector3 delta = points[i + 1] - points[i];
+                float length = delta.magnitude;
+                if (length < 0.000001f) continue;
+                float error = length - rest;
+                // A rope resists stretching; weak compression correction avoids clumps.
+                if (error < 0f) error *= 0.12f;
+                float wa = i == 0 ? 0f : 1f;
+                float wb = pinned && i + 1 == last ? 0f : 1f;
+                if (wa + wb == 0f) continue;
+                Vector3 correction = delta * (error / length / (wa + wb));
+                points[i] += correction * wa;
+                points[i + 1] -= correction * wb;
+            }
+            // Long-range length bounds reduce stretching during fast movement.
+            for (int i = 1; i <= freeLast; i++)
+            {
+                points[i] = LimitDistance(points[i], anchor, rest * i);
+                if (pinned) points[i] = LimitDistance(points[i], plug.position, rest * (last - i));
+            }
+            if ((j + 1) % 6 == 0) ResolveCollisions(freeLast);
+        }
+        ResolveCollisions(freeLast);
+        points[0] = anchor;
+        if (pinned) points[last] = plug.position;
     }
 
-    private void SimulateWire()
+    private static Vector3 LimitDistance(Vector3 point, Vector3 anchor, float radius)
     {
-        float dt = Time.fixedDeltaTime;
+        Vector3 delta = point - anchor;
+        float length = delta.magnitude;
+        return length > radius && length > 0.000001f ? anchor + delta * (radius / length) : point;
+    }
 
-        for (int i = 1; i < activeSegments; i++)
+    // Resolve initial overlap: SphereCast does not report colliders already
+    // overlapping the sphere at the start of a cast.
+    private Vector3 PushOutside(Vector3 position, float radius, LayerMask mask)
+    {
+        if (mask.value == 0) return position;
+        for (int pass = 0; pass < 3; pass++)
         {
-            Vector3 velocity =
-                (points[i] - previousPoints[i]) * damping;
-
-            previousPoints[i] = points[i];
-
-            points[i] += velocity;
-            points[i] += Vector3.down * gravity * dt * dt;
-        }
-
-        float segmentLength =
-            currentWireLength / activeSegments;
-
-        for (int j = 0; j < iterations; j++)
-        {
-            points[0] = startAnchor.position;
-            points[activeSegments] = plug.position;
-
-            for (int i = 0; i < activeSegments; i++)
+            int count = Physics.OverlapSphereNonAlloc(position, radius,
+                collisionHits, mask, QueryTriggerInteraction.Ignore);
+            bool moved = false;
+            for (int h = 0; h < count; h++)
             {
-                Vector3 delta =
-                    points[i + 1] - points[i];
-
-                float distance = delta.magnitude;
-
-                if (distance < 0.0001f)
-                    continue;
-
-                Vector3 correction = delta *
-                    ((distance - segmentLength) / distance);
-
-                if (i == 0)
+                Collider obstacle = collisionHits[h];
+                if (obstacle == null) continue;
+                Vector3 offset = position - obstacle.ClosestPoint(position);
+                float distance = offset.magnitude;
+                Vector3 correction = Vector3.zero;
+                if (distance > 0.000001f)
                 {
-                    points[i + 1] -= correction;
+                    if (distance < radius)
+                        correction = offset / distance * (radius - distance + 0.00005f);
                 }
-                else if (i + 1 == activeSegments)
+                else if (obstacle is BoxCollider box)
                 {
-                    points[i] += correction;
+                    correction = BoxExit(box, position, radius + 0.00005f);
                 }
-                else
+                if (correction.sqrMagnitude > 0.000000000001f)
                 {
-                    points[i] += correction * 0.5f;
-                    points[i + 1] -= correction * 0.5f;
+                    position += correction;
+                    moved = true;
                 }
             }
+            if (!moved) break;
         }
-
-        points[0] = startAnchor.position;
-        points[activeSegments] = plug.position;
+        return position;
     }
 
-    private void ApplyTension(float distance)
+    private Vector3 Sweep(Vector3 from, Vector3 to, float radius, LayerMask mask,
+        float skin, bool slide = false)
     {
-        float slack = currentWireLength - distance;
-
-        float tension = Mathf.Clamp01(
-            1f - slack / Mathf.Max(tautDistance, 0.001f)
-        );
-
-        if (tension <= 0f)
-            return;
-
-        float strength = tension * tautStrength;
-
-        for (int i = 1; i < activeSegments; i++)
+        if (mask.value == 0) return to;
+        radius = Mathf.Max(0.0001f, radius);
+        skin = Mathf.Max(0.0001f, skin);
+        Vector3 position = PushOutside(from, radius + skin, mask);
+        Vector3 remaining = to - position;
+        int passes = slide ? 3 : 1;
+        for (int i = 0; i < passes; i++)
         {
-            float t = (float)i / activeSegments;
+            float distance = remaining.magnitude;
+            if (distance < 0.000001f) break;
+            Vector3 direction = remaining / distance;
+            if (!Physics.SphereCast(position, radius, direction, out RaycastHit hit,
+                distance + skin, mask, QueryTriggerInteraction.Ignore))
+            {
+                position += remaining;
+                break;
+            }
+            float allowed = Mathf.Clamp(hit.distance - skin, 0f, distance);
+            Vector3 movement = direction * allowed;
+            position += movement;
+            if (!slide) break;
+            // Remove only the component going into the obstacle, so reversing
+            // or moving along its surface is still possible.
+            remaining -= movement;
+            float inward = Vector3.Dot(remaining, hit.normal);
+            if (inward >= 0f) break;
+            remaining -= hit.normal * inward;
+        }
+        return PushOutside(position, radius + skin, mask);
+    }
 
-            Vector3 targetPosition = Vector3.Lerp(
-                startAnchor.position,
-                plug.position,
-                t
-            );
-
-            Vector3 correction =
-                (targetPosition - points[i]) * strength;
-
-            points[i] += correction;
-            previousPoints[i] += correction;
+    private void ResolveCollisions(int freeLast)
+    {
+        for (int i = 1; i <= freeLast; i++)
+        {
+            bool end = i == activeSegments;
+            float radius = end ? plugRadius : Mathf.Max(0.0001f, wireRadius);
+            float skin = end ? plugSkin : Mathf.Max(0f, collisionSkin);
+            LayerMask mask = end && plugObstacleMask.value != 0 ? plugObstacleMask : collisionMask;
+            Vector3 from = collisionPositions[i];
+            Vector3 desired = points[i];
+            Vector3 p = desired;
+            // The cable may emerge through a small opening at its anchor.
+            if (Vector3.Distance(p, startAnchor.position) > anchorClearance && mask.value != 0)
+            {
+                p = Sweep(from, p, radius, mask, skin);
+            }
+            Vector3 correction = p - desired;
+            if (correction.sqrMagnitude > 0.0000000001f)
+            {
+                // Remove motion into a wall, keep tangential movement.
+                Vector3 normal = correction.normalized;
+                Vector3 velocity = desired - previousPoints[i];
+                float inward = Vector3.Dot(velocity, normal);
+                if (inward < 0f) velocity -= inward * normal;
+                previousPoints[i] = p - velocity * 0.85f;
+            }
+            points[i] = collisionPositions[i] = p;
         }
     }
 
-    public void SetDragging(bool dragging)
+    private static Vector3 BoxExit(BoxCollider box, Vector3 point, float radius)
     {
-        isDragging = dragging;
+        Transform t = box.transform;
+        Vector3 local = t.InverseTransformPoint(point) - box.center;
+        Vector3 half = box.size * 0.5f;
+        Vector3 scale = t.lossyScale;
+        float x = (half.x - Mathf.Abs(local.x)) * Mathf.Abs(scale.x);
+        float y = (half.y - Mathf.Abs(local.y)) * Mathf.Abs(scale.y);
+        float z = (half.z - Mathf.Abs(local.z)) * Mathf.Abs(scale.z);
+        if (x < -0.00001f || y < -0.00001f || z < -0.00001f) return Vector3.zero;
+        Vector3 normal;
+        float depth;
+        if (x <= y && x <= z) { normal = Vector3.right * (local.x < 0f ? -1f : 1f); depth = x; }
+        else if (y <= z) { normal = Vector3.up * (local.y < 0f ? -1f : 1f); depth = y; }
+        else { normal = Vector3.forward * (local.z < 0f ? -1f : 1f); depth = z; }
+        return t.TransformVector(normal).normalized * (Mathf.Max(0f, depth) + radius);
     }
 
     private void LateUpdate()
     {
-        if (!isExtended || lineRenderer == null)
-            return;
-
+        if (!isExtended || lineRenderer == null) return;
+        points[0] = startAnchor.position;
+        if (EndIsPinned) points[activeSegments] = plug.position;
+        lineRenderer.positionCount = activeSegments + 1;
         lineRenderer.SetPositions(points);
+        lineRenderer.Simplify(visualTolerance);
     }
 
     public void ResetWire()
     {
-        if (startAnchor == null || plug == null)
-            return;
-
-        if (lineRenderer == null)
-            lineRenderer = GetComponent<LineRenderer>();
-
+        if (startAnchor == null || plug == null) return;
+        if (lineRenderer == null) lineRenderer = GetComponent<LineRenderer>();
+        state = State.Stored;
         plug.position = startAnchor.position;
-
         currentWireLength = 0f;
         isExtended = false;
-        isDragging = false;
-
-        activeSegments = Mathf.Clamp(
-            minSegments, 2, Mathf.Max(2, segments)
-        );
-
+        activeSegments = Mathf.Clamp(minSegments, 2, Mathf.Max(2, segments));
         points = new Vector3[activeSegments + 1];
         previousPoints = new Vector3[activeSegments + 1];
-
-        for (int i = 0; i <= activeSegments; i++)
-        {
-            points[i] = startAnchor.position;
-            previousPoints[i] = startAnchor.position;
-        }
-
-        lineRenderer.positionCount = activeSegments + 1;
+        collisionPositions = new Vector3[activeSegments + 1];
+        InitializeStraight();
+        lineRenderer.positionCount = 0;
         lineRenderer.enabled = false;
+        // UpdateSegmentCount may not change on a very short next pull.
+        lineRenderer.positionCount = activeSegments + 1;
     }
 
-    public void ResetForPuzzle()
-    {
-        ResetWire();
-    }
+    public void ResetForPuzzle() => ResetWire();
 
 #if UNITY_EDITOR
     [ContextMenu("DEBUG / Reset Wire")]
-    private void DebugResetWire()
-    {
-        ResetWire();
-    }
+    private void DebugResetWire() => ResetWire();
 #endif
 }

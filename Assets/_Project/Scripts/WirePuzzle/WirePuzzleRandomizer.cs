@@ -69,6 +69,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
     private int CountSolutions(int[] shown, float[] lengths)
     {
         int count = 0;
+        float safetyMargin = 0.0054f;
 
         foreach (int[] candidate in possibleAssignments)
         {
@@ -77,7 +78,8 @@ public class WirePuzzleRandomizer : MonoBehaviour
 
             for (int wire = 0; wire < N; wire++)
             {
-                if (!CanReach(wire, candidate[wire], lengths))
+                if (distances[wire, candidate[wire]] >
+                    lengths[wire] + reachTolerance + safetyMargin)
                 {
                     reachable = false;
                     break;
@@ -90,7 +92,9 @@ public class WirePuzzleRandomizer : MonoBehaviour
             if (reachable && mistakes == 2)
             {
                 count++;
-                if (count > 1) return count;
+
+                if (count > 1)
+                    return count;
             }
         }
 
@@ -213,7 +217,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
             }
 
             // Створюємо текст без позначок обманок.
-            string text = "CONNECTION DIAGRAM\n\n";
+            string text = "";
             string answer = "";
 
             for (int w = 0; w < N; w++)
@@ -224,8 +228,6 @@ public class WirePuzzleRandomizer : MonoBehaviour
                 text += $"{w + 1:00}  -  {shownLetter}\n";
                 answer += $"{w + 1:00}-{correctLetter} ";
             }
-
-            text += "\nWARNING: 2 LABELS ARE INCORRECT";
 
             if (diagramText != null)
                 diagramText.text = text;

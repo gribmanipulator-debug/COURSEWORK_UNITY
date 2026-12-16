@@ -13,6 +13,32 @@ public class GeneratorPuzzle : MonoBehaviour
     [Header("Events")]
     [SerializeField] private UnityEvent onSolved = new UnityEvent();
 
+    [Header("Sounds")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip buttonClickSound;
+    [SerializeField] private AudioClip buttonGreenSound;
+    [SerializeField] private AudioClip buttonRedSound;
+    [SerializeField] private AudioClip resetSound;
+    [SerializeField] private AudioClip solvedSound;
+
+    [Header("Sound Volumes")]
+    [SerializeField, Range(0f, 1f)] private float buttonClickVolume = 1f;
+    [SerializeField, Range(0f, 1f)] private float buttonGreenVolume = 1f;
+    [SerializeField, Range(0f, 1f)] private float buttonRedVolume = 1f;
+    [SerializeField, Range(0f, 1f)] private float resetVolume = 1f;
+    [SerializeField, Range(0f, 1f)] private float solvedVolume = 1f;
+
+    private void Awake()
+    {
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+    }
+
+    private void PlaySound(AudioClip clip, float volume)
+    {
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip, volume);
+    }
+
     private const int TotalButtons = 8;
 
     private bool[] activeButtons = new bool[TotalButtons];
@@ -31,6 +57,7 @@ public class GeneratorPuzzle : MonoBehaviour
 
     private bool isResetting;
 
+    public bool IsSolved => isSolved;
     public int MovesLeft => movesLeft;
     public int MaxMoves => maxMoves;
 
@@ -45,6 +72,7 @@ public class GeneratorPuzzle : MonoBehaviour
 
     private void OnDisable()
     {
+        CancelInvoke(nameof(PlaySolvedSound));
         foreach (GeneratorButton button in buttons)
         {
             if (button != null)
@@ -63,6 +91,7 @@ public class GeneratorPuzzle : MonoBehaviour
     public void GenerateNewPuzzle()
     {
         CancelInvoke(nameof(ResetAttempt));
+        CancelInvoke(nameof(PlaySolvedSound));
 
         if (buttons == null || buttons.Length != TotalButtons)
         {
@@ -179,6 +208,16 @@ public class GeneratorPuzzle : MonoBehaviour
                       $"Button_{index + 1:00} -> Button_{linkedButton + 1:00}");
         }
 
+        // Red feedback takes priority if either toggled button ends red.
+        bool anyRed = !greenButtons[index] ||
+                      (index == specialButton && !greenButtons[linkedButton]);
+        AudioClip stateSound = anyRed ? buttonRedSound : buttonGreenSound;
+        float stateVolume = anyRed ? buttonRedVolume : buttonGreenVolume;
+        if (stateSound != null)
+            PlaySound(stateSound, stateVolume);
+        else
+            PlaySound(buttonClickSound, buttonClickVolume);
+
         // One press always costs one move.
         movesLeft--;
 
@@ -218,6 +257,7 @@ public class GeneratorPuzzle : MonoBehaviour
 
         isResetting = false;
 
+        PlaySound(resetSound, resetVolume);
         Debug.Log($"[Generator] Attempt reset. Moves available: {movesLeft}");
     }
 
@@ -237,9 +277,15 @@ public class GeneratorPuzzle : MonoBehaviour
 
         isSolved = true;
 
+        Invoke(nameof(PlaySolvedSound), 0.5f);
         Debug.Log("Generator puzzle SOLVED!");
 
         onSolved.Invoke();
+    }
+
+    private void PlaySolvedSound()
+    {
+        if (isSolved) PlaySound(solvedSound, solvedVolume);
     }
 
     public void SetCoverOpen(bool open)
@@ -266,8 +312,9 @@ public class GeneratorPuzzle : MonoBehaviour
     [ContextMenu("DEBUG / Generate New Puzzle")]
         private void DebugGenerateNewPuzzle()
         {
+            bool wasOpen = coverOpen;
             GenerateNewPuzzle();
-            SetCoverOpen(coverOpenForTesting);
+            SetCoverOpen(wasOpen);
         }
     #endif
 }

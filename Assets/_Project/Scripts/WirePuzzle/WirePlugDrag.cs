@@ -1,7 +1,8 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-50)]
 public class WirePlugDrag : MonoBehaviour
 {
     [Header("References")]
@@ -9,50 +10,67 @@ public class WirePlugDrag : MonoBehaviour
     [SerializeField] private Transform dragPlaneTransform;
     [SerializeField] private Camera puzzleCamera;
     [SerializeField] private Collider plugCollider;
+    [SerializeField] private WirePuzzleController puzzleController;
 
     [Header("Dragging")]
     [SerializeField] private float maxReach = 1.5f;
     [SerializeField] private float dragSpeed = 3f;
     [SerializeField] private float resistance = 0.5f;
+    [SerializeField] private float pickupPixels = 14f;
 
     [Header("Testing")]
     [SerializeField] private bool unlockCursorForTesting = true;
 
     [Header("Connection")]
-    [SerializeField] private int wireId = 0;
-    [SerializeField]
-    private WireSocket[] availableSockets =
-        new WireSocket[6];
-    [SerializeField] private float snapDistance = 0.18f;
-
-    [Header("Falling Plug")]
-    [SerializeField] private float fallGravity = 9.81f;
+    [SerializeField] private int wireId;
+    [SerializeField] private WireSocket[] availableSockets = new WireSocket[6];
+    [SerializeField] private float snapDistance = 0.03f;
 
     [Header("Ground And Retraction")]
-    [SerializeField] private LayerMask groundMask;
-    [SerializeField] private float groundPause = 0.5f;
-    [SerializeField] private float maxFallTime = 4f;
-    [SerializeField] private float retractSpeed = 0.3f;
-    [SerializeField] private float floorClearance = 0.025f;
+    [SerializeField] private float groundPause = 0.2f;
+    [SerializeField] private float maxFallTime = 1.5f;
+    [SerializeField] private float retractSpeed = 0.25f;
 
-    private Coroutine fallingCoroutine;
+    [Header("Plug Collisions")]
+    [SerializeField] private LayerMask obstacleMask;
+    [SerializeField] private float plugRadius = 0.0125f;
+    [SerializeField] private float collisionSkin = 0.001f;
+
+    private static readonly List<WirePlugDrag> activePlugs = new List<WirePlugDrag>();
+    private static WirePlugDrag dragOwner;
+    private VerletWire wire;
+    private RepairPanelInput panelInput;
+    public static bool HasActiveDrag => dragOwner != null;
     private bool isConnected;
     private WireSocket connectedSocket;
-    public bool IsConnected => isConnected;
     private bool isDragging;
     private Vector3 grabOffset;
+    public bool IsConnected => isConnected;
+    public bool IsRetracting => wire != null && wire.IsRetracting;
+
+    [Header("Diagnostics")]
+    [SerializeField] private bool logSnapDiagnostics = true;
+    [SerializeField] private bool logPickupDiagnostics = false;
+    private bool loggedBlockedMovement;
 
     private void Awake()
     {
-        if (puzzleCamera == null)
-            puzzleCamera = Camera.main;
+        if (puzzleCamera == null) puzzleCamera = Camera.main;
+        if (plugCollider == null) plugCollider = GetComponent<Collider>();
+        wire = GetComponentInParent<VerletWire>();
+        panelInput = GetComponentInParent<RepairPanelInput>();
+        if (puzzleController == null)
+            puzzleController = GetComponentInParent<WirePuzzleController>();
+    }
 
-        if (plugCollider == null)
-            plugCollider = GetComponent<Collider>();
+    private void OnEnable()
+    {
+        if (!activePlugs.Contains(this)) activePlugs.Add(this);
     }
 
     private void Start()
     {
+        if (wire != null) wire.ConfigurePlugCollisions(obstacleMask, plugRadius, collisionSkin);
 #if UNITY_EDITOR
         if (unlockCursorForTesting)
         {
@@ -62,446 +80,263 @@ public class WirePlugDrag : MonoBehaviour
 #endif
     }
 
+    private void OnDisable()
+    {
+        activePlugs.Remove(this);
+        if (dragOwner == this) dragOwner = null;
+        if (isDragging && wire != null && !isConnected)
+            wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
+        isDragging = false;
+    }
+
     private void Update()
     {
-        if (isConnected || fallingCoroutine != null)
+        if (isConnected || wire == null || !wire.isActiveAndEnabled) return;
+        if ((puzzleController != null && !puzzleController.IsInteractionEnabled) ||
+            (panelInput != null && !panelInput.InteractionEnabled))
+        {
+            CancelActiveDrag();
             return;
-
+        }
         Mouse mouse = Mouse.current;
-
-        if (mouse == null || puzzleCamera == null ||
-            startAnchor == null || plugCollider == null ||
-            dragPlaneTransform == null)
-            return;
-
+        if (mouse == null || puzzleCamera == null || startAnchor == null ||
+            plugCollider == null || dragPlaneTransform == null) return;
         Vector2 mousePosition = mouse.position.ReadValue();
-
         Ray ray = puzzleCamera.ScreenPointToRay(mousePosition);
 
-        if (mouse.leftButton.wasPressedThisFrame && !isDragging)
+        if (mouse.leftButton.wasPressedThisFrame && dragOwner == null)
         {
-            RaycastHit hit;
-
-            if (plugCollider.Raycast(ray, out hit, 100f))
+            Physics.SyncTransforms();
+            if (FindPlug(ray, mousePosition) == this && TryGetMousePoint(ray, out Vector3 point))
             {
+                dragOwner = this;
                 isDragging = true;
-
-                if (TryGetMousePoint(ray, out Vector3 point))
-                    grabOffset = transform.position - point;
-                else
-                    grabOffset = Vector3.zero;
-
-                Debug.Log("[Wire] Plug grabbed: " + name);
+                loggedBlockedMovement = false;
+                if (logPickupDiagnostics) Debug.Log("[WirePickup] Picked up " + name, this);
+                grabOffset = transform.position - point;
+                wire.SetDragging(true); // Cancels falling or retraction immediately.
             }
         }
 
-        if (isDragging && mouse.leftButton.isPressed)
-        {
-            DragPlug(ray);
-        }
-
-        if (isDragging && mouse.leftButton.wasReleasedThisFrame)
+        if (!isDragging || dragOwner != this) return;
+        if (mouse.leftButton.isPressed) DragPlug(ray);
+        else
         {
             isDragging = false;
-
+            dragOwner = null;
             TryConnectSocket();
-            if (!isConnected)
-            {
-                StartFalling();
-            }
-
-            Debug.Log("[Wire] Plug released: " + name);
+            if (!isConnected && !wire.IsReturning)
+                wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
         }
+    }
+
+    private WirePlugDrag FindPlug(Ray ray, Vector2 mousePosition)
+    {
+        WirePlugDrag best = null;
+        float bestDepth = float.PositiveInfinity;
+        // Prefer an actual collider hit, and the closest hit if wires overlap.
+        foreach (WirePlugDrag candidate in activePlugs)
+        {
+            if (candidate == null || candidate.isConnected || candidate.wire == null ||
+                (candidate.puzzleController != null && !candidate.puzzleController.IsInteractionEnabled) ||
+                !candidate.wire.isActiveAndEnabled || candidate.puzzleCamera != puzzleCamera ||
+                candidate.plugCollider == null || !candidate.plugCollider.enabled) continue;
+            if (candidate.plugCollider.Raycast(ray, out RaycastHit hit, 100f) && hit.distance < bestDepth &&
+                !candidate.IsPickupBlocked(ray, hit.distance))
+            {
+                best = candidate;
+                bestDepth = hit.distance;
+            }
+        }
+        if (best != null) return best;
+        // Give a moving end a small screen-space pickup tolerance.
+        float bestPixels = float.PositiveInfinity;
+        foreach (WirePlugDrag candidate in activePlugs)
+        {
+            if (candidate == null || candidate.isConnected || candidate.wire == null ||
+                (candidate.puzzleController != null && !candidate.puzzleController.IsInteractionEnabled) ||
+                !candidate.wire.isActiveAndEnabled || !candidate.wire.IsReturning ||
+                candidate.puzzleCamera != puzzleCamera || candidate.plugCollider == null ||
+                !candidate.plugCollider.enabled) continue;
+            Vector3 screen = puzzleCamera.WorldToScreenPoint(candidate.transform.position);
+            if (screen.z <= 0f) continue;
+            float pixels = Vector2.Distance(mousePosition, new Vector2(screen.x, screen.y));
+            Vector3 toPlug = candidate.transform.position - ray.origin;
+            if (pixels <= candidate.pickupPixels && pixels < bestPixels &&
+                !candidate.IsPickupBlocked(new Ray(ray.origin, toPlug.normalized), toPlug.magnitude))
+            {
+                best = candidate;
+                bestPixels = pixels;
+            }
+        }
+        return best;
+    }
+
+    private bool IsPickupBlocked(Ray ray, float distance)
+    {
+        // Only explicitly assigned cover colliders; do not block against unrelated parent scripts.
+        return panelInput != null && panelInput.BlocksWirePickup(ray, distance);
+    }
+
+    [ContextMenu("DEBUG / Pickup status")]
+    private void LogPickupStatus()
+    {
+        Debug.Log($"[WirePickup] {name}: controllerEnabled={(puzzleController == null || puzzleController.IsInteractionEnabled)}, " +
+            $"cursor={Cursor.lockState}, camera={puzzleCamera != null}, anchor={startAnchor != null}, " +
+            $"plane={dragPlaneTransform != null}, collider={(plugCollider != null && plugCollider.enabled)}, " +
+            $"wire={(wire != null && wire.isActiveAndEnabled)}, connected={isConnected}, maxReach={maxReach:F3}", this);
     }
 
     private bool TryGetMousePoint(Ray ray, out Vector3 point)
     {
-        Plane plane = new Plane(
-            dragPlaneTransform.forward,
-            startAnchor.position
-        );
-
+        Plane plane = new Plane(dragPlaneTransform.forward, startAnchor.position);
         if (plane.Raycast(ray, out float distance))
         {
             point = ray.GetPoint(distance);
             return true;
         }
-
         point = Vector3.zero;
         return false;
     }
 
     private void DragPlug(Ray ray)
     {
-        if (!TryGetMousePoint(ray, out Vector3 mousePoint))
-            return;
-
-        Vector3 target = mousePoint + grabOffset;
-
-        // Keep movement on the panel plane.
-        Plane plane = new Plane(
-            dragPlaneTransform.forward,
-            startAnchor.position
-        );
-
-        target = plane.ClosestPointOnPlane(target);
-
+        if (!TryGetMousePoint(ray, out Vector3 mousePoint)) return;
+        Plane plane = new Plane(dragPlaneTransform.forward, startAnchor.position);
+        Vector3 target = plane.ClosestPointOnPlane(mousePoint + grabOffset);
         Vector3 direction = target - startAnchor.position;
-
-        // Limit how far the plug can be pulled.
         if (direction.magnitude > maxReach)
+            target = startAnchor.position + direction.normalized * maxReach;
+        float ratio = Mathf.Clamp01(Vector3.Distance(transform.position, startAnchor.position) /
+            Mathf.Max(maxReach, 0.001f));
+        float speed = dragSpeed * Mathf.Lerp(1f, Mathf.Max(0.05f, 1f - resistance), ratio);
+        Vector3 next = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+        Vector3 before = transform.position;
+        wire.MoveDraggedPlug(next);
+        if (logPickupDiagnostics && !loggedBlockedMovement &&
+            Vector3.Distance(before, next) > 0.002f &&
+            Vector3.Distance(before, transform.position) < 0.0001f)
         {
-            target = startAnchor.position +
-                     direction.normalized * maxReach;
+            loggedBlockedMovement = true;
+            Debug.Log("[WirePickup] Picked up, but physical movement blocked: check anchor and obstacle colliders.", this);
         }
-
-        // Increase resistance near maximum reach.
-        float distanceFromStart = Vector3.Distance(
-            transform.position,
-            startAnchor.position
-        );
-
-        float reachRatio = Mathf.Clamp01(
-            distanceFromStart / Mathf.Max(maxReach, 0.01f)
-        );
-
-        float slowdown = Mathf.Lerp(
-            1f,
-            Mathf.Clamp01(1f - resistance),
-            reachRatio
-        );
-
-        float speed = dragSpeed * slowdown;
-
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            target,
-            speed * Time.deltaTime
-        );
     }
 
-    public void SetMaxReach(float length)
+    public void CancelActiveDrag()
     {
-        maxReach = length;
+        if (!isDragging && dragOwner != this) return;
+        if (dragOwner == this) dragOwner = null;
+        isDragging = false;
+        grabOffset = Vector3.zero;
+        if (wire != null && !isConnected)
+            wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
     }
+
+    public void SetPuzzleCamera(Camera cameraToUse)
+    {
+        CancelActiveDrag();
+        puzzleCamera = cameraToUse != null ? cameraToUse : Camera.main;
+    }
+
+    public void SetMaxReach(float length) => maxReach = Mathf.Max(0.001f, length);
 
     private void TryConnectSocket()
     {
-        if (isConnected || availableSockets == null)
-            return;
-
+        if (isConnected || availableSockets == null) return;
         WireSocket nearestSocket = null;
-        float nearestDistance = snapDistance;
-
-        // Find the closest socket.
+        float nearestDistance = float.PositiveInfinity;
         foreach (WireSocket socket in availableSockets)
         {
-            if (socket == null)
-                continue;
-
-            float distance = Vector3.Distance(
-                transform.position,
-                socket.ConnectionPosition
-            );
-
+            if (socket == null) continue;
+            float distance = Vector3.Distance(transform.position, socket.ConnectionPosition);
             if (distance <= nearestDistance)
             {
                 nearestDistance = distance;
                 nearestSocket = socket;
             }
         }
-
-        // No socket is close enough.
-        if (nearestSocket == null)
+        if (nearestSocket == null) return;
+        if (nearestDistance > snapDistance)
+        {
+            LogSnapRejection(nearestSocket, $"outside snap range: gap={nearestDistance:F4}, snapDistance={snapDistance:F4}");
             return;
+        }
+        if (nearestSocket.IsOccupied)
+        {
+            LogSnapRejection(nearestSocket, "socket occupied");
+            return;
+        }
 
-        // Check whether this connection is correct.
+        Vector3 target = nearestSocket.ConnectionPosition;
+        float requiredLength = Vector3.Distance(startAnchor.position, target);
+        if (requiredLength > maxReach + 0.0001f)
+        {
+            LogSnapRejection(nearestSocket, $"out of reach: required={requiredLength:F4}, maxReach={maxReach:F4}");
+            return;
+        }
+        if (!wire.CanSnap(target))
+        {
+            LogSnapRejection(nearestSocket, $"CanSnap blocked (collision or wire length): gap={nearestDistance:F4}, required={requiredLength:F4}, maxReach={maxReach:F4}. Check TargetAnchor and obstacle colliders.");
+            return;
+        }
         if (nearestSocket.TryConnect(wireId))
         {
-            StopFalling();
-            transform.position = nearestSocket.ConnectionPosition;
-
             isConnected = true;
             connectedSocket = nearestSocket;
-
-            Debug.Log(
-                $"[WirePuzzle] {name} connected to {nearestSocket.name}"
-            );
+            wire.PinConnected(target);
+            if (puzzleController != null) puzzleController.PlayConnectionSound();
+            Debug.Log($"[WirePuzzle] {name} connected to {nearestSocket.name}");
         }
-        else if (!nearestSocket.IsOccupied)
+        else
         {
-            Debug.LogWarning(
-                $"BOOM! Wire {wireId + 1:00} Ч WRONG CONNECTION!"
-            );
+            Debug.LogWarning($"BOOM! Wire {wireId + 1:00} - WRONG CONNECTION!");
+            if (puzzleController != null)
+                puzzleController.HandleWrongConnection();
+            else
+                Debug.LogWarning("[WirePuzzle] Assign Puzzle Controller on " + name, this);
         }
     }
 
-
-
-    public void ResetPlug()
+    private void LogSnapRejection(WireSocket socket, string reason)
     {
-        // «упин€Їмо пад≥нн€ та вт€гуванн€.
-        if (fallingCoroutine != null)
-        {
-            StopCoroutine(fallingCoroutine);
-            fallingCoroutine = null;
-        }
+        if (logSnapDiagnostics)
+            Debug.Log($"[WireSnap] Wire {wireId + 1:00} -> {socket.name}: {reason}", this);
+    }
 
-        // «в≥льн€Їмо зайн€тий роз'Їм.
+    // Release the end without teleporting it or discarding the simulated cable.
+    public void ReleaseAfterWrongConnection()
+    {
+        if (dragOwner == this) dragOwner = null;
+        isDragging = false;
+        bool wasConnected = isConnected;
+        isConnected = false;
+        grabOffset = Vector3.zero;
         if (connectedSocket != null)
         {
             connectedSocket.ResetSocket();
             connectedSocket = null;
         }
+        if (wire == null) wire = GetComponentInParent<VerletWire>();
+        if (wire == null) return;
+        if (wire.IsReturning && !wasConnected) return;
+        // BeginReturn ignores Connected state; unpin first using the existing API.
+        wire.SetDragging(true);
+        wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
+    }
 
-        // —кидаЇмо стан штекера.
+    public void ResetPlug()
+    {
+        if (dragOwner == this) dragOwner = null;
         isDragging = false;
         isConnected = false;
         grabOffset = Vector3.zero;
-
-        // ѕовертаЇмо штекер на початок.
-        if (startAnchor != null)
-            transform.position = startAnchor.position;
-
-        // —кидаЇмо ф≥зику та довжину проводу.
-        VerletWire wire = GetComponentInParent<VerletWire>();
-
-        if (wire != null)
-            wire.ResetWire();
-
-        Debug.Log("[Wire] Plug reset: " + name);
-    }
-
-    private void StartFalling()
-    {
-        if (fallingCoroutine != null)
-            StopCoroutine(fallingCoroutine);
-
-        fallingCoroutine = StartCoroutine(FallDown());
-    }
-
-    private void StopFalling()
-    {
-        if (fallingCoroutine != null)
+        if (connectedSocket != null)
         {
-            StopCoroutine(fallingCoroutine);
-            fallingCoroutine = null;
+            connectedSocket.ResetSocket();
+            connectedSocket = null;
         }
-    }
-
-    private IEnumerator FallDown()
-    {
-        if (isConnected)
-        {
-            fallingCoroutine = null;
-            yield break;
-        }
-        VerletWire wire = GetComponentInParent<VerletWire>();
-
-        if (startAnchor == null)
-        {
-            fallingCoroutine = null;
-            yield break;
-        }
-
-        Vector3 anchor = startAnchor.position;
-
-        float slack = wire != null
-            ? wire.SlackMultiplier
-            : 1f;
-
-        // «апам'€товуЇмо вже вит€гнуту довжину.
-        // ѕ≥д час пад≥нн€ вона Ќ≈ зб≥льшуЇтьс€.
-        float releasedLength = wire != null
-            ? Mathf.Max(
-                wire.CurrentWireLength,
-                Vector3.Distance(anchor, transform.position) * slack
-              )
-            : Vector3.Distance(anchor, transform.position);
-
-        releasedLength = Mathf.Min(releasedLength, maxReach);
-
-        float ropeRadius = releasedLength / slack;
-
-        // «находимо п≥длогу п≥д штекером.
-        bool hasGround = Physics.Raycast(
-            transform.position + Vector3.up * 0.05f,
-            Vector3.down,
-            out RaycastHit groundHit,
-            5f,
-            groundMask,
-            QueryTriggerInteraction.Ignore
-        );
-
-        float floorY = hasGround
-            ? groundHit.point.y + floorClearance
-            : float.NegativeInfinity;
-
-        // „и може пров≥д взагал≥ д≥стати до п≥длоги?
-        bool canReachGround = hasGround &&
-            Mathf.Abs(anchor.y - floorY) <= ropeRadius;
-
-        // ---------------------------
-        // ≈“јѕ 1. ѕјƒ≤ЌЌя
-        // ---------------------------
-
-        Vector3 velocity = Vector3.zero;
-        float elapsed = 0f;
-        float settledTime = 0f;
-
-        while (elapsed < maxFallTime)
-        {
-            float dt = Mathf.Min(Time.deltaTime, 0.033f);
-
-            velocity += Vector3.down * fallGravity * dt;
-            velocity *= Mathf.Exp(-1.5f * dt);
-
-            Vector3 next = transform.position + velocity * dt;
-
-            // ќбмежуЇмо рух вже вит€гнутою довжиною.
-            Vector3 offset = next - anchor;
-
-            if (offset.magnitude > ropeRadius)
-            {
-                Vector3 normal = offset.normalized;
-
-                next = anchor + normal * ropeRadius;
-
-                float outward = Vector3.Dot(velocity, normal);
-
-                if (outward > 0f)
-                    velocity -= normal * outward;
-            }
-
-            bool grounded = false;
-
-            // Ўтекер не проходить кр≥зь п≥длогу.
-            if (canReachGround && next.y <= floorY)
-            {
-                next.y = floorY;
-                velocity.y = 0f;
-                grounded = true;
-            }
-
-            transform.position = next;
-
-            // якщо пров≥д закороткий, чекаЇмо,
-            // поки штекер заспокоњтьс€ у п≥дв≥шеному стан≥.
-            bool ropeTaut =
-                Vector3.Distance(anchor, next) >= ropeRadius - 0.002f;
-
-            if (!grounded && ropeTaut &&
-                velocity.sqrMagnitude < 0.0025f)
-            {
-                settledTime += dt;
-            }
-            else
-            {
-                settledTime = 0f;
-            }
-
-            elapsed += dt;
-
-            if (grounded || settledTime >= 0.25f)
-                break;
-
-            yield return null;
-        }
-
-        // ---------------------------
-        // ≈“јѕ 2. ѕј”«ј
-        // ---------------------------
-
-        yield return new WaitForSeconds(groundPause);
-
-        // ---------------------------
-        // ≈“јѕ 3. ѕќ¬≤Ћ№Ќ≈ ¬“я√”¬јЌЌя
-        // ---------------------------
-        if (isConnected)
-        {
-            fallingCoroutine = null;
-            yield break;
-        }
-
-        float remainingLength = releasedLength;
-
-        while (remainingLength > 0.015f)
-        {
-            float dt = Time.deltaTime;
-
-            remainingLength = Mathf.MoveTowards(
-                remainingLength,
-                0f,
-                retractSpeed * dt
-            );
-
-            float allowedRadius = remainingLength / slack;
-
-            Vector3 current = transform.position;
-            Vector3 offset = current - anchor;
-
-            // якщо штекер на п≥длоз≥, спочатку
-            // т€гнемо його ѕќ ѕ≤ƒЋќ«≤.
-            if (canReachGround &&
-                current.y <= floorY + 0.04f &&
-                anchor.y >= floorY)
-            {
-                float height = anchor.y - floorY;
-
-                if (allowedRadius >= height)
-                {
-                    float horizontalRadius = Mathf.Sqrt(
-                        Mathf.Max(
-                            0f,
-                            allowedRadius * allowedRadius -
-                            height * height
-                        )
-                    );
-
-                    Vector2 horizontal = new Vector2(
-                        current.x - anchor.x,
-                        current.z - anchor.z
-                    );
-
-                    if (horizontal.magnitude > horizontalRadius)
-                    {
-                        horizontal = horizontal.normalized *
-                                     horizontalRadius;
-
-                        current = new Vector3(
-                            anchor.x + horizontal.x,
-                            floorY,
-                            anchor.z + horizontal.y
-                        );
-                    }
-                }
-            }
-
-            //  оли пров≥д нат€гнувс€, в≥н починаЇ
-            // п≥дт€гувати штекер до початковоњ точки.
-            offset = current - anchor;
-
-            if (offset.magnitude > allowedRadius)
-            {
-                current = anchor +
-                    offset.normalized * allowedRadius;
-            }
-
-            transform.position = current;
-
-            // ќдночасно скорочуЇтьс€ сам кабель.
-            if (wire != null)
-                wire.RetractWire(remainingLength);
-
-            yield return null;
-        }
-
-        // ѕовн≥стю прибираЇмо пров≥д у панель.
-        if (wire != null)
-            wire.ResetWire();
-        else
-            transform.position = anchor;
-
-        fallingCoroutine = null;
+        if (wire == null) wire = GetComponentInParent<VerletWire>();
+        if (wire != null) wire.ResetWire();
+        else if (startAnchor != null) transform.position = startAnchor.position;
     }
 }

@@ -129,10 +129,12 @@ MonoBehaviour:
   dragPlaneTransform: {fileID: 0}
   puzzleCamera: {fileID: 0}
   plugCollider: {fileID: 0}
+  puzzleController: {fileID: 0}
   maxReach: 1.5
   dragSpeed: 3
   resistance: 0.5
-  unlockCursorForTesting: 1
+  pickupPixels: 14
+  unlockCursorForTesting: 0
   wireId: 0
   availableSockets:
   - {fileID: 0}
@@ -141,4 +143,14 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  snapDistance: 0.05
+  snapDistance: 0.09
+  groundPause: 0.3
+  maxFallTime: 1.5
+  retractSpeed: 0.3
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 512
+  plugRadius: 0.0125
+  collisionSkin: 0.001
+  logSnapDiagnostics: 1
+  logPickupDiagnostics: 0

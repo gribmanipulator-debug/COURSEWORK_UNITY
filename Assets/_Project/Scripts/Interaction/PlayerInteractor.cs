@@ -211,6 +211,13 @@ public class PlayerInteractor : MonoBehaviour
 
         if (Physics.Raycast(ray, out RaycastHit hit, interactRange, combinedMask))
         {
+            if (!RepairPanelInput.AllowsTarget(ray, hit))
+            {
+                UpdateHighlight(null);
+                currentTarget = null;
+                SetIcon(CursorIconType.Default, null);
+                return;
+            }
             // Перевірка: якщо це стілець або монітор робочого місця,
             // дозволяємо взаємодію та підсвічування ТІЛЬКИ якщо гравець підійшов до стільця, а не через стіл
             WorkstationChair wsChair = hit.collider.GetComponentInParent<WorkstationChair>();

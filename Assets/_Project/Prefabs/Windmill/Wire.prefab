@@ -159,15 +159,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VerletWire
   startAnchor: {fileID: 8970602660673299770}
   plug: {fileID: 6972722646464945562}
-  minSegments: 4
-  segments: 10
+  minSegments: 3
+  segments: 35
   maxWireLength: 0.5
   gravity: 9.81
-  damping: 0.98
-  iterations: 40
+  damping: 0.96
+  iterations: 24
+  substeps: 2
   slackMultiplier: 1
-  tautDistance: 0.2
-  tautStrength: 0.7
+  visibleThreshold: 0.0005
+  wireWidth: 0.05
+  visualTolerance: 0.009
+  collisionMask:
+    serializedVersion: 2
+    m_Bits: 512
+  wireRadius: 0.0225
+  anchorClearance: 0.015
+  collisionSkin: 0.0036
 --- !u!1 &7105229294185301264
 GameObject:
   m_ObjectHideFlags: 0
