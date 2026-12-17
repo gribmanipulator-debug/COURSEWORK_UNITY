@@ -36,6 +36,10 @@ public class TaskItemUI : MonoBehaviour
     [Header("Аудіо (опціонально)")]
     public AudioClip checkSound;
 
+    [Header("Керування")]
+    [Tooltip("Вимкнено: завдання виконуються автоматично скриптом, гравець не може закреслювати їх вручну")]
+    [SerializeField] private bool allowManualToggle = false;
+
     public bool IsCompleted { get; private set; } = false;
 
     private void Awake()
@@ -50,7 +54,11 @@ public class TaskItemUI : MonoBehaviour
         if (clickButton != null)
         {
             clickButton.onClick.RemoveListener(ToggleComplete);
-            clickButton.onClick.AddListener(ToggleComplete);
+            if (allowManualToggle)
+            {
+                clickButton.onClick.AddListener(ToggleComplete);
+            }
+            clickButton.interactable = allowManualToggle;
         }
         UpdateVisuals();
     }
@@ -58,6 +66,8 @@ public class TaskItemUI : MonoBehaviour
     /// <summary>Перемикання виконання завдання по кліку гравця</summary>
     public void ToggleComplete()
     {
+        if (!allowManualToggle) return;
+
         SetCompleted(!IsCompleted);
 
         if (checkSound != null)

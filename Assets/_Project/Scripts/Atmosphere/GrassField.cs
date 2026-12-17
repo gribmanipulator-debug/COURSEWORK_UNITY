@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class GrassField : MonoBehaviour
 {
+    private static readonly int FadeId = Shader.PropertyToID("_GrassFade");
+
     [SerializeField] private Vector2 fieldSize = new Vector2(60f, 60f);
     [SerializeField] private float tileSize = 4f;
     [SerializeField] private Material grassMaterial;
@@ -10,21 +12,25 @@ public class GrassField : MonoBehaviour
     [SerializeField] private Mesh bladeMesh;
     [SerializeField] private int seed = 7;
 
-    [Header("Хто «дивиться» на поле")]
-    [Tooltip("Перетягни сюди камеру порталу, яка показує Дрімкор (Transform)")]
-    [SerializeField] private Transform[] extraViewers;
-    [Tooltip("Точка входу: трава навколо неї є завжди")]
-    [SerializeField] private Transform alwaysCenter;
-    [SerializeField] private float alwaysRadius = 14f;
-    [SerializeField] private float activeRadius = 24f;
-    [SerializeField] private float hideHysteresis = 4f;
-    [Tooltip("Далі цієї відстані від усіх плитка видаляється з пам'яті")]
-    [SerializeField] private float destroyRadius = 48f;
-
-    [Header("Рівні деталізації")]
+    [Header("Дальність, метри")]
+    [Tooltip("На цій відстані від камери трава повністю зникає")]
+    [SerializeField] private float drawDistance = 26f;
+    [Tooltip("За скільки метрів до цієї межі трава починає плавно опускатися")]
+    [SerializeField] private float fadeWidth = 8f;
+    [Tooltip("Ближче цього трава густа, далі розріджена й з ширшими лезами")]
     [SerializeField] private float nearRadius = 12f;
     [SerializeField, Range(0.1f, 1f)] private float farDensity = 0.35f;
     [SerializeField, Range(1f, 3f)] private float farWidth = 1.6f;
+    [Tooltip("Далі цієї відстані від усіх глядачів плитка видаляється з пам'яті")]
+    [SerializeField] private float destroyRadius = 70f;
+
+    [Header("Хто «дивиться» на поле")]
+    [Tooltip("Камера порталу, що показує Дрімкор (Transform)")]
+    [SerializeField] private Transform[] extraViewers;
+    [Tooltip("Точка входу: трава навколо неї будується заздалегідь")]
+    [SerializeField] private Transform alwaysCenter;
+    [Tooltip("0 = вимкнути")]
+    [SerializeField] private float alwaysRadius = 10f;
 
     [Header("Продуктивність")]
     [SerializeField] private float checkInterval = 0.2f;
@@ -52,6 +58,7 @@ public class GrassField : MonoBehaviour
         tilesX = Mathf.Max(1, Mathf.CeilToInt(fieldSize.x / tileSize));
         tilesZ = Mathf.Max(1, Mathf.CeilToInt(fieldSize.y / tileSize));
         noiseBase = new Vector2(1000f + (seed * 0.37f) % 100f, 1000f + (seed * 0.71f) % 100f);
+        PushFade();
     }
 
     private void Update()
@@ -59,11 +66,15 @@ public class GrassField : MonoBehaviour
         if (Time.time >= nextCheck)
         {
             nextCheck = Time.time + checkInterval;
+            PushFade();
             Refresh();
         }
 
         ProcessJobs();
     }
+
+    private void PushFade() =>
+        Shader.SetGlobalVector(FadeId, new Vector4(Mathf.Max(drawDistance - fadeWidth, 0f), drawDistance, 0f, 0f));
 
     private Vector3 TileLocalCenter(int ix, int iz) => new Vector3(
         (ix - (tilesX - 1) * 0.5f) * tileSize,
@@ -74,17 +85,25 @@ public class GrassField : MonoBehaviour
     {
         if (grassMaterial == null || patchPrefab == null) return;
 
+        float activeRadius = drawDistance + tileSize;
+
         viewers.Clear();
 
         Camera cam = Camera.main;
         if (cam != null) viewers.Add((cam.transform.position, activeRadius));
 
         if (extraViewers != null)
+        {
             foreach (Transform t in extraViewers)
-                if (t != null && t.gameObject.activeInHierarchy)
-                    viewers.Add((t.position, activeRadius));
+            {
+                if (t == null || !t.gameObject.activeInHierarchy) continue;
+                if (t.TryGetComponent(out Camera c) && !c.enabled) continue;
+                viewers.Add((t.position, activeRadius));
+            }
+        }
 
-        if (alwaysCenter != null) viewers.Add((alwaysCenter.position, alwaysRadius));
+        if (alwaysCenter != null && alwaysRadius > 0f)
+            viewers.Add((alwaysCenter.position, alwaysRadius));
 
         pending.Clear();
         removeKeys.Clear();
@@ -104,12 +123,17 @@ public class GrassField : MonoBehaviour
                     float d = Flat(center, v.pos);
                     if (d < best) best = d;
                     if (d <= v.radius) wanted = true;
-                    if (d <= v.radius + hideHysteresis) keep = true;
+                    if (d <= v.radius + tileSize) keep = true;
                 }
 
                 var key = new Vector2Int(ix, iz);
                 tiles.TryGetValue(key, out GrassPatch patch);
-                int lod = best <= nearRadius ? 0 : 1;
+
+                // Гістерезис, щоб плитка не перебудовувалась туди-сюди на межі
+                int lod;
+                if (patch == null) lod = best <= nearRadius ? 0 : 1;
+                else if (patch.Lod == 0) lod = best <= nearRadius + 2f ? 0 : 1;
+                else lod = best <= nearRadius - 1f ? 0 : 1;
 
                 if (wanted)
                 {

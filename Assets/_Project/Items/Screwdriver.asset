@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e88f97a0a3238ac428ddca216400d472, type: 3}
+  m_Name: Screwdriver
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\u0412\u0418\u041A\u0420\u0423\u0422\u041A\u0410"
+  description: 
+  icon: {fileID: 0}
+  isStackable: 0
+  worldPrefab: {fileID: 2692221615015675087, guid: 1bd540df3eaff2c4f9f62afd3fb933e7, type: 3}
+  heldPrefab: {fileID: 8325609184992785283, guid: 977af03cf360d194b85cf6d150dd361e, type: 3}

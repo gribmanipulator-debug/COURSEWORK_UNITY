@@ -82,7 +82,7 @@ public class MainTerminalUI : MonoBehaviour
     [Header("Поточна зміна (Shift 1, 2, 3, 4)")]
     [Range(1, 4)]
     public int currentShift = 1;
-    public TargetRoom currentTargetRoom = TargetRoom.Windmills;
+    public TargetRoom currentTargetRoom = TargetRoom.Corridors;
 
     [Header("Окремі об'єкти каналів у Hierarchy (Опціонально)")]
     public GameObject channelObjectShift1;
@@ -191,6 +191,7 @@ public class MainTerminalUI : MonoBehaviour
 
     private CanvasGroup canvasGroup;
     private Coroutine screenTurnOnCoroutine;
+    private Vector2[] taskSlotPositions;
 
     private void Awake()
     {
@@ -200,6 +201,7 @@ public class MainTerminalUI : MonoBehaviour
         {
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
         }
+        CacheTaskSlotPositions();
     }
 
     private void OnEnable()
@@ -266,8 +268,8 @@ public class MainTerminalUI : MonoBehaviour
         // Підключення кнопки виходу з терміналу
         if (btnExit == null)
         {
-            Transform exitTr = transform.Find("Header_Navigation/Btn_Exit") 
-                ?? transform.Find("Btn_Exit") 
+            Transform exitTr = transform.Find("Header_Navigation/Btn_Exit")
+                ?? transform.Find("Btn_Exit")
                 ?? transform.Find("Button_Exit");
             if (exitTr != null)
             {
@@ -300,6 +302,9 @@ public class MainTerminalUI : MonoBehaviour
         {
             DoorCodeManager.Instance.OnCodesChanged += GenerateNewDoorCode;
         }
+
+        // Зміну задає ShiftManager: беремо актуальний номер
+        if (ShiftManager.Instance != null) SetShift(ShiftManager.Instance.CurrentShift);
 
         InitTasks();
         ApplyRoomSettings();
@@ -446,6 +451,16 @@ public class MainTerminalUI : MonoBehaviour
                 wavePlayer.phase = Mathf.Lerp(wavePlayer.phase, targetPhase, Time.deltaTime * 12f);
             }
         }
+
+        // Стан блокування звіту оновлюється, поки вкладка відкрита
+
+        RefreshReportTabLock();
+
+        if (panelTasks != null && panelTasks.activeSelf)
+        {
+            tasksRefreshTimer -= Time.unscaledDeltaTime;
+            if (tasksRefreshTimer <= 0f) { tasksRefreshTimer = 0.5f; UpdateTasksUI(); }
+        }
     }
 
     public void OpenSignalsTab() => OpenTab("signals");
@@ -455,6 +470,8 @@ public class MainTerminalUI : MonoBehaviour
 
     public void OpenTab(string tabName)
     {
+        if (tabName.ToLower() == "report" && ShiftManager.Instance != null && !ShiftManager.Instance.ReportAvailable)
+            return;
         if (panelSignals != null) panelSignals.SetActive(false);
         if (panelCameras != null) panelCameras.SetActive(false);
         if (panelTasks != null) panelTasks.SetActive(false);
@@ -483,8 +500,29 @@ public class MainTerminalUI : MonoBehaviour
                 break;
             case "report":
                 if (panelReport != null) panelReport.SetActive(true);
+                RefreshReportLock();
                 break;
         }
+    }
+
+    private float tasksRefreshTimer;
+
+    private void RefreshReportTabLock()
+    {
+        ShiftManager sm = ShiftManager.Instance;
+        if (sm == null || btnReport == null) return;
+
+        bool open = sm.ReportAvailable;
+
+        Button b = btnReport.GetComponent<Button>();
+        if (b != null) b.interactable = open;
+
+        Color c = btnReport.color;
+        c.a = open ? 1f : 0.35f;
+        btnReport.color = c;
+
+        // звіт став недоступним, поки вкладка відкрита (з'явилась нова подія)
+        if (!open && panelReport != null && panelReport.activeSelf) OpenTab("tasks");
     }
 
     private void SetTabVisual(Image btnImage, Sprite activeSprite, Sprite defaultSprite, bool isActive)
@@ -565,10 +603,10 @@ public class MainTerminalUI : MonoBehaviour
         currentShift = Mathf.Clamp(shift, 1, 4);
         switch (currentShift)
         {
-            case 1: currentTargetRoom = TargetRoom.Windmills; break;
-            case 2: currentTargetRoom = TargetRoom.Corridors; break;
-            case 3: currentTargetRoom = TargetRoom.Street; break;
-            case 4: currentTargetRoom = TargetRoom.Secret; break;
+            case 1: currentTargetRoom = TargetRoom.Corridors; break; // Зміна 1: Дрімкор
+            case 2: currentTargetRoom = TargetRoom.Windmills; break; // Зміна 2: Вітряки
+            case 3: currentTargetRoom = TargetRoom.Street; break;    // Зміна 3: Вулиця
+            case 4: currentTargetRoom = TargetRoom.Secret; break;    // Зміна 4: секретна
         }
         ApplyRoomSettings();
     }
@@ -584,8 +622,8 @@ public class MainTerminalUI : MonoBehaviour
         GenerateNewDoorCode();
         UpdateTasksHeader();
 
-        if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Windmills);
-        if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Corridors);
+        if (channelObjectShift1 != null) channelObjectShift1.SetActive(currentTargetRoom == TargetRoom.Corridors);
+        if (channelObjectShift2 != null) channelObjectShift2.SetActive(currentTargetRoom == TargetRoom.Windmills);
         if (channelObjectShift3 != null) channelObjectShift3.SetActive(currentTargetRoom == TargetRoom.Street);
         if (channelObjectShiftSecret != null) channelObjectShiftSecret.SetActive(currentTargetRoom == TargetRoom.Secret);
 
@@ -593,10 +631,10 @@ public class MainTerminalUI : MonoBehaviour
         {
             switch (currentTargetRoom)
             {
-                case TargetRoom.Windmills:
+                case TargetRoom.Corridors:
                     if (sprCh1Default != null) channelBarImage.sprite = sprCh1Default;
                     break;
-                case TargetRoom.Corridors:
+                case TargetRoom.Windmills:
                     if (sprCh2Default != null) channelBarImage.sprite = sprCh2Default;
                     break;
                 case TargetRoom.Street:
@@ -677,14 +715,10 @@ public class MainTerminalUI : MonoBehaviour
 
         isMatched = freqNear && gainNear && phaseNear;
 
-        // Повідомляємо DoorCodeManager про відкриття коду
+        // Повідомляємо DoorCodeManager про відкриття коду (завдання закриває TaskManager)
         if (isMatched && DoorCodeManager.Instance != null)
         {
             DoorCodeManager.Instance.Reveal(DoorIdFor(currentTargetRoom));
-        }
-        if (isMatched)
-        {
-            CompleteTask(0);
         }
 
         if (wavePlayer != null && !isMatched)
@@ -708,10 +742,10 @@ public class MainTerminalUI : MonoBehaviour
         {
             switch (currentTargetRoom)
             {
-                case TargetRoom.Windmills:
+                case TargetRoom.Corridors:
                     channelBarImage.sprite = isMatched && sprCh1Active != null ? sprCh1Active : sprCh1Default;
                     break;
-                case TargetRoom.Corridors:
+                case TargetRoom.Windmills:
                     channelBarImage.sprite = isMatched && sprCh2Active != null ? sprCh2Active : sprCh2Default;
                     break;
                 case TargetRoom.Street:
@@ -776,6 +810,7 @@ public class MainTerminalUI : MonoBehaviour
         if (cameraFeeds != null && index >= 0 && index < cameraFeeds.Length && cameraDisplay != null)
         {
             cameraDisplay.texture = cameraFeeds[index];
+            cameraDisplay.color = cameraFeeds[index] != null ? Color.white : Color.black;
         }
 
         if (textCameraName != null && cameraTitles != null && index >= 0 && index < cameraTitles.Length)
@@ -827,34 +862,100 @@ public class MainTerminalUI : MonoBehaviour
         UpdateTasksUI();
     }
 
+    private void CacheTaskSlotPositions()
+    {
+        if (taskSlotPositions != null || tasksList == null || tasksList.Count == 0) return;
+
+        taskSlotPositions = new Vector2[tasksList.Count];
+        for (int i = 0; i < tasksList.Count; i++)
+        {
+            if (tasksList[i] != null && tasksList[i].transform is RectTransform rt)
+            {
+                taskSlotPositions[i] = rt.anchoredPosition;
+            }
+        }
+    }
+
     public void UpdateTasksUI()
     {
+        CacheTaskSlotPositions();
+        if (TaskManager.Instance != null) TaskManager.Instance.ApplyToTerminal(this);
+
         if (tasksList == null || tasksList.Count == 0) return;
 
+        int total = 0;
         int completed = 0;
+        int slotIndex = 0;
         for (int i = 0; i < tasksList.Count; i++)
         {
             var task = tasksList[i];
-            if (task != null && task.IsCompleted)
+            if (task == null || !task.gameObject.activeSelf) continue;
+
+            if (taskSlotPositions != null && slotIndex < taskSlotPositions.Length && task.transform is RectTransform rt)
             {
-                completed++;
+                rt.anchoredPosition = taskSlotPositions[slotIndex];
             }
+            slotIndex++;
+
+            total++;
+            if (task.IsCompleted) completed++;
         }
 
-        if (textTasksProgress != null)
+        if (textTasksProgress == null) return;
+
+        ShiftManager sm = ShiftManager.Instance;
+        string reason = sm != null && !sm.ReportAvailable ? sm.ReportBlockReason : null;
+        bool allDone = total > 0 && completed >= total;
+        bool ready = allDone && reason == null;
+
+        string state = ready ? "ГОТОВО ДО ЗВІТУ" : (allDone && reason != null ? reason : "В ПРОЦЕСІ");
+        textTasksProgress.text = $"ПРОГРЕС: {completed} / {total} [{state}]";
+        textTasksProgress.color = ready
+            ? new Color(0.29f, 0.96f, 0.15f, 1f)
+            : new Color(1f, 0.75f, 0.15f, 1f);
+    }
+
+    /// <summary>
+    /// Знімає позначки з усіх завдань на початку нової зміни
+    /// </summary>
+    public void ResetTasks()
+    {
+        if (tasksList != null)
         {
-            bool allDone = completed >= tasksList.Count;
-            textTasksProgress.text = allDone 
-                ? $"ПРОГРЕС: {completed} / {tasksList.Count} [ГОТОВО ДО ЗВІТУ]"
-                : $"ПРОГРЕС: {completed} / {tasksList.Count} [В ПРОЦЕСІ]";
-            textTasksProgress.color = allDone 
-                ? new Color(0.29f, 0.96f, 0.15f, 1f) 
-                : new Color(1f, 0.75f, 0.15f, 1f);
+            foreach (TaskItemUI t in tasksList)
+            {
+                if (t != null && t.IsCompleted) t.SetCompleted(false);
+            }
+        }
+        UpdateTasksUI();
+    }
+
+    /// <summary>
+    /// Блокує кнопку відправки звіту, поки ShiftManager не дозволив (завдання, події, двері)
+    /// </summary>
+    private void RefreshReportLock()
+    {
+        ShiftManager sm = ShiftManager.Instance;
+        if (sm == null) return;
+
+        bool open = sm.ReportAvailable;
+        if (btnSubmitReport != null) btnSubmitReport.interactable = open;
+        if (textReportStatus != null)
+        {
+            textReportStatus.text = open
+                ? "> ФОРМА ГОТОВА ДО ВІДПРАВКИ"
+                : "> ЗВІТ ЗАБЛОКОВАНО: " + sm.ReportBlockReason;
         }
     }
 
     public void SubmitReport()
     {
+        if (ShiftManager.Instance != null && !ShiftManager.Instance.ReportAvailable)
+        {
+            Debug.Log("[Report] Заблоковано: " + ShiftManager.Instance.ReportBlockReason);
+            return;
+        }
+
         Debug.Log("<color=yellow>[Report]</color> SubmitReport() активовано!");
         if (panelReportResult == null) SetupReportTabReferences();
         if (submitReportCoroutine != null) StopCoroutine(submitReportCoroutine);
@@ -910,7 +1011,9 @@ public class MainTerminalUI : MonoBehaviour
         Debug.Log($"<color=#4AF626>[Report]</color> Відправлено звіт на зміні #{currentShift}: Сектор #{selectedSector + 1}. Пункти: {string.Join(", ", checkedTasks)}");
 
         // 3. Перевірка правильності сектора та завдань
-        bool isSectorCorrect = (selectedSector == (currentShift - 1));
+        bool isSectorCorrect = ShiftManager.Instance != null
+    ? ShiftManager.Instance.IsReportSectorCorrect(selectedSector)
+    : (selectedSector == ExpectedSectorIndex);
         bool areTasksCorrect = CheckTasksValidity(currentShift, checkedTasks);
         bool isValid = isSectorCorrect && areTasksCorrect;
 
@@ -977,18 +1080,24 @@ public class MainTerminalUI : MonoBehaviour
         }
     }
 
+    // Індекс сектора у ReportSectorSelector, який відповідає поточній зміні.
+    // Припущено, що порядок секторів збігається з TargetRoom: Вітряки, Коридори, Вулиця, Секретна
+    private int ExpectedSectorIndex => (int)currentTargetRoom;
+
     public bool CheckTasksValidity(int shift, bool[] checkedTasks)
     {
+        // Якщо в ShiftDefinition заповнені Report Keys, звіряємо з ShiftLog
+        if (ShiftManager.Instance != null && ShiftManager.Instance.TryValidateReport(checkedTasks, out bool valid))
+            return valid;
+
+        // Запасна перевірка, коли ключів немає
         switch (shift)
         {
             case 1:
-                // Зміна 1 (Вітряки): очікуються пункти 1, 2 і 4 (індекси 0, 1, 3)
                 return checkedTasks[0] && checkedTasks[1] && checkedTasks[3];
             case 2:
-                // Зміна 2 (Коридори): очікуються пункти 2, 3 і 5 (індекси 1, 2, 4)
                 return checkedTasks[1] && checkedTasks[2] && checkedTasks[4];
             case 3:
-                // Зміна 3 (Місто / Вежа): очікуються пункти 1, 3 і 6 (індекси 0, 2, 5)
                 return checkedTasks[0] && checkedTasks[2] && checkedTasks[5];
             case 4:
                 return true; // Секретна зміна (фінал)
@@ -997,19 +1106,21 @@ public class MainTerminalUI : MonoBehaviour
         }
     }
 
+    public void ConfirmReportAndAdvance()
+    {
+        RetryReport();
+
+        if (ShiftManager.Instance != null) ShiftManager.Instance.FinishShiftAndAdvance();
+        else SetShift(currentShift + 1);
+
+        ExitTerminal();
+    }
     public void RetryReport()
     {
         if (panelReportResult != null)
         {
             panelReportResult.SetActive(false);
         }
-    }
-
-    public void ConfirmReportAndAdvance()
-    {
-        RetryReport();
-        SetShift(currentShift + 1);
-        ExitTerminal();
     }
 
     public void ExitTerminal()

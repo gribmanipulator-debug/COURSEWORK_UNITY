@@ -1,17 +1,23 @@
-//Поворот камери - чіпляється на CameraHolder у Player
+п»ї// РљСЂСѓС‚РёС‚СЊ РєР°РјРµСЂСѓ - РїСЂРёРєСЂС–РїРёС‚Рё РґРѕ CameraHolder Сѓ Player
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class PlayerLook : MonoBehaviour
 {
-    [Header("Чутливість")]
+    [Header("РќР°Р»Р°С€С‚СѓРІР°РЅРЅСЏ")]
     [SerializeField] private float mouseSensitivity = 0.15f;
 
-    [Header("Обмеження нахилу вгору/вниз")]
+    public float MouseSensitivity
+    {
+        get => mouseSensitivity;
+        set => mouseSensitivity = Mathf.Clamp(value, 0.02f, 1.5f);
+    }
+
+    [Header("РћР±РјРµР¶РµРЅРЅСЏ РїРѕРіР»СЏРґСѓ РІРіРѕСЂСѓ/РІРЅРёР·")]
     [SerializeField] private float minPitch = -80f;
     [SerializeField] private float maxPitch = 80f;
 
-    [Header("Посилання на об'єкти")]
+    [Header("РџРѕСЃРёР»Р°РЅРЅСЏ РЅР° РѕР±'С”РєС‚Рё")]
     [SerializeField] private Transform playerBody;
     [SerializeField] private Transform cameraHolder;
 

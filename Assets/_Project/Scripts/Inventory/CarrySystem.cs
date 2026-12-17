@@ -35,7 +35,22 @@ public class CarrySystem : MonoBehaviour
         playerCamera = GetComponentInChildren<Camera>();
         if (playerCamera == null) playerCamera = Camera.main;
     }
+    private void Update()
+    {
+        if (heldItem == null || isInPortalTransit) return;
 
+        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+            ThrowHeld();
+    }
+
+    private void ThrowHeld()
+    {
+        if (!heldItem.CanBeThrown) return;
+
+        CarryableItem item = heldItem;
+        heldItem = null;
+        item.Throw(playerCamera.transform.forward, playerCollider);
+    }
     private void OnEnable()
     {
         controls.Player.Enable();
@@ -55,11 +70,14 @@ public class CarrySystem : MonoBehaviour
         if (heldItem != null) return; // руки вже зайняті
 
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (Physics.Raycast(ray, out RaycastHit hit, pickupRange, carryableLayer)
-            && hit.collider.TryGetComponent(out CarryableItem item))
+        if (Physics.Raycast(ray, out RaycastHit hit, pickupRange, carryableLayer, QueryTriggerInteraction.Ignore))
         {
-            heldItem = item;
-            heldItem.StartHold(playerCollider);
+            CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
+            if (item != null)
+            {
+                heldItem = item;
+                heldItem.StartHold(playerCollider);
+            }
         }
     }
 
@@ -105,6 +123,13 @@ public class CarrySystem : MonoBehaviour
     public void HandlePortalTeleport()
     {
         if (heldItem == null) return;
+        // Предмети, що живуть лише у своїй сцені, не їдуть через портал
+        if (!heldItem.PersistAcrossScenes)
+        {
+            heldItem.EndHold(playerCollider);
+            heldItem = null;
+            return;
+        }
 
         if (transitRoutine != null) StopCoroutine(transitRoutine);
         transitRoutine = StartCoroutine(PortalTransitRoutine());

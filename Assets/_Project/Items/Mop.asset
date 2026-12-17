@@ -15,6 +15,6 @@ MonoBehaviour:
   itemName: "\u0428\u0412\u0410\u0411\u0420\u0410"
   description: 
   icon: {fileID: -5413004454740961715, guid: f91e940b7d5fb4f47a743bc46d3240d7, type: 3}
-  isStackable: 1
+  isStackable: 0
   worldPrefab: {fileID: 408461547777915676, guid: a9eb6c99ef5f3cb4fabd0c820ab74632, type: 3}
   heldPrefab: {fileID: 53279123523445285, guid: 5dfb9be3979dbb34f87487fd9caa0abc, type: 3}

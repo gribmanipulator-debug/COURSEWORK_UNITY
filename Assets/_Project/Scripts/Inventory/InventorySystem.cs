@@ -1,7 +1,7 @@
-//Зберігає всі предмети зібрані гравцем (максимум 6 видів)
-//додає в інвентар, забирає з інвентарю, перевіряє чи достатньо предметів
-//повертає список всіх предметів у інвентарі для UI
-//чіпляється на Player
+//Р—Р±РµСЂС–РіР°С” РІСЃС– РїСЂРµРґРјРµС‚Рё Р·С–Р±СЂР°РЅС– РіСЂР°РІС†РµРј (РјР°РєСЃРёРјСѓРј 6 РІРёРґС–РІ)
+//РґРѕРґР°С” РІ С–РЅРІРµРЅС‚Р°СЂ, Р·Р°Р±РёСЂР°С” Р· С–РЅРІРµРЅС‚Р°СЂСЋ, РїРµСЂРµРІС–СЂСЏС” С‡Рё РґРѕСЃС‚Р°С‚РЅСЊРѕ РїСЂРµРґРјРµС‚С–РІ
+//РїРѕРІРµСЂС‚Р°С” СЃРїРёСЃРѕРє РІСЃС–С… РїСЂРµРґРјРµС‚С–РІ Сѓ С–РЅРІРµРЅС‚Р°СЂС– РґР»СЏ UI
+//С‡С–РїР»СЏС”С‚СЊСЃСЏ РЅР° Player
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,7 +35,7 @@ public class InventorySystem : MonoBehaviour
     public Slot GetSlot(int index) =>
         index >= 0 && index < Slots.Length ? Slots[index] : default;
 
-    // ---------- Предмети ----------
+    // ---------- РџСЂРµРґРјРµС‚Рё ----------
 
     public int Count(ItemData item)
     {
@@ -51,7 +51,7 @@ public class InventorySystem : MonoBehaviour
 
     public bool HasItem(ItemData item, int amount = 1) => item != null && Count(item) >= amount;
 
-    // false, якщо місця немає
+    // false, СЏРєС‰Рѕ РјС–СЃС†СЏ РЅРµРјР°С”
     public bool AddItem(ItemData item, int amount = 1)
     {
         if (item == null || amount <= 0) return false;
@@ -105,9 +105,9 @@ public class InventorySystem : MonoBehaviour
         return true;
     }
 
-    // ---------- Вибір ----------
+    // ---------- Р’РёР±С–СЂ ----------
 
-    // Повторне натискання на вибраний слот ховає предмет
+    // РџРѕРІС‚РѕСЂРЅРµ РЅР°С‚РёСЃРєР°РЅРЅСЏ РЅР° РІРёР±СЂР°РЅРёР№ СЃР»РѕС‚ С…РѕРІР°С” РїСЂРµРґРјРµС‚
     public void SelectSlot(int index)
     {
         if (index < 0 || index >= Slots.Length) return;
@@ -118,7 +118,7 @@ public class InventorySystem : MonoBehaviour
 
     public void Deselect() => SetSelected(-1);
 
-    // Колесо миші: наступний (+1) або попередній (-1) зайнятий слот
+    // РљРѕР»РµСЃРѕ РјРёС€С–: РЅР°СЃС‚СѓРїРЅРёР№ (+1) Р°Р±Рѕ РїРѕРїРµСЂРµРґРЅС–Р№ (-1) Р·Р°Р№РЅСЏС‚РёР№ СЃР»РѕС‚
     public void Cycle(int direction)
     {
         int n = Slots.Length;
@@ -143,13 +143,13 @@ public class InventorySystem : MonoBehaviour
         OnSelectionChanged?.Invoke();
     }
 
-    // ---------- Викидання ----------
+    // ---------- Р’РёРєРёРґР°РЅРЅСЏ ----------
 
     public bool DropItem(ItemData item, Vector3 position, Vector3 velocity)
     {
         if (item == null || item.worldPrefab == null)
         {
-            Debug.LogWarning("[Inventory] У предмета не заповнений World Prefab, викинути не можна.");
+            Debug.LogWarning("[Inventory] РЈ РїСЂРµРґРјРµС‚Р° РЅРµ Р·Р°РїРѕРІРЅРµРЅРёР№ World Prefab, РІРёРєРёРЅСѓС‚Рё РЅРµ РјРѕР¶РЅР°.");
             return false;
         }
 

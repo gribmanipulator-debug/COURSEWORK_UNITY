@@ -9,11 +9,15 @@ public class ArmoredDoorController : MonoBehaviour
 
     public static event Action<string> OnMessage;
 
+    public static event Action<string> OnDoorUnlocked;
+    public static bool AnyDoorOpen => openDoor != null;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         openDoor = null;
         OnMessage = null;
+        OnDoorUnlocked = null;
     }
 
     public enum LocalAxis { X, Y, Z }
@@ -51,10 +55,15 @@ public class ArmoredDoorController : MonoBehaviour
     [SerializeField] private float valveTurns = 3f;
     [Tooltip("Частка повного ходу за секунду: 0.2 = 5 секунд від краю до краю")]
     [SerializeField] private float valveSpeed = 0.2f;
+    [Tooltip("true: A крутить вентиль проти годинникової стрілки (ліворуч), D за нею. Вимкни, якщо на якихось дверях вісь Pivot дивиться всередину")]
+    [SerializeField] private bool reverseValveRotation = true;
 
     [Header("Засуви (необов'язково)")]
     [SerializeField] private Transform[] bolts;
     [SerializeField] private Vector3 boltSlideOffset = new Vector3(0f, 0.1f, 0f);
+
+    [Tooltip("true: після зачинення дверей і вентиля в нуль код треба вводити знову (з блокнота). false: двері лишаються розблокованими назавжди")]
+    [SerializeField] private bool relockWhenClosed = true;
 
     [Header("Стан (лише для перегляду в Play Mode)")]
     [SerializeField] private float debugValveProgress;
@@ -154,6 +163,11 @@ public class ArmoredDoorController : MonoBehaviour
 
     public bool CanInteract(out string reason)
     {
+        if (ShiftManager.Instance != null && !ShiftManager.Instance.IsDoorOpen(doorId))
+        {
+            reason = "ЦЕЙ ВИМІР НЕДОСТУПНИЙ";
+            return false;
+        }
         if (openDoor != null && openDoor != this)
         {
             reason = "ІНШІ ДВЕРІ ВІДЧИНЕНІ. СПОЧАТКУ ЗАЧИНІТЬ ЇХ";
@@ -175,8 +189,10 @@ public class ArmoredDoorController : MonoBehaviour
 
     public void Unlock()
     {
+        bool was = IsUnlocked;
         IsUnlocked = true;
         if (preloader != null) preloader.SetLoadAllowed(true);
+        if (!was) OnDoorUnlocked?.Invoke(doorId);
     }
 
     // Повертає false, якщо рух заблоковано (стулка відчинена)
@@ -202,6 +218,7 @@ public class ArmoredDoorController : MonoBehaviour
         {
             if (openDoor == this) openDoor = null;
             if (preloader != null) preloader.SetLoadAllowed(false);
+            if (relockWhenClosed) IsUnlocked = false;
         }
 
         ApplyValve();
@@ -259,7 +276,7 @@ public class ArmoredDoorController : MonoBehaviour
     {
         if (valveVisual != null)
         {
-            float angle = ValveProgress * valveTurns * 360f;
+            float angle = ValveProgress * valveTurns * 360f * (reverseValveRotation ? -1f : 1f);
 
             if (valvePivot != null)
             {

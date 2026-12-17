@@ -20,8 +20,10 @@ public class PortalTeleporter : MonoBehaviour
     private void OnTriggerStay(Collider other) => TryTeleport(other);
 
     [SerializeField] private AtmospherePreset atmosphereOnArrival;
+    public bool Locked { get; set; }
     private void TryTeleport(Collider other)
     {
+        if (Locked) return;
         if (!other.CompareTag("Player")) return;
         if (Time.time - lastTeleportTime < cooldown) return;
 

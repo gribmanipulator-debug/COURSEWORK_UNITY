@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e88f97a0a3238ac428ddca216400d472, type: 3}
   m_Name: Bucket
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Bucket
+  itemName: "\u0412\u0406\u0414\u0420\u041E"
   description: 
   icon: {fileID: -5868093129598958763, guid: 652e60df7b7335c4e8482502cc6cb30f, type: 3}
-  isStackable: 1
+  isStackable: 0
   worldPrefab: {fileID: 374650844070223373, guid: 626b9bf8b7d55d244b1f8a913a089e25, type: 3}
   heldPrefab: {fileID: 5868034812620640698, guid: f14129c9f44667049aece5bbbe66baa8, type: 3}
