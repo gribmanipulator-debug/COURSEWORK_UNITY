@@ -716,4 +716,39 @@ public class WorkstationChair : MonoBehaviour, IInteractable
         currentState = ChairState.Standing;
         isTransitioning = false;
     }
+
+    /// <summary>Миттєвий вихід з моніторів та крісла (наприклад, при завершенні зміни).</summary>
+    public void ForceStandUpImmediate()
+    {
+        if (currentState == ChairState.Standing && !isTransitioning) return;
+
+        StopAllCoroutines();
+        terminalZoomCoroutine = null;
+        monitorRotateCoroutine = null;
+        isTransitioning = false;
+        isRotating = false;
+        panelOpen = false;
+
+        if (controls != null) controls.Workstation.Disable();
+        if (MonitorUIController.Instance != null) MonitorUIController.Instance.CloseMonitor();
+
+        HidePrompts();
+        if (terminalCanvas != null) terminalCanvas.SetActive(false);
+        SetWorkstationHighlight(false);
+
+        if (cameraHolder != null)
+        {
+            cameraHolder.localPosition = originalCameraLocalPos;
+            cameraHolder.localRotation = originalCameraLocalRot;
+        }
+        if (playerCamera != null)
+        {
+            playerCamera.fieldOfView = defaultFOV > 0f ? defaultFOV : 60f;
+        }
+
+        if (crosshair != null) crosshair.SetActive(true);
+        if (PlayerControlLock.Instance != null) PlayerControlLock.Instance.Unlock(this);
+
+        currentState = ChairState.Standing;
+    }
 }

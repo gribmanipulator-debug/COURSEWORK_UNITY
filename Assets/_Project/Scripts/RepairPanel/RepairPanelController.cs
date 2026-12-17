@@ -12,6 +12,14 @@ public class RepairPanelController : MonoBehaviour
     [SerializeField] private RepairPanelInput panelInput;
     [SerializeField] private RepairPanelCover leftDoor;
 
+    [Header("Work light")]
+    [SerializeField] private bool enableWorkLight = true;
+    [SerializeField] private Light workLight;
+    [SerializeField] private Vector3 workLightLocalPosition = new Vector3(-0.35f, 0.85f, 0.95f);
+    [SerializeField] private Color workLightColor = new Color(1f, 0.95f, 0.85f, 1f);
+    [SerializeField, Min(0f)] private float workLightIntensity = 1.2f;
+    [SerializeField, Min(0.1f)] private float workLightRange = 3.5f;
+
     [Header("Integration events")]
     [SerializeField] private UnityEvent onReady = new UnityEvent();
     [SerializeField] private UnityEvent onNotReady = new UnityEvent();
@@ -19,14 +27,18 @@ public class RepairPanelController : MonoBehaviour
     [SerializeField] private UnityEvent onStopped = new UnityEvent();
     [SerializeField] private UnityEvent onRepairReset = new UnityEvent();
 
+    public const string WorkingWindmillMessage = "ЦЕЙ ВІТРЯК УЖЕ СПРАВНИЙ";
+
     public bool ButtonsSolved => generatorPuzzle != null && generatorPuzzle.IsSolved;
     public bool WiresSolved => wirePuzzle != null && wirePuzzle.IsSolved;
     public bool IsReady => ButtonsSolved && WiresSolved;
     public bool IsRunning => lever != null && lever.IsStarted;
     public bool IsStarting => lever != null && lever.IsStarting;
     public bool InteractionEnabled => panelInput != null && panelInput.InteractionEnabled;
+    public bool IsRepairAllowed => BlackoutController.Instance == null || isBrokenForBlackout;
     private bool wasReady;
     private bool wasRunning;
+    private bool isBrokenForBlackout;
 
     private void Awake()
     {
@@ -37,6 +49,58 @@ public class RepairPanelController : MonoBehaviour
         if (lever == null) lever = GetComponentInChildren<RepairPanelLever>(true);
         if (generatorPuzzle == null || wirePuzzle == null || lever == null || panelInput == null)
             Debug.LogWarning("[RepairPanel] Assign all panel controller references.", this);
+
+        EnsureWorkLight();
+    }
+
+    private void EnsureWorkLight()
+    {
+        if (!enableWorkLight) return;
+
+        if (workLight == null)
+        {
+            Transform existing = transform.Find("GeneratorWorkLight");
+            if (existing != null) workLight = existing.GetComponent<Light>();
+        }
+
+        if (workLight == null)
+        {
+            GameObject lightGo = new GameObject("GeneratorWorkLight");
+            lightGo.transform.SetParent(transform, false);
+            lightGo.transform.localPosition = workLightLocalPosition;
+            workLight = lightGo.AddComponent<Light>();
+        }
+
+        workLight.type = LightType.Point;
+        workLight.color = workLightColor;
+        workLight.intensity = workLightIntensity;
+        workLight.range = workLightRange;
+        workLight.shadows = LightShadows.None;
+        workLight.enabled = true;
+    }
+
+    private void Start()
+    {
+        if (BlackoutController.Instance != null)
+            SetBrokenForBlackout(BlackoutController.Instance.IsGeneratorBroken(gameObject.name));
+    }
+
+    public void SetBrokenForBlackout(bool broken)
+    {
+        isBrokenForBlackout = broken;
+        if (broken)
+        {
+            if (IsRunning || IsReady)
+                ResetRepair();
+            SetInteractionEnabled(true);
+        }
+        else
+        {
+            if (generatorPuzzle != null) generatorPuzzle.SetCoverOpen(false);
+            if (wirePuzzle != null) wirePuzzle.SetInteractionEnabled(false);
+            foreach (WirePlugDrag plug in GetComponentsInChildren<WirePlugDrag>(true))
+                plug.CancelActiveDrag();
+        }
     }
 
     private void LateUpdate()
@@ -61,7 +125,12 @@ public class RepairPanelController : MonoBehaviour
         }
         if (runningChanged)
         {
-            if (running) onStarted.Invoke();
+            if (running)
+            {
+                onStarted.Invoke();
+                if (BlackoutController.Instance != null)
+                    BlackoutController.Instance.NotifyGeneratorRepaired(this);
+            }
             else onStopped.Invoke();
         }
     }

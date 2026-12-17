@@ -18,6 +18,8 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
     [SerializeField] private UnityEvent onStarted = new UnityEvent();
     private Quaternion offPose;
     private bool busy;
+    private RepairPanelController panelController;
+    private bool IsBlockedByWorkingWindmill => panelController != null && !panelController.IsRepairAllowed;
     public bool IsStarted { get; private set; }
     public bool IsStarting => busy;
     public bool CanStart => generatorPuzzle != null && generatorPuzzle.IsSolved &&
@@ -25,6 +27,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
 
     private void Awake()
     {
+        panelController = GetComponentInParent<RepairPanelController>();
         if (movingPart == null) movingPart = transform;
         offPose = movingPart.localRotation;
     }
@@ -38,14 +41,16 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
         IsStarted = false;
         if (movingPart != null) movingPart.localRotation = offPose;
     }
-    public CursorIconType GetCursorIconType() => IsStarted || busy ? CursorIconType.Default :
-        (CanStart ? CursorIconType.Valve : CursorIconType.LockedDoor);
-    public string GetInteractionPrompt() => IsStarted || busy ? "" :
-        (CanStart ? RepairPanelInput.InteractionKey(this) + " ЗАПУСТИТИ ГЕНЕРАТОР" : "СПОЧАТКУ ВИРІШІТЬ ОБИДВІ ГОЛОВОЛОМКИ");
+    public CursorIconType GetCursorIconType() => IsBlockedByWorkingWindmill ? CursorIconType.LockedDoor :
+        (IsStarted || busy ? CursorIconType.Default :
+        (CanStart ? CursorIconType.Valve : CursorIconType.LockedDoor));
+    public string GetInteractionPrompt() => IsBlockedByWorkingWindmill ? RepairPanelController.WorkingWindmillMessage :
+        (IsStarted || busy ? "" :
+        (CanStart ? RepairPanelInput.InteractionKey(this) + " ЗАПУСТИТИ ГЕНЕРАТОР" : "СПОЧАТКУ ВИРІШІТЬ ОБИДВІ ГОЛОВОЛОМКИ"));
     [ContextMenu("DEBUG / Pull Lever")]
     public void PullLever()
     {
-        if (!Application.isPlaying || busy || IsStarted) return;
+        if (!Application.isPlaying || busy || IsStarted || IsBlockedByWorkingWindmill) return;
         if (generatorPuzzle == null || wirePuzzle == null)
         {
             Debug.LogWarning("[RepairPanel] Lever: assign both puzzle controllers.", this);

@@ -4026,6 +4026,12 @@ MonoBehaviour:
   lever: {fileID: 7132121157792885042}
   panelInput: {fileID: 1370942566002251851}
   leftDoor: {fileID: 9218682057735232075}
+  enableWorkLight: 1
+  workLight: {fileID: 0}
+  workLightLocalPosition: {x: -0.35, y: 0.85, z: 0.95}
+  workLightColor: {r: 0.93962264, g: 0.90141255, b: 0.82793164, a: 1}
+  workLightIntensity: 2.5
+  workLightRange: 4
   onReady:
     m_PersistentCalls:
       m_Calls: []

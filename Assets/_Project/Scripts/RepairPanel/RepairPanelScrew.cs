@@ -15,6 +15,8 @@ public class RepairPanelScrew : MonoBehaviour, IInteractable, IHasInteractionPro
     [SerializeField, Range(0f, 1f)] private float screwVolume = 1f;
 
     private RepairPanelInput panelInput;
+    private RepairPanelController panelController;
+    private bool IsBlockedByWorkingWindmill => panelController != null && !panelController.IsRepairAllowed;
     private Vector3 seatedPosition;
     private Quaternion seatedRotation;
     private Collider[] screwColliders;
@@ -35,6 +37,7 @@ public class RepairPanelScrew : MonoBehaviour, IInteractable, IHasInteractionPro
         }
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
         panelInput = GetComponentInParent<RepairPanelInput>();
+        panelController = GetComponentInParent<RepairPanelController>();
         seatedPosition = movingPart.localPosition;
         seatedRotation = movingPart.localRotation;
         screwColliders = GetComponentsInChildren<Collider>(true);
@@ -46,15 +49,17 @@ public class RepairPanelScrew : MonoBehaviour, IInteractable, IHasInteractionPro
     }
 
     public void Interact(PlayerInteractor interactor) => RemoveScrew();
-    public CursorIconType GetCursorIconType() => IsRemoved || busy ? CursorIconType.Default :
-        (CanUnscrew ? CursorIconType.Keypad : CursorIconType.LockedDoor);
-    public string GetInteractionPrompt() => IsRemoved || busy ? "" :
-        (CanUnscrew ? RepairPanelInput.InteractionKey(this) + " ВІДКРУТИТИ ГВИНТ" : "ПОТРІБНА ВИКРУТКА");
+    public CursorIconType GetCursorIconType() => IsBlockedByWorkingWindmill ? CursorIconType.LockedDoor :
+        (IsRemoved || busy ? CursorIconType.Default :
+        (CanUnscrew ? CursorIconType.Keypad : CursorIconType.LockedDoor));
+    public string GetInteractionPrompt() => IsBlockedByWorkingWindmill ? RepairPanelController.WorkingWindmillMessage :
+        (IsRemoved || busy ? "" :
+        (CanUnscrew ? RepairPanelInput.InteractionKey(this) + " ВІДКРУТИТИ ГВИНТ" : "ПОТРІБНА ВИКРУТКА"));
 
     [ContextMenu("DEBUG / Unscrew")]
     public void RemoveScrew()
     {
-        if (!Application.isPlaying || !isActiveAndEnabled || busy || IsRemoved) return;
+        if (!Application.isPlaying || !isActiveAndEnabled || busy || IsRemoved || IsBlockedByWorkingWindmill) return;
         if (!CanUnscrew)
         {
             Debug.Log("[RepairPanel] Screwdriver required.", this);

@@ -43,6 +43,8 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
 
     private bool busy;
     private bool ready;
+    private RepairPanelController panelController;
+    private bool IsBlockedByWorkingWindmill => panelController != null && !panelController.IsRepairAllowed;
     // Disarm automatic opening after a successful opening. Rearm only when
     // at least one screw has actually been restored.
     private bool autoOpenArmed = true;
@@ -78,6 +80,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
 
     private void Awake()
     {
+        panelController = GetComponentInParent<RepairPanelController>();
         if (movingPart == null) movingPart = transform;
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
         if (transform != movingPart && !transform.IsChildOf(movingPart))
@@ -203,15 +206,22 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
     public void Interact(PlayerInteractor interactor) => ToggleCover();
     public void ToggleCover()
     {
-        if (IsOpen) CloseDoors();
-        else OpenDoors();
+        if (IsOpen)
+        {
+            CloseDoors();
+            return;
+        }
+        if (IsBlockedByWorkingWindmill) return;
+        OpenDoors();
     }
     public CursorIconType GetCursorIconType() => busy ? CursorIconType.Default :
-        (IsOpen || AllScrewsRemoved ? CursorIconType.Door : CursorIconType.LockedDoor);
+        (IsOpen ? CursorIconType.Door :
+        (IsBlockedByWorkingWindmill || !AllScrewsRemoved ? CursorIconType.LockedDoor : CursorIconType.Door));
     public string GetInteractionPrompt()
     {
         if (busy) return "";
         if (IsOpen) return "[E] ЗАЧИНИТИ";
+        if (IsBlockedByWorkingWindmill) return RepairPanelController.WorkingWindmillMessage;
         if (!AllScrewsRemoved) return "СПОЧАТКУ ВІДКРУТІТЬ ГВИНТИ";
         return "[E] ВІДЧИНИТИ";
     }
@@ -219,7 +229,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
     [ContextMenu("DEBUG / Open Cover")]
     public void OpenDoors()
     {
-        if (!Application.isPlaying || !ready || busy || IsOpen || !AllScrewsRemoved) return;
+        if (!Application.isPlaying || !ready || busy || IsOpen || !AllScrewsRemoved || IsBlockedByWorkingWindmill) return;
         if (mode == CoverMode.RemovableCover && !HasValidParkingPoint) return;
         StartCoroutine(OpenRoutine());
     }

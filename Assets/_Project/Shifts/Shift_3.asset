@@ -31,11 +31,11 @@ MonoBehaviour:
   - label: Cleanliness
     type: 6
     doorId: 
-    terminalIndex: 2
+    terminalIndex: 3
   - label: ResolveAllEvents
     type: 5
     doorId: 
-    terminalIndex: 3
+    terminalIndex: 2
   - label: ResolveAllEvents
     type: 4
     doorId: Dreamcore
@@ -43,12 +43,13 @@ MonoBehaviour:
   events:
   - definition: {fileID: 11400000, guid: 182b39f3b87625e4fb372d1246605187, type: 2}
     count: 2
+    requiresSignalFor: 
   maxConcurrentEvents: 2
   eventsStartDelay: 30
-  paperStress: 0.01
-  moppingStressPerSecond: 0.004
-  eventAppearStress: 0.08
-  eventStressPerSecond: 0.003
-  overdueStressMultiplier: 4
-  overdueRampSeconds: 120
+  paperStress: 0.007
+  moppingStressPerSecond: 0.003
+  eventAppearStress: 0.05
+  eventStressPerSecond: 0.0018
+  overdueStressMultiplier: 3
+  overdueRampSeconds: 240
   reportSectorIndex: 2

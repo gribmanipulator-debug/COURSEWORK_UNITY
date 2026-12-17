@@ -30,11 +30,11 @@ MonoBehaviour:
   - label: Cleanliness
     type: 6
     doorId: 
-    terminalIndex: 2
+    terminalIndex: 3
   - label: ResolveAllEvents
     type: 5
     doorId: Windmills
-    terminalIndex: 3
+    terminalIndex: 2
   - label: EnterRecoveryZone
     type: 4
     doorId: Dreamcore
@@ -45,10 +45,10 @@ MonoBehaviour:
     requiresSignalFor: Windmills
   maxConcurrentEvents: 1
   eventsStartDelay: 30
-  paperStress: 0.01
-  moppingStressPerSecond: 0.004
-  eventAppearStress: 0.08
-  eventStressPerSecond: 0.003
-  overdueStressMultiplier: 4
-  overdueRampSeconds: 120
+  paperStress: 0.006
+  moppingStressPerSecond: 0.0025
+  eventAppearStress: 0.04
+  eventStressPerSecond: 0.0014
+  overdueStressMultiplier: 2.5
+  overdueRampSeconds: 300
   reportSectorIndex: 0

@@ -84,6 +84,9 @@ public class ShiftManager : MonoBehaviour
     private bool pendingAngelHelp;
     private bool breakingDown;
     private float breakdownTimer;
+    private Vector3 initialPlayerPosition;
+    private Quaternion initialPlayerRotation;
+    private bool hasInitialPlayerSpawn;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -130,10 +133,23 @@ public class ShiftManager : MonoBehaviour
 
     private void Start()
     {
+        CacheInitialPlayerSpawn();
+
         bool restarting = RunState.Restarting;
         BeginShift(restarting ? RunState.ResumeShift : startShift);
 
         if (restarting) StartCoroutine(AfterRestartRoutine());
+    }
+
+    private void CacheInitialPlayerSpawn()
+    {
+        if (hasInitialPlayerSpawn) return;
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player == null) return;
+
+        initialPlayerPosition = player.transform.position;
+        initialPlayerRotation = player.transform.rotation;
+        hasInitialPlayerSpawn = true;
     }
 
     private void Update()
@@ -216,6 +232,9 @@ public class ShiftManager : MonoBehaviour
         }
 
         OnShiftFinished?.Invoke(CurrentShift);
+
+        if (WorkstationChair.Instance != null)
+            WorkstationChair.Instance.ForceStandUpImmediate();
 
         if (CurrentShift >= ShiftCount)
         {
@@ -377,7 +396,8 @@ public class ShiftManager : MonoBehaviour
 
     private IEnumerator PlaceAtDesk()
     {
-        if (deskSpawn == null) yield break;
+        CacheInitialPlayerSpawn();
+        if (!hasInitialPlayerSpawn && deskSpawn == null) yield break;
 
         float waited = 0f;
         while (PlayerControlLock.Instance != null && PlayerControlLock.Instance.IsLocked && waited < 10f)
@@ -389,9 +409,12 @@ public class ShiftManager : MonoBehaviour
         GameObject player = GameObject.FindWithTag("Player");
         if (player == null) yield break;
 
+        Vector3 targetPos = hasInitialPlayerSpawn ? initialPlayerPosition : deskSpawn.position;
+        Quaternion targetRot = hasInitialPlayerSpawn ? initialPlayerRotation : deskSpawn.rotation;
+
         CharacterController cc = player.GetComponent<CharacterController>();
         if (cc != null) cc.enabled = false;
-        player.transform.SetPositionAndRotation(deskSpawn.position, deskSpawn.rotation);
+        player.transform.SetPositionAndRotation(targetPos, targetRot);
         if (cc != null) cc.enabled = true;
     }
 

@@ -9586,7 +9586,7 @@ GameObject:
   - component: {fileID: 7324546462239297832}
   - component: {fileID: 8742953660776242184}
   m_Layer: 0
-  m_Name: Cylinder.001
+  m_Name: Windmill_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10020,12 +10020,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2558443805652325983}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0, y: 9.3, z: 30.330187}
-  m_LocalScale: {x: 20.760523, y: 20.760523, z: 20.760523}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.003301878, z: 0.09299998}
+  m_LocalScale: {x: 0.20760523, y: 0.20760521, z: 0.20760521}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8712778938702393900}
+  m_Father: {fileID: 3664531044807742770}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &731307005125900184
 MeshRenderer:
@@ -10888,7 +10888,7 @@ GameObject:
   - component: {fileID: 5198451915450318767}
   - component: {fileID: 7451594804158995490}
   m_Layer: 0
-  m_Name: Cylinder.108
+  m_Name: Windmill_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -11030,12 +11030,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2843631449724079634}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 12, y: 9.3, z: -0.66981125}
-  m_LocalScale: {x: 20.760523, y: 20.760523, z: 20.760523}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.003301878, z: 0.09299998}
+  m_LocalScale: {x: 0.20760523, y: 0.20760521, z: 0.20760521}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8712778938702393900}
+  m_Father: {fileID: 7062198954051223078}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2294870259847840254
 MeshFilter:
@@ -11713,6 +11713,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9083072381800210786}
+  - {fileID: 9030553042192312593}
   m_Father: {fileID: 8712778938702393900}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &3344263824279986322
@@ -11992,10 +11993,11 @@ Transform:
   m_GameObject: {fileID: 8541037091938202070}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0, y: 0, z: 30}
+  m_LocalPosition: {x: 0, y: 0, z: 30}
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 725139319312553565}
   - {fileID: 8230380954501761606}
   m_Father: {fileID: 8712778938702393900}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -13542,6 +13544,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7299223220177634652}
+  - {fileID: 6575302957805318732}
   m_Father: {fileID: 8712778938702393900}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5798175267876876798
@@ -13722,6 +13725,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4215929467591799290}
+  - {fileID: 8329555442471979321}
   m_Father: {fileID: 8712778938702393900}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6146707558155786335
@@ -13962,7 +13966,7 @@ GameObject:
   - component: {fileID: 8230813853058365581}
   - component: {fileID: 949551236826660468}
   m_Layer: 0
-  m_Name: Cylinder.182
+  m_Name: Windmill_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14054,12 +14058,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6756714487997806627}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -50, y: 9.3, z: -0.66981125}
-  m_LocalScale: {x: 20.760523, y: 20.760523, z: 20.760523}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.003301878, z: 0.09299998}
+  m_LocalScale: {x: 0.20760523, y: 0.20760521, z: 0.20760521}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8712778938702393900}
+  m_Father: {fileID: 5734064143472630665}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &6661291647623179418
 Transform:
@@ -14283,6 +14287,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2186546891318508168}
+  - {fileID: 2291805137222640032}
   m_Father: {fileID: 8712778938702393900}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &7084853082747044671
@@ -14984,7 +14989,7 @@ GameObject:
   - component: {fileID: 8346914178667107571}
   - component: {fileID: 8982927523303539024}
   m_Layer: 0
-  m_Name: Cylinder.072
+  m_Name: Windmill_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15336,12 +15341,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7714290804405800231}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -52, y: 9.3, z: 32.33019}
-  m_LocalScale: {x: 20.760523, y: 20.760523, z: 20.760523}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.0033017825, z: 0.09299998}
+  m_LocalScale: {x: 0.20760523, y: 0.2076052, z: 0.2076052}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8712778938702393900}
+  m_Father: {fileID: 6093259691139399016}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &8346914178667107571
 MeshRenderer:
@@ -15419,7 +15424,7 @@ GameObject:
   - component: {fileID: 5680482023296466983}
   - component: {fileID: 4357350766617566692}
   m_Layer: 0
-  m_Name: Cylinder.037
+  m_Name: Windmill_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15526,17 +15531,12 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3440980561386776151}
-  - {fileID: 2291805137222640032}
   - {fileID: 7084853082747044671}
-  - {fileID: 725139319312553565}
-  - {fileID: 9030553042192312593}
-  - {fileID: 8329555442471979321}
   - {fileID: 1972897439420900082}
   - {fileID: 2940268458812696180}
   - {fileID: 3740511023890048767}
   - {fileID: 3344263824279986322}
   - {fileID: 2457607560365956174}
-  - {fileID: 6575302957805318732}
   - {fileID: 985634649594749964}
   - {fileID: 4928607007086581085}
   - {fileID: 6530132231867027372}
@@ -15785,12 +15785,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2163387809720534616}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -22, y: 9.3, z: -17.669811}
-  m_LocalScale: {x: 20.760523, y: 20.760523, z: 20.760523}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.003301897, z: 0.09299998}
+  m_LocalScale: {x: 0.20760523, y: 0.20760521, z: 0.20760521}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8712778938702393900}
+  m_Father: {fileID: 3330387639490826454}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &9041709201525330313
 Transform:

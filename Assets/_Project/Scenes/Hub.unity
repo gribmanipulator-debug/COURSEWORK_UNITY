@@ -3808,6 +3808,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 498977582231716749, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
+      propertyPath: m_Range
+      value: 30
+      objectReference: {fileID: 0}
     - target: {fileID: 1731247744878059247, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
       propertyPath: m_LocalPosition.x
       value: -26.19
@@ -10360,6 +10364,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 498977582231716749, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
+      propertyPath: m_Range
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 498977582231716749, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
       propertyPath: m_Shadows.m_Type
       value: 0
       objectReference: {fileID: 0}
@@ -12246,6 +12254,8 @@ MonoBehaviour:
   eventId: blackout
   lightGroups:
   - {fileID: 858643487}
+  windmillsSceneName: Windmills
+  windmillCount: 5
 --- !u!114 &858643489
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37750,6 +37760,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 498977582231716749, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
+      propertyPath: m_Range
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 498977582231716749, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
+      propertyPath: m_Intensity
+      value: 17
+      objectReference: {fileID: 0}
     - target: {fileID: 1731247744878059247, guid: 6279a8f708e4f7c47b54accdb45f7dc1, type: 3}
       propertyPath: m_LocalPosition.x
       value: -37.11
