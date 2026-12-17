@@ -23,7 +23,7 @@ public class RepairPanelScrew : MonoBehaviour, IInteractable, IHasInteractionPro
     private bool busy;
     public bool IsBusy => busy;
     public bool IsRemoved { get; private set; }
-    private bool CanUnscrew => panelInput == null || panelInput.CanUnscrew;
+    private bool CanUnscrew => panelInput != null && panelInput.CanUnscrew;
 
     private void Awake()
     {

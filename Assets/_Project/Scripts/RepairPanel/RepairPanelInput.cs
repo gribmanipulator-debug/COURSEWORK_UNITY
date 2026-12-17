@@ -65,10 +65,17 @@ public class RepairPanelInput : MonoBehaviour
         return false;
     }
 
-    [Header("Screwdriver (future inventory integration)")]
-    [SerializeField] private bool requireScrewdriver = false;
+    [Header("Screwdriver")]
+    [SerializeField] private bool requireScrewdriver = true;
     [SerializeField] private bool screwdriverAvailable = false;
-    public bool CanUnscrew => !requireScrewdriver || screwdriverAvailable;
+    [SerializeField] private ItemData screwdriverItem;
+    [SerializeField] private HeldItemController heldItems;
+
+    public bool CanUnscrew =>
+        !requireScrewdriver ||
+        (screwdriverItem != null &&
+         heldItems != null &&
+         heldItems.HeldItem == screwdriverItem);
     public void SetScrewdriverAvailable(bool available) => screwdriverAvailable = available;
     public void SetRequireScrewdriver(bool required) => requireScrewdriver = required;
     public void SetInteractionCamera(Camera cameraToUse) => interactionCamera = cameraToUse;
@@ -76,7 +83,11 @@ public class RepairPanelInput : MonoBehaviour
 
     private void Start()
     {
-        if (playerInteractor == null) playerInteractor = FindFirstObjectByType<PlayerInteractor>();
+        if (playerInteractor == null)
+            playerInteractor = FindFirstObjectByType<PlayerInteractor>();
+
+        if (heldItems == null)
+            heldItems = FindFirstObjectByType<HeldItemController>();
     }
 
     private void Update()
