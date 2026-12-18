@@ -31,7 +31,7 @@ Material:
     m_Floats:
     - _Fade: 1
     - _Opacity: 0.85
-    - _RippleScale: 40
+    - _RippleScale: 15
     - _RippleSpeed: 1.2
     m_Colors:
     - _DeepColor: {r: 0.01, g: 0.03, b: 0.04, a: 1}

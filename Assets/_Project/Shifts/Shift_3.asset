@@ -45,7 +45,7 @@ MonoBehaviour:
     count: 2
     requiresSignalFor: 
   maxConcurrentEvents: 2
-  eventsStartDelay: 30
+  eventsStartDelay: 20
   paperStress: 0.007
   moppingStressPerSecond: 0.003
   eventAppearStress: 0.05
