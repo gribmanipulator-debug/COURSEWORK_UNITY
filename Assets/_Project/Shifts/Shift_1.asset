@@ -37,8 +37,8 @@ MonoBehaviour:
   events: []
   maxConcurrentEvents: 2
   eventsStartDelay: 30
-  paperStress: 0.005
-  moppingStressPerSecond: 0.002
+  paperStress: 0.02
+  moppingStressPerSecond: 0.01
   eventAppearStress: 0.025
   eventStressPerSecond: 0.0008
   overdueStressMultiplier: 2.5

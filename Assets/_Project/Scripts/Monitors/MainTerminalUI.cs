@@ -904,7 +904,7 @@ public class MainTerminalUI : MonoBehaviour
         if (textTasksProgress == null) return;
 
         ShiftManager sm = ShiftManager.Instance;
-        string reason = sm != null && !sm.ReportAvailable ? sm.ReportBlockReason : null;
+        string reason = sm != null && !string.IsNullOrEmpty(sm.ReportBlockReason) ? sm.ReportBlockReason : null;
         bool allDone = total > 0 && completed >= total;
         bool ready = allDone && reason == null;
 

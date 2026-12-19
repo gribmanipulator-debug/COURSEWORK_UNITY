@@ -11,6 +11,7 @@ public class ArmoredDoorController : MonoBehaviour
 
     public static event Action<string> OnDoorUnlocked;
     public static bool AnyDoorOpen => openDoor != null;
+    public static bool IsDoorOpenNow(string doorId) => openDoor != null && string.Equals(openDoor.doorId, doorId, StringComparison.OrdinalIgnoreCase);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()

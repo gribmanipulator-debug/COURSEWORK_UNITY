@@ -87,6 +87,7 @@ public class ShiftManager : MonoBehaviour
     private int sessionSeed;
     private float nextCheck;
     private bool pendingAngelHelp;
+    private bool pendingAngelReported;
     private bool breakingDown;
     private float breakdownTimer;
     private int wrongReportAttempts;
@@ -196,6 +197,7 @@ public class ShiftManager : MonoBehaviour
         Current = def;
         Phase = ShiftPhase.Running;
         pendingAngelHelp = false;
+        pendingAngelReported = false;
         breakdownTimer = 0f;
         wrongReportAttempts = 0;
         SetReportAvailable(false, "ЗАВДАННЯ НЕ ВИКОНАНО");
@@ -236,6 +238,13 @@ public class ShiftManager : MonoBehaviour
             RunState.AngelHelpCount++;
             pendingAngelHelp = false;
             Debug.Log($"[ShiftManager] Гравець заперечив контакт з ангелом. AngelHelpCount = {RunState.AngelHelpCount}", this);
+        }
+
+        if (pendingAngelReported)
+        {
+            RunState.AngelReported = true;
+            pendingAngelReported = false;
+            Debug.Log("[ShiftManager] Гравець відмітив ангела у звіті.", this);
         }
 
         OnShiftFinished?.Invoke(CurrentShift);
@@ -287,6 +296,7 @@ public class ShiftManager : MonoBehaviour
     {
         valid = false;
         pendingAngelHelp = false;
+        pendingAngelReported = false;
 
         if (log == null || checkedTasks == null || reportKeys == null) return false;
 
@@ -299,6 +309,7 @@ public class ShiftManager : MonoBehaviour
             if (i == AngelToggleIndex)
             {
                 pendingAngelHelp = happened && !checkedTasks[i];
+                pendingAngelReported = checkedTasks[i];
                 continue;
             }
 
@@ -317,7 +328,12 @@ public class ShiftManager : MonoBehaviour
         else if (scheduler != null && scheduler.ActiveCount > 0) reason = "АНОМАЛІЮ НЕ УСУНЕНО";
         else if (ArmoredDoorController.AnyDoorOpen) reason = "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
 
-        SetReportAvailable(reason == null, reason ?? "");
+        // На зміні 3 вкладка звіту доступна одразу після виконання завдань і подій,
+        // навіть якщо двері ще не зачинені (але попередження в завданнях лишається).
+        bool allowReport = reason == null ||
+            (CurrentShift == 3 && reason == "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)");
+
+        SetReportAvailable(allowReport, reason ?? "");
     }
 
     private void SetReportAvailable(bool available, string reason)

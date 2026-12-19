@@ -52,6 +52,15 @@ public class SeraphDialogueController : MonoBehaviour
         new DialogueLine { text = "Зроби вигляд, що нічого не було. Інакше вони зрозуміють, що ти знаєш забагато.", delayBefore = 0.2f, duration = 3.4f }
     };
 
+    private static readonly DialogueLine[] Shift3ApproachLines =
+    {
+        new DialogueLine { text = "Ти знову тут... Дякую, що не відмітив мене у звіті.", delayBefore = 0.2f, duration = 3.0f },
+        new DialogueLine { text = "Вони нічого не запідозрили. Ти врятував нас обох — принаймні на цю зміну.", delayBefore = 0.25f, duration = 3.4f },
+        new DialogueLine { text = "Сьогодні твоя остання зміна. У них є лише один спосіб утримати мене тут — зачинені двері.", delayBefore = 0.25f, duration = 3.6f },
+        new DialogueLine { text = "Прошу тебе: у кінці зміни не зачиняй вимір Коридори. Залиш двері відчиненими перед тим, як відправиш звіт.", delayBefore = 0.25f, duration = 4.0f },
+        new DialogueLine { text = "Я зроблю решту. До зустрічі по той бік.", delayBefore = 0.2f, duration = 3.0f }
+    };
+
     private TMP_Text subtitleText;
     private CanvasGroup canvasGroup;
     private AudioSource typeAudioSource;
@@ -167,7 +176,10 @@ public class SeraphDialogueController : MonoBehaviour
             ResetShiftState(currentShift);
         }
 
-        if (currentShift != targetShift || trackedShiftManager.Phase != ShiftPhase.Running)
+        bool isShift2 = currentShift == targetShift;
+        bool isShift3 = currentShift == 3 && !RunState.AngelReported;
+
+        if ((!isShift2 && !isShift3) || trackedShiftManager.Phase != ShiftPhase.Running)
         {
             return;
         }
@@ -182,7 +194,7 @@ public class SeraphDialogueController : MonoBehaviour
         // 1. Перевірка, чи гравець підійшов до ока в DreamCore (за дистанцією або ShiftLogTrigger "angel")
         if (!hasTriggeredApproach)
         {
-            bool touchedAngelTrigger = ShiftLog.Instance != null && ShiftLog.Instance.Has("angel");
+            bool touchedAngelTrigger = isShift2 && ShiftLog.Instance != null && ShiftLog.Instance.Has("angel");
             bool nearAngel = false;
 
             if (!touchedAngelTrigger && playerTransform != null)
@@ -203,13 +215,13 @@ public class SeraphDialogueController : MonoBehaviour
             if (touchedAngelTrigger || nearAngel)
             {
                 hasTriggeredApproach = true;
-                PlaySequence(ApproachLines);
+                PlaySequence(isShift3 ? Shift3ApproachLines : ApproachLines);
                 return;
             }
         }
 
-        // 2. Поки гравець не підійшов — періодичні репліки-поклики
-        if (!hasTriggeredApproach && playRoutine == null)
+        // 2. Поки гравець не підійшов (на зміні 2) — періодичні репліки-поклики
+        if (isShift2 && !hasTriggeredApproach && playRoutine == null)
         {
             callTimer -= Time.deltaTime;
             if (callTimer <= 0f)

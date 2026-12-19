@@ -17,7 +17,7 @@ public class EndingController : MonoBehaviour
     [TextArea(3, 8)]
     [SerializeField]
     private string angelEnding =
-        "ВИ НЕ РОЗПОВІЛИ ПРО НЬОГО.\nВІН ЦЕ ПАМ'ЯТАЄ.\nДВЕРІ БІЛЬШЕ НЕ ЗАЧИНЯЮТЬСЯ.";
+        "ВИ ЗАЛИШИЛИ ДВЕРІ ВІДЧИНЕНИМИ.\nВОНО ВИЙШЛО НАЗОВНІ.\nРОБОТУ ОРГАНІЗАЦІЇ ЗНИЩЕНО.";
 
     [TextArea(3, 8)]
     [SerializeField]
@@ -49,7 +49,9 @@ public class EndingController : MonoBehaviour
 
     private void HandleFinished()
     {
-        bool helped = RunState.AngelHelpCount >= helpThreshold;
+        bool helped = !RunState.AngelReported
+            && RunState.AngelHelpCount >= helpThreshold
+            && ArmoredDoorController.IsDoorOpenNow("Dreamcore");
         Play(helped ? angelEnding : operatorEnding);
     }
 

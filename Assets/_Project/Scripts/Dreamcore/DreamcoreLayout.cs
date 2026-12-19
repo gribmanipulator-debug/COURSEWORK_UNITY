@@ -30,7 +30,7 @@ public class DreamcoreLayout : MonoBehaviour
         if (byShiftIndex)
         {
             int shift = DoorCodeManager.Instance != null ? DoorCodeManager.Instance.CurrentShift : 1;
-            index = Mathf.Clamp(shift - 1, 0, n - 1);
+            index = RunState.AngelReported ? 0 : Mathf.Clamp(shift - 1, 0, n - 1);
         }
         else
         {
