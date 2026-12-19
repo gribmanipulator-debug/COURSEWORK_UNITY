@@ -19,6 +19,11 @@ public class EndingController : MonoBehaviour
     private string angelEnding =
         "ВИ НЕ РОЗПОВІЛИ ПРО НЬОГО.\nВІН ЦЕ ПАМ'ЯТАЄ.\nДВЕРІ БІЛЬШЕ НЕ ЗАЧИНЯЮТЬСЯ.";
 
+    [TextArea(3, 8)]
+    [SerializeField]
+    private string firedEnding =
+        "ТРИ ПОМИЛКОВІ ЗВІТИ ЗА ЗМІНУ.\nОРГАНІЗАЦІЯ РОЗЧАРУВАЛАСЯ У ВАС.\nВАС ЗВІЛЬНЕНО.";
+
     private bool playing;
 
     private void OnEnable()
@@ -30,11 +35,16 @@ public class EndingController : MonoBehaviour
         }
 
         shiftManager.OnAllShiftsFinished += HandleFinished;
+        shiftManager.OnFiredEnding += HandleFired;
     }
 
     private void OnDisable()
     {
-        if (shiftManager != null) shiftManager.OnAllShiftsFinished -= HandleFinished;
+        if (shiftManager != null)
+        {
+            shiftManager.OnAllShiftsFinished -= HandleFinished;
+            shiftManager.OnFiredEnding -= HandleFired;
+        }
     }
 
     private void HandleFinished()
@@ -42,6 +52,8 @@ public class EndingController : MonoBehaviour
         bool helped = RunState.AngelHelpCount >= helpThreshold;
         Play(helped ? angelEnding : operatorEnding);
     }
+
+    private void HandleFired() => Play(firedEnding);
 
     private void Play(string text)
     {
@@ -76,5 +88,11 @@ public class EndingController : MonoBehaviour
     private void DebugAngel()
     {
         if (Application.isPlaying) Play(angelEnding);
+    }
+
+    [ContextMenu("Debug: кінцівка звільнення")]
+    private void DebugFired()
+    {
+        if (Application.isPlaying) Play(firedEnding);
     }
 }

@@ -45,6 +45,8 @@ public class ShiftManager : MonoBehaviour
     [Tooltip("Яка частка стресу лишається на новій зміні (0 = скинути повністю)")]
     [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.3f;
     [SerializeField] private float reportCheckInterval = 0.25f;
+    [Tooltip("Скільки неправильних звітів за одну зміну призводять до звільнення (третьої кінцівки)")]
+    [SerializeField, Min(1)] private int maxWrongReportsPerShift = 3;
 
     [Header("Зрив: стрес дійшов до кінця, зміна починається заново")]
     [Tooltip("Рівень стресу, з якого починається відлік зриву")]
@@ -66,6 +68,7 @@ public class ShiftManager : MonoBehaviour
     public event Action<int> OnShiftBegan;
     public event Action<int> OnShiftFinished;
     public event Action OnAllShiftsFinished;
+    public event Action OnFiredEnding;
     public event Action<bool> OnReportAvailabilityChanged;
 
     public int CurrentShift { get; private set; }
@@ -74,6 +77,8 @@ public class ShiftManager : MonoBehaviour
     public bool ReportAvailable { get; private set; }
     public string ReportBlockReason { get; private set; } = "";
     public int ShiftCount => shifts != null ? shifts.Length : 0;
+    public int WrongReportAttempts => wrongReportAttempts;
+    public int MaxWrongReportsPerShift => maxWrongReportsPerShift;
 
     // Скільки разів гравець заперечив справжній контакт з ангелом (для кінцівки). Переживає повторний запуск зміни
     public int AngelHelpCount => RunState.AngelHelpCount;
@@ -84,6 +89,7 @@ public class ShiftManager : MonoBehaviour
     private bool pendingAngelHelp;
     private bool breakingDown;
     private float breakdownTimer;
+    private int wrongReportAttempts;
     private Vector3 initialPlayerPosition;
     private Quaternion initialPlayerRotation;
     private bool hasInitialPlayerSpawn;
@@ -191,6 +197,7 @@ public class ShiftManager : MonoBehaviour
         Phase = ShiftPhase.Running;
         pendingAngelHelp = false;
         breakdownTimer = 0f;
+        wrongReportAttempts = 0;
         SetReportAvailable(false, "ЗАВДАННЯ НЕ ВИКОНАНО");
 
         int seed = unchecked(sessionSeed * 31 + shift * 7919);
@@ -247,6 +254,31 @@ public class ShiftManager : MonoBehaviour
 
         BeginShift(CurrentShift + 1);
         return true;
+    }
+
+    // Фіксує хибну відправку звіту. Повертає true, якщо ліміт вичерпано.
+    public bool RegisterWrongReport()
+    {
+        if (Phase != ShiftPhase.Running) return false;
+
+        wrongReportAttempts++;
+        if (wrongReportAttempts < maxWrongReportsPerShift)
+            return false;
+
+        Phase = ShiftPhase.Finished;
+        if (scheduler != null) scheduler.StopAll();
+        return true;
+    }
+
+    // Викликається після затримки показу помилки звіту, щоб вийти з терміналу й запустити 3-тю кінцівку.
+    public void CompleteFiredEnding()
+    {
+        SetReportAvailable(false, "ЗВІЛЬНЕНО");
+
+        if (WorkstationChair.Instance != null)
+            WorkstationChair.Instance.ForceStandUpImmediate();
+
+        OnFiredEnding?.Invoke();
     }
 
     // Звіряє чекбокси звіту із ShiftLog. Звіт правильний, якщо відмічено рівно те, що сталося.
