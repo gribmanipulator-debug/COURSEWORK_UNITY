@@ -12501,6 +12501,7 @@ MonoBehaviour:
   deskSpawn: {fileID: 0}
   stressCarryOver: 0.4
   reportCheckInterval: 0.25
+  maxWrongReportsPerShift: 3
   breakdownThreshold: 0.99
   breakdownHoldSeconds: 4
   stressAfterBreakdown: 0.15
@@ -12532,6 +12533,10 @@ MonoBehaviour:
     \u041A\u0415\u0420\u0406\u0412\u041D\u0418\u0426\u0422\u0412\u0423.\n\u0412\u041E\u041D\u041E
     \u0426\u0415 \u041F\u0410\u041C'\u042F\u0422\u0410\u0404.\n\u0414\u0412\u0415\u0420\u0406
     \u0411\u0406\u041B\u042C\u0428\u0415 \u041D\u0415 \u0417\u0410\u0427\u0418\u041D\u042F\u042E\u0422\u042C\u0421\u042F."
+  firedEnding: "\u0422\u0420\u0418 \u041F\u041E\u041C\u0418\u041B\u041A\u041E\u0412\u0406
+    \u0417\u0412\u0406\u0422\u0418 \u0417\u0410 \u0417\u041C\u0406\u041D\u0423.\n\u041E\u0420\u0413\u0410\u041D\u0406\u0417\u0410\u0426\u0406\u042F
+    \u0420\u041E\u0417\u0427\u0410\u0420\u0423\u0412\u0410\u041B\u0410\u0421\u042F
+    \u0423 \u0412\u0410\u0421.\n\u0412\u0410\u0421 \u0417\u0412\u0406\u041B\u042C\u041D\u0415\u041D\u041E."
 --- !u!1 &859022641
 GameObject:
   m_ObjectHideFlags: 0
@@ -32774,6 +32779,51 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 445025100}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1939623243
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1939623245}
+  - component: {fileID: 1939623244}
+  m_Layer: 0
+  m_Name: StressLogger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &1939623244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1939623243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c4ea3563d334bf40b2227634335c2d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StressLogger
+  interval: 1
+--- !u!4 &1939623245
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1939623243}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -21.28192, y: 4.17675, z: -20.13356}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1940256206
 GameObject:
@@ -62103,3 +62153,4 @@ SceneRoots:
   - {fileID: 1415776494}
   - {fileID: 1359414505}
   - {fileID: 543450652529301459}
+  - {fileID: 1939623245}
