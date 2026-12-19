@@ -44,7 +44,7 @@ MonoBehaviour:
     count: 1
     requiresSignalFor: Windmills
   maxConcurrentEvents: 1
-  eventsStartDelay: 20
+  eventsStartDelay: 5
   paperStress: 0.006
   moppingStressPerSecond: 0.0025
   eventAppearStress: 0.04

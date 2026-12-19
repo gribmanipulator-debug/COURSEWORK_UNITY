@@ -1098,8 +1098,8 @@ MonoBehaviour:
   variantPrefabs:
   - {fileID: 61484034126789211, guid: b8ad9a063bdba86458bf5ea13fd660cd, type: 3}
   - {fileID: 4017329282219629276, guid: dbccc3a0639521a4bb465e7f81f35b91, type: 3}
-  - {fileID: 1844515780447523312, guid: c29a6ee540503f9449d2f7ab6408dc39, type: 3}
   - {fileID: 5348106820767667612, guid: 79f6cad8d26665c4a88625e82ca8392f, type: 3}
+  - {fileID: 1844515780447523312, guid: c29a6ee540503f9449d2f7ab6408dc39, type: 3}
   mount: {fileID: 1725010255}
   byShiftIndex: 1
 --- !u!4 &1725010255

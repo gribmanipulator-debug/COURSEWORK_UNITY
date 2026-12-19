@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEventDefinition
   eventId: blackout
   locationId: Windmills
-  minInterval: 15
-  maxInterval: 35
+  minInterval: 35
+  maxInterval: 55
   warningDuration: 3
   resolutionWindow: 180
