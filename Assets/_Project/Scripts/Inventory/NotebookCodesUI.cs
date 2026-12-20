@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -28,10 +29,20 @@ public class NotebookCodesUI : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip writeClip;
 
+    private static readonly List<NotebookCodesUI> Instances = new List<NotebookCodesUI>();
+    private static int lastTabFrame = -1;
+
     private Coroutine autoHide;
     private bool hooked;
 
     private bool HasNotebook => inventory != null && inventory.HasItem(notebookItem);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Instances.Clear();
+        lastTabFrame = -1;
+    }
 
     private void Awake()
     {
@@ -43,12 +54,14 @@ public class NotebookCodesUI : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!Instances.Contains(this)) Instances.Add(this);
         if (inventory != null) inventory.OnInventoryChanged += HandleInventoryChanged;
         Hook();
     }
 
     private void OnDisable()
     {
+        Instances.Remove(this);
         if (inventory != null) inventory.OnInventoryChanged -= HandleInventoryChanged;
 
         if (hooked && DoorCodeManager.Instance != null)
@@ -64,7 +77,67 @@ public class NotebookCodesUI : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) Toggle();
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+        {
+            if (lastTabFrame == Time.frameCount) return;
+            lastTabFrame = Time.frameCount;
+            HandleTabCycle();
+        }
+    }
+
+    private int GetInventorySlotIndex()
+    {
+        if (inventory == null || notebookItem == null) return -1;
+        for (int i = 0; i < inventory.SlotCount; i++)
+        {
+            if (inventory.GetSlot(i).item == notebookItem) return i;
+        }
+        return -1;
+    }
+
+    private static void HandleTabCycle()
+    {
+        var available = new List<(NotebookCodesUI ui, int slot)>();
+        for (int i = 0; i < Instances.Count; i++)
+        {
+            NotebookCodesUI ui = Instances[i];
+            if (ui == null || ui.panel == null) continue;
+
+            int slot = ui.GetInventorySlotIndex();
+            if (slot >= 0) available.Add((ui, slot));
+        }
+
+        available.Sort((a, b) =>
+        {
+            int cmp = a.slot.CompareTo(b.slot);
+            return cmp != 0 ? cmp : a.ui.GetInstanceID().CompareTo(b.ui.GetInstanceID());
+        });
+
+        int openIdx = -1;
+        for (int i = 0; i < available.Count; i++)
+        {
+            if (available[i].ui.panel.activeSelf)
+            {
+                openIdx = i;
+                break;
+            }
+        }
+
+        for (int i = 0; i < Instances.Count; i++)
+        {
+            NotebookCodesUI ui = Instances[i];
+            if (ui == null || ui.panel == null) continue;
+            ui.CancelAutoHide();
+            ui.panel.SetActive(false);
+        }
+
+        int nextIdx = openIdx + 1;
+        if (nextIdx >= 0 && nextIdx < available.Count)
+        {
+            NotebookCodesUI target = available[nextIdx].ui;
+            target.panel.SetActive(true);
+            target.Refresh();
+        }
     }
 
     private void Hook()
@@ -72,16 +145,6 @@ public class NotebookCodesUI : MonoBehaviour
         if (hooked || DoorCodeManager.Instance == null) return;
         DoorCodeManager.Instance.OnCodeRevealed += HandleRevealed;
         hooked = true;
-    }
-
-    private void Toggle()
-    {
-        if (panel == null) return;
-        if (!panel.activeSelf && !HasNotebook) return;
-
-        CancelAutoHide();
-        panel.SetActive(!panel.activeSelf);
-        if (panel.activeSelf) Refresh();
     }
 
     // Якщо блокнот викинули, панель закривається
@@ -97,8 +160,8 @@ public class NotebookCodesUI : MonoBehaviour
     {
         Refresh();
 
-        // Без блокнота не показуємо панель і не граємо звук запису
-        if (!HasNotebook) return;
+        // Без блокнота або без текстового поля (наприклад, таблиця ASCII) не показуємо панель і не граємо звук
+        if (!HasNotebook || text == null) return;
 
         if (audioSource != null && writeClip != null) audioSource.PlayOneShot(writeClip);
 
