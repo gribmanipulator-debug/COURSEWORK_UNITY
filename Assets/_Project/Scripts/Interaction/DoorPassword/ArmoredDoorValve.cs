@@ -4,6 +4,11 @@ using UnityEngine.InputSystem;
 
 public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
+    public static ArmoredDoorValve ActiveValve { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => ActiveValve = null;
+
     [SerializeField] private ArmoredDoorController door;
     [Tooltip("Порожній об'єкт перед вентилем. Вісь Z дивиться на вентиль")]
     [SerializeField] private Transform viewPoint;
@@ -17,6 +22,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
     private bool closeRequested;
 
     public Transform ViewPoint => viewPoint;
+    public float ValveProgress => door != null ? door.ValveProgress : 0f;
     private void Awake()
     {
         controls = new PlayerControls();
@@ -35,6 +41,8 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
         controls.UI.Close.performed -= OnClose;
         controls.UI.Disable();
         controls.Player.Disable();
+        if (ActiveValve == this) ActiveValve = null;
+        active = false;
     }
 
     private void OnClose(InputAction.CallbackContext ctx)
@@ -87,6 +95,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
     private IEnumerator Session()
     {
         active = true;
+        ActiveValve = this;
         closeRequested = false;
 
         yield return PlayerControlLock.Instance.FocusRoutine(this, viewPoint, 0.5f, false);
@@ -127,6 +136,7 @@ public class ArmoredDoorValve : MonoBehaviour, IInteractable, IHasInteractionPro
             yield return null;
         }
 
+        if (ActiveValve == this) ActiveValve = null;
         yield return PlayerControlLock.Instance.ReleaseRoutine(this, 0.4f);
         active = false;
     }

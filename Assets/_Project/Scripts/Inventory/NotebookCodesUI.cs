@@ -95,7 +95,7 @@ public class NotebookCodesUI : MonoBehaviour
         return -1;
     }
 
-    private static void HandleTabCycle()
+    private static List<(NotebookCodesUI ui, int slot)> GetSortedAvailable()
     {
         var available = new List<(NotebookCodesUI ui, int slot)>();
         for (int i = 0; i < Instances.Count; i++)
@@ -112,6 +112,41 @@ public class NotebookCodesUI : MonoBehaviour
             int cmp = a.slot.CompareTo(b.slot);
             return cmp != 0 ? cmp : a.ui.GetInstanceID().CompareTo(b.ui.GetInstanceID());
         });
+
+        return available;
+    }
+
+    public static string GetTabHintText()
+    {
+        List<(NotebookCodesUI ui, int slot)> available = GetSortedAvailable();
+        if (available.Count == 0) return null;
+
+        int openIdx = -1;
+        for (int i = 0; i < available.Count; i++)
+        {
+            if (available[i].ui.panel.activeSelf)
+            {
+                openIdx = i;
+                break;
+            }
+        }
+
+        int nextIdx = openIdx + 1;
+        if (nextIdx < available.Count)
+        {
+            ItemData item = available[nextIdx].ui.notebookItem;
+            string name = item != null && !string.IsNullOrWhiteSpace(item.itemName)
+                ? item.itemName
+                : "панель";
+            return $"[Tab] Відкрити {name}";
+        }
+
+        return "[Tab] Закрити";
+    }
+
+    private static void HandleTabCycle()
+    {
+        List<(NotebookCodesUI ui, int slot)> available = GetSortedAvailable();
 
         int openIdx = -1;
         for (int i = 0; i < available.Count; i++)
