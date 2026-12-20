@@ -16,9 +16,13 @@ public class GameplayHintsUI : MonoBehaviour
     public static GameplayHintsUI Instance { get; private set; }
 
     [SerializeField] private float doorMessageDuration = 2.5f;
+    [SerializeField] private float toastFadeIn = 0.25f;
+    [SerializeField] private float toastHold = 3.0f;
+    [SerializeField] private float toastFadeOut = 0.5f;
 
     private Canvas canvas;
     private TMP_FontAsset fontAsset;
+    private RectTransform toastContainer;
 
     private TMP_Text exitHintText;
     private TMP_Text tabHintText;
@@ -30,7 +34,14 @@ public class GameplayHintsUI : MonoBehaviour
 
     private HeldItemController heldItemController;
     private CutsceneSubtitlesUI cutsceneSubs;
+    private TaskManager hookedTaskManager;
     private Coroutine doorMessageRoutine;
+
+    private int lastShift = -1;
+    private GameObject reportCard;
+    private Coroutine reportCardRoutine;
+    private GameObject doorsCard;
+    private Coroutine doorsCardRoutine;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -68,17 +79,87 @@ public class GameplayHintsUI : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         ArmoredDoorController.OnMessage -= ShowDoorMessage;
+        UnhookTaskManager();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         heldItemController = null;
         cutsceneSubs = null;
+        UnhookTaskManager();
+        lastShift = -1;
+        ClearPersistentCardsImmediate();
+    }
+
+    private void HookTaskManager()
+    {
+        TaskManager tm = TaskManager.Instance;
+        if (tm == null || tm == hookedTaskManager) return;
+
+        UnhookTaskManager();
+        hookedTaskManager = tm;
+        hookedTaskManager.OnTaskCompleted += HandleTaskCompleted;
+    }
+
+    private void UnhookTaskManager()
+    {
+        if (hookedTaskManager == null) return;
+        hookedTaskManager.OnTaskCompleted -= HandleTaskCompleted;
+        hookedTaskManager = null;
+    }
+
+    private static readonly Color TermGreenBorder = new Color(0.16f, 0.55f, 0.20f, 0.85f);
+    private static readonly Color TermGreenText = new Color(0.45f, 0.78f, 0.48f, 0.95f);
+    private static readonly Color TermAmberBorder = new Color(0.72f, 0.50f, 0.14f, 0.85f);
+    private static readonly Color TermAmberText = new Color(0.88f, 0.70f, 0.30f, 0.95f);
+
+    private void HandleTaskCompleted(int index)
+    {
+        if (hookedTaskManager == null) return;
+        string taskName = hookedTaskManager.GetTaskDisplayName(index);
+        ShowToast($"> ЗАВДАННЯ ВИКОНАНО\n> {taskName.ToUpperInvariant()}", TermGreenBorder, TermGreenText);
+    }
+
+    private void CheckShiftNotifications()
+    {
+        ShiftManager sm = ShiftManager.Instance;
+        bool running = sm != null && sm.Phase == ShiftPhase.Running;
+
+        if (running && sm.CurrentShift != lastShift)
+        {
+            lastShift = sm.CurrentShift;
+            ClearPersistentCardsImmediate();
+        }
+
+        bool reportNow = running && sm.ReportAvailable;
+        bool doorsWarningNow = running && sm.ReportBlockReason == "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
+
+        SetPersistentCard(
+            ref reportCard, ref reportCardRoutine, reportNow,
+            "> СТАТУС: ЗВІТ ДОСТУПНИЙ\n> ПЕРЕЙДІТЬ ДО ТЕРМІНАЛА",
+            TermGreenBorder, TermGreenText);
+
+        SetPersistentCard(
+            ref doorsCard, ref doorsCardRoutine, doorsWarningNow,
+            "> УВАГА: УСІ ЗАВДАННЯ ВИКОНАНО\n> ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)",
+            TermAmberBorder, TermAmberText);
+    }
+
+    private void ClearPersistentCardsImmediate()
+    {
+        if (reportCardRoutine != null) { StopCoroutine(reportCardRoutine); reportCardRoutine = null; }
+        if (reportCard != null) { Destroy(reportCard); reportCard = null; }
+
+        if (doorsCardRoutine != null) { StopCoroutine(doorsCardRoutine); doorsCardRoutine = null; }
+        if (doorsCard != null) { Destroy(doorsCard); doorsCard = null; }
     }
 
     private void Update()
     {
         if (canvas == null) return;
+
+        HookTaskManager();
+        CheckShiftNotifications();
 
         bool busy = IsBusy();
         if (busy)
@@ -248,6 +329,135 @@ public class GameplayHintsUI : MonoBehaviour
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
             new Vector2(0f, -84f), new Vector2(1100f, 60f),
             28f, TextAlignmentOptions.Center, warningColor);
+
+        // Контейнер сповіщень зліва вгорі (завдання, звіт, двері)
+        GameObject containerObj = new GameObject("ToastContainer", typeof(RectTransform));
+        containerObj.transform.SetParent(canvas.transform, false);
+        toastContainer = containerObj.GetComponent<RectTransform>();
+        toastContainer.anchorMin = new Vector2(0f, 1f);
+        toastContainer.anchorMax = new Vector2(0f, 1f);
+        toastContainer.pivot = new Vector2(0f, 1f);
+        toastContainer.anchoredPosition = new Vector2(32f, -32f);
+        toastContainer.sizeDelta = new Vector2(460f, 500f);
+
+        VerticalLayoutGroup vlg = containerObj.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 10f;
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = false;
+        vlg.childForceExpandHeight = false;
+    }
+
+    private (GameObject card, CanvasGroup cg) CreateToastCard(string message, Color borderColor, Color textColor)
+    {
+        GameObject card = new GameObject("ToastCard", typeof(RectTransform));
+        card.transform.SetParent(toastContainer, false);
+
+        Image bg = card.AddComponent<Image>();
+        bg.color = new Color(0.02f, 0.05f, 0.03f, 0.85f);
+        bg.raycastTarget = false;
+
+        Outline border = card.AddComponent<Outline>();
+        border.effectColor = borderColor;
+        border.effectDistance = new Vector2(2f, -2f);
+
+        CanvasGroup cg = card.AddComponent<CanvasGroup>();
+        cg.alpha = 0f;
+        cg.blocksRaycasts = false;
+        cg.interactable = false;
+
+        HorizontalLayoutGroup hlg = card.AddComponent<HorizontalLayoutGroup>();
+        hlg.padding = new RectOffset(14, 14, 10, 10);
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        ContentSizeFitter cardFitter = card.AddComponent<ContentSizeFitter>();
+        cardFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        cardFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        GameObject txtObj = new GameObject("Text", typeof(RectTransform));
+        txtObj.transform.SetParent(card.transform, false);
+
+        TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+        if (fontAsset != null) tmp.font = fontAsset;
+        tmp.fontSize = 20f;
+        tmp.color = textColor;
+        tmp.alignment = TextAlignmentOptions.Left;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        tmp.raycastTarget = false;
+        tmp.text = message;
+
+        LayoutElement le = txtObj.AddComponent<LayoutElement>();
+        le.preferredWidth = 420f;
+
+        return (card, cg);
+    }
+
+    private void SetPersistentCard(
+        ref GameObject card,
+        ref Coroutine routine,
+        bool shouldShow,
+        string message,
+        Color borderColor,
+        Color textColor)
+    {
+        if (toastContainer == null) return;
+
+        if (shouldShow && card == null)
+        {
+            if (routine != null) StopCoroutine(routine);
+            (GameObject created, CanvasGroup cg) = CreateToastCard(message, borderColor, textColor);
+            card = created;
+            routine = StartCoroutine(FadeCanvasGroup(cg, 0f, 1f, toastFadeIn, null));
+        }
+        else if (!shouldShow && card != null)
+        {
+            if (routine != null) StopCoroutine(routine);
+            GameObject toDestroy = card;
+            card = null;
+            CanvasGroup cg = toDestroy.GetComponent<CanvasGroup>();
+            routine = StartCoroutine(FadeCanvasGroup(cg, cg != null ? cg.alpha : 1f, 0f, toastFadeOut, () =>
+            {
+                if (toDestroy != null) Destroy(toDestroy);
+            }));
+        }
+    }
+
+    private IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float duration, System.Action onComplete)
+    {
+        if (cg != null)
+        {
+            float elapsed = 0f;
+            float safe = Mathf.Max(0.01f, duration);
+            while (elapsed < safe)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                cg.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / safe));
+                yield return null;
+            }
+            cg.alpha = to;
+        }
+        onComplete?.Invoke();
+    }
+
+    private void ShowToast(string message, Color borderColor, Color textColor)
+    {
+        if (toastContainer == null || string.IsNullOrWhiteSpace(message)) return;
+        StartCoroutine(ToastRoutine(message, borderColor, textColor));
+    }
+
+    private IEnumerator ToastRoutine(string message, Color borderColor, Color textColor)
+    {
+        (GameObject card, CanvasGroup cg) = CreateToastCard(message, borderColor, textColor);
+
+        yield return FadeCanvasGroup(cg, 0f, 1f, toastFadeIn, null);
+        yield return new WaitForSecondsRealtime(toastHold);
+        yield return FadeCanvasGroup(cg, 1f, 0f, toastFadeOut, null);
+
+        if (card != null) Destroy(card);
     }
 
     private TMP_Text CreateLabel(
