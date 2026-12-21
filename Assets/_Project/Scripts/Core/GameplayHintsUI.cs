@@ -131,8 +131,8 @@ public class GameplayHintsUI : MonoBehaviour
             ClearPersistentCardsImmediate();
         }
 
-        bool reportNow = running && sm.ReportAvailable;
         bool doorsWarningNow = running && sm.ReportBlockReason == "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
+        bool reportNow = running && sm.ReportAvailable && !doorsWarningNow;
 
         SetPersistentCard(
             ref reportCard, ref reportCardRoutine, reportNow,
