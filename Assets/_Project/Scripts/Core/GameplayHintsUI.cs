@@ -171,9 +171,9 @@ public class GameplayHintsUI : MonoBehaviour
         if (heldItemController == null)
             heldItemController = FindFirstObjectByType<HeldItemController>();
 
-        // 1. Підказка виходу [Q] у правому верхньому куті
+        // 1. Підказка виходу [Q] у правому верхньому куті (коли сидимо за столом, але не в інтерфейсі терміналу)
         bool inChair = WorkstationChair.Instance != null &&
-                       WorkstationChair.Instance.State != WorkstationChair.ChairState.Standing;
+                       WorkstationChair.Instance.State == WorkstationChair.ChairState.SittingDesk;
         bool inValve = ArmoredDoorValve.ActiveValve != null;
         bool inKeypad = ArmoredDoorKeypad.IsAnyActive;
         bool showExit = inChair || inValve || inKeypad;
