@@ -437,6 +437,11 @@ public class IntroCutsceneController : MonoBehaviour
             PlayerControlLock.Instance.Unlock(this);
         }
 
+        if (subtitlesUI != null)
+        {
+            subtitlesUI.PlayPostIntroHints();
+        }
+
         onCutsceneFinished?.Invoke();
     }
 

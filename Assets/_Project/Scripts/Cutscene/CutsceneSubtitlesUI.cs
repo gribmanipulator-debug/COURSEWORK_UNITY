@@ -146,7 +146,50 @@ public class CutsceneSubtitlesUI : MonoBehaviour
             return;
         }
 
-        playRoutine = StartCoroutine(PlaySequenceRoutine());
+        playRoutine = StartCoroutine(PlaySequenceRoutine(lines, charsPerSecond));
+    }
+
+    /// <summary>
+    /// Запускає повільні підказки після передачі керування гравцеві.
+    /// </summary>
+    public void PlayPostIntroHints()
+    {
+        Stop();
+
+        if (subtitleText == null)
+        {
+            return;
+        }
+
+        var hintLines = new List<SubtitleLine>
+        {
+            new SubtitleLine
+            {
+                text = "Якщо на базі почне блимати світло, скоро станеться блекаут: згаснуть лампи й вимкнуться монітори.",
+                delayBefore = 1.2f,
+                duration = 4.6f
+            },
+            new SubtitleLine
+            {
+                text = "Щоб відновити живлення під час блекауту, знайди причину збою за межами операторської та усунь її.",
+                delayBefore = 0.5f,
+                duration = 4.8f
+            },
+            new SubtitleLine
+            {
+                text = "Слідкуй за своїм станом: напруга та аномалії підвищують стрес.",
+                delayBefore = 0.6f,
+                duration = 4.2f
+            },
+            new SubtitleLine
+            {
+                text = "Коли тебе починає трусити й темніє в очах — біжи в Дрімкор, там можна зняти стрес і заспокоїтись.",
+                delayBefore = 0.5f,
+                duration = 5.0f
+            }
+        };
+
+        playRoutine = StartCoroutine(PlaySequenceRoutine(hintLines, 24f));
     }
 
     /// <summary>
@@ -179,13 +222,13 @@ public class CutsceneSubtitlesUI : MonoBehaviour
         HideImmediate();
     }
 
-    private IEnumerator PlaySequenceRoutine()
+    private IEnumerator PlaySequenceRoutine(List<SubtitleLine> sequence, float speedCharsPerSecond)
     {
-        for (int i = 0; i < lines.Count; i++)
+        for (int i = 0; i < sequence.Count; i++)
         {
             CurrentLineIndex = i;
             skipCurrentLineRequested = false;
-            SubtitleLine line = lines[i];
+            SubtitleLine line = sequence[i];
 
             if (line.delayBefore > 0f)
             {
@@ -216,7 +259,7 @@ public class CutsceneSubtitlesUI : MonoBehaviour
                 }
 
                 int totalCharacters = subtitleText.textInfo.characterCount;
-                float interval = 1f / Mathf.Max(1f, charsPerSecond);
+                float interval = 1f / Mathf.Max(1f, speedCharsPerSecond);
                 float timer = 0f;
                 int visibleCount = 0;
 

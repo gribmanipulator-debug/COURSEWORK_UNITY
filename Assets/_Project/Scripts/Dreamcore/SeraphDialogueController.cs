@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -31,8 +32,7 @@ public class SeraphDialogueController : MonoBehaviour
     [Header("Ефект друку (як у кат-сцені)")]
     [SerializeField] private float charsPerSecond = 40f;
     [SerializeField] private float fadeDuration = 0.2f;
-    [SerializeField] private float typeVolume = 0.25f;
-    [SerializeField] private int charsPerSound = 2;
+    [SerializeField] private float voiceVolume = 0.55f;
 
     private static readonly DialogueLine[] CallingLines =
     {
@@ -61,12 +61,18 @@ public class SeraphDialogueController : MonoBehaviour
         new DialogueLine { text = "Я зроблю решту. До зустрічі по той бік.", delayBefore = 0.2f, duration = 3.0f }
     };
 
+    private static readonly DialogueLine[] BreakdownShift2Lines =
+    {
+        new DialogueLine { text = "Слабкість... Ти не витримав навіть цієї тиші. Я розчарований.", delayBefore = 0.4f, duration = 3.6f }
+    };
+
     private TMP_Text subtitleText;
     private CanvasGroup canvasGroup;
-    private AudioSource typeAudioSource;
-    private AudioClip typeClip;
+    private AudioSource voiceAudioSource;
+    private AudioClip seraphVoiceClip;
 
     private ShiftManager trackedShiftManager;
+    private FieldInfo shiftBreakingDownField;
     private Transform playerTransform;
     private readonly List<Transform> seraphTransforms = new List<Transform>();
 
@@ -75,6 +81,10 @@ public class SeraphDialogueController : MonoBehaviour
     private float callTimer;
     private int callIndex;
     private bool hasTriggeredApproach;
+    private bool wasBreakingDown;
+    private bool isPlayingBreakdownLine;
+    private bool isInDreamcore;
+    private float locationCheckTimer;
     private int lastSeenShift = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -101,11 +111,15 @@ public class SeraphDialogueController : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        typeClip = Resources.Load<AudioClip>("Audio/sfx_subtitle_type");
-        typeAudioSource = gameObject.AddComponent<AudioSource>();
-        typeAudioSource.playOnAwake = false;
-        typeAudioSource.loop = false;
-        typeAudioSource.spatialBlend = 0f;
+        seraphVoiceClip = Resources.Load<AudioClip>("Audio/sfx_seraph_voice");
+        voiceAudioSource = gameObject.AddComponent<AudioSource>();
+        voiceAudioSource.clip = seraphVoiceClip;
+        voiceAudioSource.playOnAwake = false;
+        voiceAudioSource.loop = true;
+        voiceAudioSource.spatialBlend = 0f;
+        voiceAudioSource.volume = 0f;
+
+        shiftBreakingDownField = typeof(ShiftManager).GetField("breakingDown", BindingFlags.NonPublic | BindingFlags.Instance);
 
         CreateSubtitleCanvas();
     }
@@ -160,6 +174,8 @@ public class SeraphDialogueController : MonoBehaviour
     {
         lastSeenShift = shift;
         hasTriggeredApproach = false;
+        wasBreakingDown = false;
+        isPlayingBreakdownLine = false;
         callIndex = 0;
         callTimer = initialCallDelay;
         StopDialogue();
@@ -176,6 +192,23 @@ public class SeraphDialogueController : MonoBehaviour
             ResetShiftState(currentShift);
         }
 
+        // 0. Репліка невдоволення Ока при втраті свідомості на 2-й зміні (навіть поверх екрану переходу)
+        bool isBreakingDown = ReadIsBreakingDown();
+        if (currentShift == targetShift && isBreakingDown && !wasBreakingDown)
+        {
+            wasBreakingDown = true;
+            isPlayingBreakdownLine = true;
+            PlaySequence(BreakdownShift2Lines);
+            return;
+        }
+        wasBreakingDown = isBreakingDown;
+
+        if (isPlayingBreakdownLine && playRoutine != null)
+        {
+            return;
+        }
+        isPlayingBreakdownLine = false;
+
         bool isShift2 = currentShift == targetShift;
         bool isShift3 = currentShift == 3 && !RunState.AngelReported;
 
@@ -190,6 +223,24 @@ public class SeraphDialogueController : MonoBehaviour
         }
 
         EnsurePlayerAndSeraph();
+
+        locationCheckTimer -= Time.deltaTime;
+        if (locationCheckTimer <= 0f)
+        {
+            locationCheckTimer = 0.2f;
+            isInDreamcore = IsPlayerInDreamCore();
+        }
+
+        // Око говорить ТІЛЬКИ коли гравець перебуває у лабіринті DreamCore
+        if (!isInDreamcore)
+        {
+            if (playRoutine != null && !hasTriggeredApproach)
+            {
+                StopDialogue();
+                callTimer = 2.0f;
+            }
+            return;
+        }
 
         // 1. Перевірка, чи гравець підійшов до ока в DreamCore (за дистанцією або ShiftLogTrigger "angel")
         if (!hasTriggeredApproach)
@@ -220,7 +271,7 @@ public class SeraphDialogueController : MonoBehaviour
             }
         }
 
-        // 2. Поки гравець не підійшов (на зміні 2) — періодичні репліки-поклики
+        // 2. Поки гравець не підійшов (на зміні 2, тільки всередині DreamCore) — періодичні репліки-поклики
         if (isShift2 && !hasTriggeredApproach && playRoutine == null)
         {
             callTimer -= Time.deltaTime;
@@ -232,6 +283,46 @@ public class SeraphDialogueController : MonoBehaviour
                 PlaySequence(new[] { line });
             }
         }
+    }
+
+    private bool ReadIsBreakingDown()
+    {
+        if (trackedShiftManager == null) return false;
+        if (shiftBreakingDownField != null)
+        {
+            object val = shiftBreakingDownField.GetValue(trackedShiftManager);
+            if (val is bool b) return b;
+        }
+        return false;
+    }
+
+    private bool IsPlayerInDreamCore()
+    {
+        if (playerTransform == null) return false;
+
+        PortalAnchor[] anchors = FindObjectsByType<PortalAnchor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        float bestDistSqr = float.MaxValue;
+        string nearestScene = null;
+
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            PortalAnchor anchor = anchors[i];
+            if (anchor == null) continue;
+
+            float dSqr = (anchor.transform.position - playerTransform.position).sqrMagnitude;
+            if (dSqr < bestDistSqr)
+            {
+                bestDistSqr = dSqr;
+                nearestScene = anchor.gameObject.scene.name;
+            }
+        }
+
+        if (!string.IsNullOrEmpty(nearestScene))
+        {
+            return string.Equals(nearestScene, "DreamCore", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return string.Equals(SceneManager.GetActiveScene().name, "DreamCore", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool IsCutsceneOrTransitionBusy()
@@ -285,7 +376,7 @@ public class SeraphDialogueController : MonoBehaviour
 
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 55;
+        canvas.sortingOrder = 120;
 
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -370,6 +461,11 @@ public class SeraphDialogueController : MonoBehaviour
         }
 
         if (canvasGroup != null) canvasGroup.alpha = 0f;
+        if (voiceAudioSource != null)
+        {
+            voiceAudioSource.volume = 0f;
+            if (voiceAudioSource.isPlaying) voiceAudioSource.Stop();
+        }
         if (subtitleText != null)
         {
             subtitleText.text = string.Empty;
@@ -395,6 +491,7 @@ public class SeraphDialogueController : MonoBehaviour
             subtitleText.ForceMeshUpdate();
 
             if (canvasGroup != null) canvasGroup.alpha = 1f;
+            SetVoicePlaying(true);
 
             int totalCharacters = subtitleText.textInfo.characterCount;
             float interval = 1f / Mathf.Max(1f, charsPerSecond);
@@ -409,7 +506,6 @@ public class SeraphDialogueController : MonoBehaviour
                 {
                     visibleCount = targetCount;
                     subtitleText.maxVisibleCharacters = visibleCount;
-                    PlayTypeTick(visibleCount, line.text);
                 }
                 yield return null;
             }
@@ -424,13 +520,20 @@ public class SeraphDialogueController : MonoBehaviour
                 while (elapsed < fadeDuration)
                 {
                     elapsed += Time.deltaTime;
-                    canvasGroup.alpha = Mathf.Lerp(1f, 0f, Mathf.Clamp01(elapsed / fadeDuration));
+                    float k = Mathf.Clamp01(elapsed / fadeDuration);
+                    canvasGroup.alpha = Mathf.Lerp(1f, 0f, k);
+                    if (voiceAudioSource != null)
+                    {
+                        voiceAudioSource.volume = Mathf.Lerp(voiceVolume, 0f, k);
+                    }
                     yield return null;
                 }
                 canvasGroup.alpha = 0f;
+                SetVoicePlaying(false);
             }
             else
             {
+                SetVoicePlaying(false);
                 subtitleText.gameObject.SetActive(false);
             }
         }
@@ -438,15 +541,32 @@ public class SeraphDialogueController : MonoBehaviour
         StopDialogue();
     }
 
-    private void PlayTypeTick(int visibleCount, string fullText)
+    private void SetVoicePlaying(bool playing)
     {
-        if (typeClip == null || typeAudioSource == null) return;
-        if (visibleCount % Mathf.Max(1, charsPerSound) != 0) return;
+        if (voiceAudioSource == null) return;
+        if (seraphVoiceClip == null)
+        {
+            seraphVoiceClip = Resources.Load<AudioClip>("Audio/sfx_seraph_voice");
+            voiceAudioSource.clip = seraphVoiceClip;
+        }
+        if (seraphVoiceClip == null) return;
 
-        int idx = Mathf.Clamp(visibleCount - 1, 0, fullText.Length - 1);
-        if (fullText.Length > 0 && char.IsWhiteSpace(fullText[idx])) return;
-
-        typeAudioSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
-        typeAudioSource.PlayOneShot(typeClip, typeVolume);
+        if (playing)
+        {
+            voiceAudioSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+            voiceAudioSource.volume = voiceVolume;
+            if (!voiceAudioSource.isPlaying)
+            {
+                voiceAudioSource.Play();
+            }
+        }
+        else
+        {
+            voiceAudioSource.volume = 0f;
+            if (voiceAudioSource.isPlaying)
+            {
+                voiceAudioSource.Stop();
+            }
+        }
     }
 }
