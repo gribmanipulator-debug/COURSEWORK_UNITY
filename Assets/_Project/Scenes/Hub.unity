@@ -34184,6 +34184,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: angel_seraph2
       objectReference: {fileID: 0}
+    - target: {fileID: 1697697573197647472, guid: a82a4b47932191841bd6bdb25f79e382, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1750601365980293498, guid: a82a4b47932191841bd6bdb25f79e382, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1.4094404
