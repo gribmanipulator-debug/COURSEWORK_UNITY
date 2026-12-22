@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Audio;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -18,6 +19,7 @@ public class SwingInteraction : MonoBehaviour
         [HideInInspector] public float angle, velocity, smoothInput, pauseTimer;
         [HideInInspector] public Quaternion startRotation;
         [System.NonSerialized] public Vector3 seatLocalPosition;
+        [System.NonSerialized] public AudioSource effectsSource;
     }
 
     [Header("Swings")]
@@ -43,7 +45,34 @@ public class SwingInteraction : MonoBehaviour
     [Range(0f, 1f)] public float cameraTilt = 0.8f;
     public float cameraSmoothness = 10f;
 
+    [Header("Player Footsteps")]
+    [Tooltip("Assign only the player's dedicated footstep Audio Sources on the scene instance.")]
+    [SerializeField] private AudioSource[] footstepSources;
+    [Tooltip("Optional: component responsible only for playing footsteps.")]
+    [SerializeField] private Behaviour footstepScript;
+    private readonly Dictionary<AudioSource, bool> previousFootstepMute = new Dictionary<AudioSource, bool>();
+    private bool footstepsSuppressed, footstepScriptWasEnabled;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip[] sitSounds;
+    [SerializeField] private AudioClip[] ascendingSounds;
+    [SerializeField] private AudioClip[] descendingSounds;
+    [SerializeField] private AudioClip[] windSounds;
+    [SerializeField] private AudioClip[] exitSounds;
+    [SerializeField, Range(0f, 3f)] private float sitVolume = 0.65f;
+    [SerializeField, Range(0f, 3f)] private float ascendingVolume = 0.5f;
+    [SerializeField, Range(0f, 3f)] private float descendingVolume = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float windVolume = 0.6f;
+    [SerializeField, Range(0f, 3f)] private float exitVolume = 0.65f;
+    [SerializeField, Min(1f)] private float squeakAngle = 15f;
+    [SerializeField, Min(0f)] private float windStartSpeed = 45f;
+    [SerializeField, Min(1f)] private float windFullSpeed = 160f;
+    [SerializeField] private AudioMixerGroup audioMixerGroup;
+
+    private AudioSource windSource;
+    private bool windActive;
     private int activeSeat = -1;
+    public bool IsRiding => activeSeat >= 0;
     private float yaw, pitch, targetYaw, targetPitch;
     private CharacterController controller;
     private bool controllerWasEnabled;
@@ -58,11 +87,15 @@ public class SwingInteraction : MonoBehaviour
 
     private void Start()
     {
+        windSource = CreateAudioSource(transform, false);
+        windSource.loop = false;
+        windSource.volume = 0f;
         if (swings == null) return;
         foreach (SwingSeat seat in swings)
             if (seat != null && seat.pivot != null)
             {
                 seat.startRotation = seat.pivot.localRotation;
+                seat.effectsSource = CreateAudioSource(seat.pivot, true);
             }
     }
 
@@ -131,6 +164,7 @@ public class SwingInteraction : MonoBehaviour
             bool occupied = i == activeSeat;
             UpdateSwing(swings[i], occupied ? SwingInput() : 0f, occupied);
         }
+        UpdateWindAudio(activeSeat >= 0 ? Mathf.Abs(swings[activeSeat].velocity) : 0f, Time.deltaTime);
         if (activeSeat >= 0)
         {
             Vector2 mouse = MouseInput();
@@ -189,6 +223,7 @@ public class SwingInteraction : MonoBehaviour
                 continue;
             }
             float previousVelocity = seat.velocity;
+            float previousAngle = Mathf.Abs(seat.angle);
             float gravity = -Mathf.Sin(seat.angle * Mathf.Deg2Rad) * spring * Mathf.Rad2Deg;
             float progress = Mathf.Abs(seat.angle) / Mathf.Max(maxAngle, 1f);
             float inputForce = forwardSign * seat.smoothInput * swingForce;
@@ -216,6 +251,7 @@ public class SwingInteraction : MonoBehaviour
                 seat.velocity = 0f;
                 seat.pauseTimer = occupied ? apexPause : 0f;
             }
+            UpdateSqueakAudio(seat, previousAngle, Mathf.Abs(seat.angle), previousVelocity);
         }
         if (!occupied && Mathf.Abs(seat.angle) < 0.1f && Mathf.Abs(seat.velocity) < 0.25f)
         {
@@ -267,7 +303,9 @@ public class SwingInteraction : MonoBehaviour
         if (controller != null) controllerWasEnabled = controller.enabled;
         activeSeat = index;
         occupiedSwing = this;
+        PlayRandom(seat.effectsSource, sitSounds, sitVolume);
         PausePlayerScripts(interactor);
+        SuppressFootsteps();
         if (controller != null) controller.enabled = false;
         yaw = pitch = targetYaw = targetPitch = 0f;
         // Keep the actual rendering camera attached to this seat while riding.
@@ -280,6 +318,7 @@ public class SwingInteraction : MonoBehaviour
     {
         SwingSeat seat = swings[activeSeat];
         Transform exit = seat.exitPoint;
+        PlayRandom(seat.effectsSource, exitSounds, exitVolume);
         seat.smoothInput = 0f;
         seat.pauseTimer = 0f;
         activeSeat = -1;
@@ -295,6 +334,7 @@ public class SwingInteraction : MonoBehaviour
         ridingCamera = null;
         savedCameraParent = null;
         if (controller != null) controller.enabled = controllerWasEnabled;
+        RestoreFootsteps();
         for (int i = 0; i < pausedScripts.Count; i++)
         {
             Behaviour b = pausedScripts[i];
@@ -305,10 +345,157 @@ public class SwingInteraction : MonoBehaviour
         if (occupiedSwing == this) occupiedSwing = null;
     }
 
+    private void SuppressFootsteps()
+    {
+        if (footstepsSuppressed) return;
+        footstepsSuppressed = true;
+        previousFootstepMute.Clear();
+        footstepScriptWasEnabled = footstepScript != null && footstepScript != this && footstepScript.enabled;
+        if (footstepScriptWasEnabled) footstepScript.enabled = false;
+        if (footstepSources == null) return;
+        foreach (AudioSource source in footstepSources)
+        {
+            if (source == null || previousFootstepMute.ContainsKey(source)) continue;
+            previousFootstepMute.Add(source, source.mute);
+            source.Stop();
+            source.mute = true;
+        }
+    }
+
+    private void RestoreFootsteps()
+    {
+        if (!footstepsSuppressed) return;
+        footstepsSuppressed = false;
+        foreach (var entry in previousFootstepMute)
+        {
+            if (entry.Key == null) continue;
+            entry.Key.Stop();
+            entry.Key.mute = entry.Value;
+        }
+        previousFootstepMute.Clear();
+        if (footstepScriptWasEnabled && footstepScript != null) footstepScript.enabled = true;
+        footstepScriptWasEnabled = false;
+    }
+
+    // Sources are separate so 2D wind never changes the 3D effects volume.
+    private AudioSource CreateAudioSource(Transform owner, bool spatial)
+    {
+        AudioSource source = owner.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = spatial ? 1f : 0f;
+        source.dopplerLevel = 0f;
+        source.outputAudioMixerGroup = audioMixerGroup;
+        if (spatial)
+        {
+            source.minDistance = 1f;
+            source.maxDistance = 12f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+        }
+        return source;
+    }
+
+    // Shuffle bag: play every distinct assigned clip once per cycle.
+    private sealed class ClipBag
+    {
+        public readonly List<AudioClip> remaining = new List<AudioClip>();
+        public AudioClip last;
+    }
+
+    private readonly Dictionary<AudioClip[], ClipBag> clipBags =
+        new Dictionary<AudioClip[], ClipBag>();
+
+    private AudioClip RandomClip(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return null;
+        if (!clipBags.TryGetValue(clips, out ClipBag bag))
+        {
+            bag = new ClipBag();
+            clipBags.Add(clips, bag);
+        }
+
+        if (bag.remaining.Count == 0)
+        {
+            foreach (AudioClip clip in clips)
+                if (clip != null && !bag.remaining.Contains(clip))
+                    bag.remaining.Add(clip);
+
+            // Fisher-Yates shuffle.
+            for (int i = bag.remaining.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                AudioClip temp = bag.remaining[i];
+                bag.remaining[i] = bag.remaining[j];
+                bag.remaining[j] = temp;
+            }
+
+            // Avoid an immediate repeat at the boundary between two cycles.
+            int lastIndex = bag.remaining.Count - 1;
+            if (lastIndex > 0 && bag.remaining[lastIndex] == bag.last)
+            {
+                int j = Random.Range(0, lastIndex);
+                AudioClip temp = bag.remaining[j];
+                bag.remaining[j] = bag.remaining[lastIndex];
+                bag.remaining[lastIndex] = temp;
+            }
+        }
+
+        if (bag.remaining.Count == 0) return null;
+        int index = bag.remaining.Count - 1;
+        AudioClip result = bag.remaining[index];
+        bag.remaining.RemoveAt(index);
+        bag.last = result;
+        return result;
+    }
+
+    private void PlayRandom(AudioSource source, AudioClip[] clips, float volume)
+    {
+        if (source == null || volume <= 0f) return;
+        AudioClip clip = RandomClip(clips);
+        if (clip != null) source.PlayOneShot(clip, Mathf.Clamp(volume, 0f, 3f));
+    }
+
+    private void UpdateSqueakAudio(SwingSeat seat, float before, float after, float beforeVelocity)
+    {
+        float marker = Mathf.Min(Mathf.Max(squeakAngle, 1f), Mathf.Max(maxAngle, 1f));
+        float normalizedSpeed = Mathf.Clamp01(Mathf.Max(Mathf.Abs(beforeVelocity), Mathf.Abs(seat.velocity))
+            / Mathf.Max(windFullSpeed, 1f));
+        float gain = Mathf.Lerp(0.25f, 1f, normalizedSpeed);
+        if (before < marker && after >= marker)
+            PlayRandom(seat.effectsSource, ascendingSounds, ascendingVolume * gain);
+        else if (before >= marker && after < marker)
+            PlayRandom(seat.effectsSource, descendingSounds, descendingVolume * gain);
+    }
+
+    // A random gust starts each fast pass, not on every frame.
+    private void UpdateWindAudio(float angularSpeed, float dt)
+    {
+        if (windSource == null) return;
+        float intensity = activeSeat >= 0 ? Mathf.InverseLerp(windStartSpeed,
+            Mathf.Max(windStartSpeed + 1f, windFullSpeed), angularSpeed) : 0f;
+        if (intensity > 0f && !windActive)
+        {
+            windActive = true;
+            windSource.clip = RandomClip(windSounds);
+            if (windSource.clip != null) windSource.Play();
+        }
+        windSource.volume = Mathf.MoveTowards(windSource.volume, windVolume * intensity, 5f * dt);
+        if (intensity <= 0f && windSource.volume <= 0f)
+        {
+            windSource.Stop();
+            windActive = false;
+        }
+    }
+
     private void OnDisable()
     {
         if (activeSeat >= 0 && player != null && playerCamera != null) StandUp();
+        RestoreFootsteps();
         if (occupiedSwing == this) occupiedSwing = null;
+        if (swings != null)
+            foreach (SwingSeat seat in swings)
+                if (seat != null && seat.effectsSource != null) seat.effectsSource.Stop();
+        if (windSource != null) { windSource.Stop(); windSource.volume = 0f; }
+        windActive = false;
     }
 
     private bool ExitPressed()

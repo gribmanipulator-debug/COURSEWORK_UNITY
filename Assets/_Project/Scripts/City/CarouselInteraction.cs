@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Audio;
+using TMPro;
 
 [DefaultExecutionOrder(10000)]
 public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteractionPrompt
@@ -10,7 +13,6 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     [SerializeField] private Transform exitPoint;
     [SerializeField] private Collider centerHandle;
     [SerializeField] private ItemOutline wholeOutline;
-    [SerializeField] private ItemOutline handleOutline;
 
     [Header("Rotation")]
     [SerializeField, Min(0f)] private float speedPerPress = 30f;
@@ -24,8 +26,34 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     [SerializeField] private float mouseSensitivity = 0.12f;
     [SerializeField, Min(0.01f)] private float cameraSmoothness = 12f;
 
+    [Header("Player Footsteps")]
+    [Tooltip("Assign only the player's dedicated footstep Audio Sources on the scene instance.")]
+    [SerializeField] private AudioSource[] footstepSources;
+    [Tooltip("Optional: component responsible only for playing footsteps.")]
+    [SerializeField] private Behaviour footstepScript;
+    private readonly Dictionary<AudioSource, bool> previousFootstepMute = new Dictionary<AudioSource, bool>();
+    private bool footstepsSuppressed, footstepScriptWasEnabled;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip[] sitSounds;
+    [SerializeField] private AudioClip[] pushSounds;
+    [SerializeField] private AudioClip[] rotationSounds;
+    [SerializeField] private AudioClip[] windSounds;
+    [SerializeField] private AudioClip[] exitSounds;
+    [SerializeField, Range(0f, 3f)] private float sitVolume = 0.65f;
+    [SerializeField, Range(0f, 3f)] private float pushVolume = 0.35f;
+    [SerializeField, Range(0f, 3f)] private float rotationVolume = 0.4f;
+    [SerializeField, Range(0f, 1f)] private float windVolume = 0.6f;
+    [SerializeField, Range(0f, 3f)] private float exitVolume = 0.65f;
+    [SerializeField, Range(0f, 359f)] private float squeakAngle = 90f;
+    [SerializeField, Range(0f, 0.95f)] private float windStartSpeed = 0.2f;
+    [SerializeField] private AudioMixerGroup audioMixerGroup;
+
+    private AudioSource effectsSource, windSource;
+    private float rotationPhase;
+    private bool windActive;
+
     private static CarouselInteraction activeCarousel;
-    public static bool IsRiding => activeCarousel != null;
 
     private float speed;
     private float yaw, pitch, targetYaw, targetPitch;
@@ -36,6 +64,9 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     private PlayerLook look;
     private CameraMovementEffects cameraEffects;
     private bool controllerEnabled, movementEnabled, lookEnabled, effectsEnabled;
+    private bool interactorEnabled;
+    private int boardingFrame;
+    private TMP_Text ridingPrompt;
     private Quaternion savedPlayerRotation, savedCameraRotation;
     private Vector3 savedCameraPosition;
 
@@ -46,96 +77,25 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     {
         if (centerHandle == null) centerHandle = GetComponent<Collider>();
 
-        // Keep explicit references; use the two root components as a fallback.
-        ItemOutline[] outlines = GetComponents<ItemOutline>();
-        if (wholeOutline == null && outlines.Length > 0)
-            wholeOutline = outlines[0];
-        if (handleOutline == null || handleOutline == wholeOutline)
-        {
-            handleOutline = null;
-            foreach (ItemOutline candidate in outlines)
-            {
-                if (candidate == wholeOutline) continue;
-                handleOutline = candidate;
-                break;
-            }
-        }
-
-        if (!Ready)
-            Debug.LogWarning("[Carousel] Check Rotation Pivot, Sit Point, Exit Point and Center Handle.", this);
-        if (wholeOutline == null || handleOutline == null)
-            Debug.LogWarning("[Carousel] Assign two ItemOutline components: whole and handle.", this);
+        if (wholeOutline == null) wholeOutline = GetComponent<ItemOutline>();
+        effectsSource = CreateAudioSource(transform, true);
+        windSource = CreateAudioSource(transform, false);
+        windSource.loop = true;
+        windSource.volume = 0f;
     }
 
-    // Fallback for the standard PlayerInteractor path when it hits a child collider.
-    public void InteractFromChild(PlayerInteractor interactor)
-    {
-        if (activeCarousel != null) return;
-        Interact(interactor);
-    }
+    public void InteractFromChild(PlayerInteractor interactor) => Interact(interactor);
 
-    public string GetChildPrompt()
-    {
-        if (activeCarousel != null) return "";
-        return Ready ? "[E] СІСТИ" : "";
-    }
-
-    // Called by PlayerInteractor, so the same ray, cursor and outline material are used.
-    public static bool TryResolveAim(Collider hitCollider,
-        out CarouselInteraction target, out ItemOutline outline, out string prompt)
-    {
-        target = null;
-        outline = null;
-        prompt = null;
-
-        if (activeCarousel != null)
-        {
-            CarouselInteraction c = activeCarousel;
-            prompt = "[Q] ЗЛІЗТИ";
-            if (hitCollider == c.centerHandle)
-            {
-                target = c;
-                outline = c.handleOutline;
-                prompt = "[E] РОЗКРУТИТИ   [Q] ЗЛІЗТИ";
-            }
-            // While seated, ignore every other interaction target.
-            return true;
-        }
-
-        if (hitCollider == null) return false;
-        CarouselInteraction carousel = hitCollider.GetComponentInParent<CarouselInteraction>();
-        if (carousel == null) return false;
-        if (!carousel.isActiveAndEnabled) return false;
-        // Hover feedback should not depend on the SitPoint/ExitPoint setup.
-        outline = carousel.wholeOutline;
-        if (carousel.Ready)
-        {
-            target = carousel;
-            prompt = "[E] СІСТИ";
-        }
-        return true;
-    }
+    public string GetChildPrompt() => GetInteractionPrompt();
 
     public CursorIconType GetCursorIconType() => CursorIconType.Default;
-    public string GetInteractionPrompt() => activeCarousel == this
-        ? "[E] РОЗКРУТИТИ   [Q] ЗЛІЗТИ" : GetChildPrompt();
+
+    public string GetInteractionPrompt() => Ready && activeCarousel == null ? "[E] СІСТИ" : "";
 
     public void Interact(PlayerInteractor interactor)
     {
-        if (!Ready || interactor == null) return;
-        if (activeCarousel == this)
-        {
-            if (interactor == rider)
-                speed = Mathf.Min(maxSpeed, speed + speedPerPress);
-            return;
-        }
-        if (activeCarousel == null) SitDown(interactor);
-    }
-
-    private void ClearOutlines()
-    {
-        if (wholeOutline != null) wholeOutline.ShowOutline(false);
-        if (handleOutline != null) handleOutline.ShowOutline(false);
+        if (!Ready || interactor == null || activeCarousel != null) return;
+        SitDown(interactor);
     }
 
     private void SitDown(PlayerInteractor interactor)
@@ -163,11 +123,32 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         if (look != null) look.enabled = false;
         if (cameraEffects != null) cameraEffects.enabled = false;
         controller.enabled = false;
-        // PlayerInteractor stays enabled: its raycast is needed to spin the handle.
-        ClearOutlines();
+        // Reuse the existing interaction hint when available. Find it before
+        // disabling PlayerInteractor, which hides it in OnDisable().
+        GameObject promptObject = GameObject.Find("Text_InteractionPrompt");
+        ridingPrompt = promptObject != null ? promptObject.GetComponent<TMP_Text>() : null;
+        interactorEnabled = rider.enabled;
+        rider.enabled = false;
+        SuppressFootsteps();
         activeCarousel = this;
-        yaw = pitch = targetYaw = targetPitch = 0f;
+        boardingFrame = Time.frameCount;
+        PlayRandom(effectsSource, sitSounds, sitVolume);
+        if (ridingPrompt != null)
+        {
+            ridingPrompt.text = "[E] РОЗКРУТИТИ   [Q] ЗЛІЗТИ";
+            ridingPrompt.gameObject.SetActive(true);
+        }
+        yaw = targetYaw = 0f;
+        Bounds handleBounds = centerHandle.bounds;
+        Vector3 handleAim = handleBounds.center;
+        handleAim.y = Mathf.Lerp(handleBounds.min.y, handleBounds.max.y, 0.9f);
+        Vector3 toHandle = handleAim - sitPoint.position;
+        float horizontalDistance = Vector3.ProjectOnPlane(toHandle, Vector3.up).magnitude;
+        pitch = targetPitch = horizontalDistance > 0.001f
+            ? Mathf.Clamp(-Mathf.Atan2(toHandle.y, horizontalDistance) * Mathf.Rad2Deg, -80f, 80f)
+            : 0f;
         UpdateRiderPose();
+        UpdateRidingOutline();
     }
 
     private void Update()
@@ -180,12 +161,24 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
             occupied = false;
         }
 
+        if (occupied && Time.frameCount != boardingFrame &&
+            Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            speed = Mathf.Min(maxSpeed, speed + speedPerPress);
+            PlayRandom(effectsSource, pushSounds, pushVolume);
+        }
+
         float dt = Time.deltaTime;
         float previousSpeed = speed;
         speed = Mathf.MoveTowards(speed, 0f, (occupied ? damping : emptyDamping) * dt);
         float direction = reverseDirection ? -1f : 1f;
         if (previousSpeed > 0f)
-            rotationPivot.Rotate(Vector3.up, direction * (previousSpeed + speed) * 0.5f * dt, Space.World);
+        {
+            float delta = direction * (previousSpeed + speed) * 0.5f * dt;
+            rotationPivot.Rotate(Vector3.up, delta, Space.World);
+            UpdateRotationAudio(delta, (previousSpeed + speed) * 0.5f);
+        }
+        UpdateWindAudio(occupied, dt);
 
         if (!occupied) return;
         Vector2 mouse = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
@@ -198,7 +191,35 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
 
     private void LateUpdate()
     {
-        if (activeCarousel == this) UpdateRiderPose();
+        if (activeCarousel != this) return;
+        UpdateRiderPose();
+        UpdateRidingOutline();
+    }
+
+    private void UpdateRidingOutline()
+    {
+        if (wholeOutline == null || playerCamera == null) return;
+
+        // Use the actual rendering camera after its riding pose is updated.
+        // The normal PlayerInteractor is disabled while riding.
+        Physics.SyncTransforms();
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        RaycastHit[] hits = Physics.RaycastAll(ray, 3f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        Collider nearest = null;
+        float nearestDistance = float.PositiveInfinity;
+        foreach (RaycastHit hit in hits)
+        {
+            Collider candidate = hit.collider;
+            if (candidate == null || hit.distance >= nearestDistance) continue;
+            if (player != null && (candidate.transform == player ||
+                candidate.transform.IsChildOf(player))) continue;
+            nearest = candidate;
+            nearestDistance = hit.distance;
+        }
+        bool hovering = nearest != null &&
+            (nearest.transform == transform || nearest.transform.IsChildOf(transform));
+        wholeOutline.ShowOutline(hovering);
     }
 
     private void UpdateRiderPose()
@@ -217,7 +238,14 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     private void StandUp()
     {
         if (activeCarousel != this) return;
-        ClearOutlines();
+        PlayRandom(effectsSource, exitSounds, exitVolume);
+        if (wholeOutline != null) wholeOutline.ShowOutline(false);
+        if (ridingPrompt != null)
+        {
+            ridingPrompt.text = "";
+            ridingPrompt.gameObject.SetActive(false);
+        }
+        ridingPrompt = null;
         activeCarousel = null;
         if (player != null && exitPoint != null)
             player.SetPositionAndRotation(exitPoint.position, savedPlayerRotation);
@@ -227,14 +255,164 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
             playerCamera.localRotation = savedCameraRotation;
         }
         if (controller != null) controller.enabled = controllerEnabled;
+        RestoreFootsteps();
         if (movement != null) movement.enabled = movementEnabled;
         if (look != null) look.enabled = lookEnabled;
         if (cameraEffects != null) cameraEffects.enabled = effectsEnabled;
+        if (rider != null) rider.enabled = interactorEnabled;
         rider = null;
+    }
+
+    private void SuppressFootsteps()
+    {
+        if (footstepsSuppressed) return;
+        footstepsSuppressed = true;
+        previousFootstepMute.Clear();
+        footstepScriptWasEnabled = footstepScript != null && footstepScript != this && footstepScript.enabled;
+        if (footstepScriptWasEnabled) footstepScript.enabled = false;
+        if (footstepSources == null) return;
+        foreach (AudioSource source in footstepSources)
+        {
+            if (source == null || previousFootstepMute.ContainsKey(source)) continue;
+            previousFootstepMute.Add(source, source.mute);
+            source.Stop();
+            source.mute = true;
+        }
+    }
+
+    private void RestoreFootsteps()
+    {
+        if (!footstepsSuppressed) return;
+        footstepsSuppressed = false;
+        foreach (var entry in previousFootstepMute)
+        {
+            if (entry.Key == null) continue;
+            entry.Key.Stop();
+            entry.Key.mute = entry.Value;
+        }
+        previousFootstepMute.Clear();
+        if (footstepScriptWasEnabled && footstepScript != null) footstepScript.enabled = true;
+        footstepScriptWasEnabled = false;
+    }
+
+    // Sources are separate so 2D wind never changes the 3D effects volume.
+    private AudioSource CreateAudioSource(Transform owner, bool spatial)
+    {
+        AudioSource source = owner.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = spatial ? 1f : 0f;
+        source.dopplerLevel = 0f;
+        source.outputAudioMixerGroup = audioMixerGroup;
+        if (spatial)
+        {
+            source.minDistance = 1f;
+            source.maxDistance = 12f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+        }
+        return source;
+    }
+
+    // Shuffle bag: play every distinct assigned clip once per cycle.
+    private sealed class ClipBag
+    {
+        public readonly List<AudioClip> remaining = new List<AudioClip>();
+        public AudioClip last;
+    }
+
+    private readonly Dictionary<AudioClip[], ClipBag> clipBags =
+        new Dictionary<AudioClip[], ClipBag>();
+
+    private AudioClip RandomClip(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return null;
+        if (!clipBags.TryGetValue(clips, out ClipBag bag))
+        {
+            bag = new ClipBag();
+            clipBags.Add(clips, bag);
+        }
+
+        if (bag.remaining.Count == 0)
+        {
+            foreach (AudioClip clip in clips)
+                if (clip != null && !bag.remaining.Contains(clip))
+                    bag.remaining.Add(clip);
+
+            // Fisher-Yates shuffle.
+            for (int i = bag.remaining.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                AudioClip temp = bag.remaining[i];
+                bag.remaining[i] = bag.remaining[j];
+                bag.remaining[j] = temp;
+            }
+
+            // Avoid an immediate repeat at the boundary between two cycles.
+            int lastIndex = bag.remaining.Count - 1;
+            if (lastIndex > 0 && bag.remaining[lastIndex] == bag.last)
+            {
+                int j = Random.Range(0, lastIndex);
+                AudioClip temp = bag.remaining[j];
+                bag.remaining[j] = bag.remaining[lastIndex];
+                bag.remaining[lastIndex] = temp;
+            }
+        }
+
+        if (bag.remaining.Count == 0) return null;
+        int index = bag.remaining.Count - 1;
+        AudioClip result = bag.remaining[index];
+        bag.remaining.RemoveAt(index);
+        bag.last = result;
+        return result;
+    }
+
+    private void PlayRandom(AudioSource source, AudioClip[] clips, float volume)
+    {
+        if (source == null || volume <= 0f) return;
+        AudioClip clip = RandomClip(clips);
+        if (clip != null) source.PlayOneShot(clip, Mathf.Clamp(volume, 0f, 3f));
+    }
+
+    // The marker is relative to the platform's starting orientation.
+    // Crossing is detected even when the angle skips over the marker in a frame.
+    private void UpdateRotationAudio(float delta, float angularSpeed)
+    {
+        if (delta == 0f) return;
+        float distance = Mathf.Repeat(delta > 0f
+            ? squeakAngle - rotationPhase : rotationPhase - squeakAngle, 360f);
+        if (distance == 0f) distance = 360f;
+        if (Mathf.Abs(delta) >= distance)
+        {
+            float normalizedSpeed = Mathf.Clamp01(angularSpeed / Mathf.Max(maxSpeed, 1f));
+            PlayRandom(effectsSource, rotationSounds, rotationVolume * Mathf.Lerp(0.25f, 1f, normalizedSpeed));
+        }
+        rotationPhase = Mathf.Repeat(rotationPhase + delta, 360f);
+    }
+
+    private void UpdateWindAudio(bool occupied, float dt)
+    {
+        if (windSource == null) return;
+        float normalizedSpeed = Mathf.Clamp01(speed / Mathf.Max(maxSpeed, 1f));
+        float intensity = occupied ? Mathf.InverseLerp(windStartSpeed, 1f, normalizedSpeed) : 0f;
+        if (intensity > 0f && !windActive)
+        {
+            windActive = true;
+            windSource.clip = RandomClip(windSounds);
+            if (windSource.clip != null) windSource.Play();
+        }
+        windSource.volume = Mathf.MoveTowards(windSource.volume, windVolume * intensity, 4f * dt);
+        if (intensity <= 0f && windSource.volume <= 0f)
+        {
+            windSource.Stop();
+            windActive = false;
+        }
     }
 
     private void OnDisable()
     {
         if (activeCarousel == this) StandUp();
+        RestoreFootsteps();
+        if (effectsSource != null) effectsSource.Stop();
+        if (windSource != null) { windSource.Stop(); windSource.volume = 0f; }
+        windActive = false;
     }
 }

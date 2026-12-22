@@ -87,7 +87,7 @@ Transform:
   m_GameObject: {fileID: 5466933854180204101}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: -0.0070800018, y: -0.0064307973, z: 0}
+  m_LocalPosition: {x: 0.0123, y: -0.01433, z: -0.00053}
   m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -118,7 +118,7 @@ Transform:
   m_GameObject: {fileID: 8676048584008345105}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: -0.00708, y: 0.00622, z: -0}
+  m_LocalPosition: {x: 0.0123, y: 0.01431, z: -0.00053}
   m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -312,6 +312,40 @@ MonoBehaviour:
   mouseSensitivity: 0.12
   cameraTilt: 0.377
   cameraSmoothness: 15
+  sitSounds:
+  - {fileID: 8300000, guid: 97699d3c65bfc96418f74f63d18ca2dc, type: 3}
+  ascendingSounds:
+  - {fileID: 8300000, guid: 5c9fafd2e208fc44c8ae7d0960903f1e, type: 3}
+  - {fileID: 8300000, guid: 692eb45057f882749b35f966b19e27ae, type: 3}
+  - {fileID: 8300000, guid: b72067102d5244849bfaceb847958f75, type: 3}
+  - {fileID: 8300000, guid: 1361ff05115394d4a816c6fd354df263, type: 3}
+  - {fileID: 8300000, guid: 18a854c31ec31dc4ba61a7bbcb64329f, type: 3}
+  - {fileID: 8300000, guid: e0d81ff7d097f744593add009f9726db, type: 3}
+  - {fileID: 8300000, guid: e11844e553dd4174fafaa17f7550986d, type: 3}
+  descendingSounds:
+  - {fileID: 8300000, guid: 824e02e62dad60b4eadf51e5e7c4af6b, type: 3}
+  - {fileID: 8300000, guid: 4814e0143f789e548a7ce2c6ac6ee2d6, type: 3}
+  - {fileID: 8300000, guid: da86a40b1fed33c44aa64b65e6950052, type: 3}
+  - {fileID: 8300000, guid: 94f14db0bd770164bb35a261ce242493, type: 3}
+  - {fileID: 8300000, guid: 0136a86e052abf144a9a7330e8aae447, type: 3}
+  - {fileID: 8300000, guid: a97c8e74f86b82948b3b20db9fc32bb4, type: 3}
+  - {fileID: 8300000, guid: 7941d2e253dd3c44b8d7f49480fbc73a, type: 3}
+  - {fileID: 8300000, guid: 45e597ab716ad4e40b62e7c18ed9dc7c, type: 3}
+  windSounds:
+  - {fileID: 8300000, guid: 1e5e8eef1affd8d48a023e2e4e9e6812, type: 3}
+  - {fileID: 8300000, guid: 65054f4902fdaf14ea8feecf17d060b7, type: 3}
+  - {fileID: 8300000, guid: 23400cf6a784b78418e64dcef14bd196, type: 3}
+  exitSounds:
+  - {fileID: 8300000, guid: 5fab71e126c962c4785464e1ff429574, type: 3}
+  sitVolume: 0.412
+  ascendingVolume: 0.5
+  descendingVolume: 0.5
+  windVolume: 1
+  exitVolume: 1.95
+  squeakAngle: 15
+  windStartSpeed: 45
+  windFullSpeed: 160
+  audioMixerGroup: {fileID: 0}
 --- !u!65 &17312039465904196
 BoxCollider:
   m_ObjectHideFlags: 0

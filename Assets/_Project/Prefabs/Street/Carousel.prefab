@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 3312610065176600160}
   serializedVersion: 2
   m_LocalRotation: {x: 0.35336718, y: -0.61248, z: -0.6124799, w: 0.35336712}
-  m_LocalPosition: {x: 0.01207, y: 0.00692, z: -0.00063}
+  m_LocalPosition: {x: 0.01207, y: 0.00692, z: -0.00094}
   m_LocalScale: {x: 0.009999997, y: 0.009999996, z: 0.009999998}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -145,9 +145,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4265537556182508700}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7921395491906640074}
     - targetCorrespondingSourceObject: {fileID: -5568371526223589888, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
       insertIndex: -1
       addedObject: {fileID: 855099961609123731}
@@ -198,7 +195,6 @@ MonoBehaviour:
   exitPoint: {fileID: 7357561560381306500}
   centerHandle: {fileID: 855099961609123731}
   wholeOutline: {fileID: 4265537556182508700}
-  handleOutline: {fileID: 7921395491906640074}
   speedPerPress: 30
   maxSpeed: 450
   damping: 15
@@ -207,6 +203,28 @@ MonoBehaviour:
   cameraHeight: 1.15
   mouseSensitivity: 0.12
   cameraSmoothness: 12
+  sitSounds:
+  - {fileID: 8300000, guid: 318c92aa61973ee418196bb33b49d393, type: 3}
+  pushSounds:
+  - {fileID: 8300000, guid: c8f0b61bc159c0346908658080ea4d27, type: 3}
+  - {fileID: 8300000, guid: a8858d78fbba3f64eaf64e11392ad2d6, type: 3}
+  - {fileID: 8300000, guid: 7e6e370fcca32404c83e98b509f6678b, type: 3}
+  - {fileID: 8300000, guid: 2742b75995fe09f49b597a0f707ebc75, type: 3}
+  rotationSounds:
+  - {fileID: 8300000, guid: d888a08f634265d4f9aff98f259bc852, type: 3}
+  - {fileID: 8300000, guid: 3e677dbde15af9743bc2dd7d53acec49, type: 3}
+  windSounds:
+  - {fileID: 8300000, guid: 0186a6053dbf8d84ba6d28be325a6d12, type: 3}
+  exitSounds:
+  - {fileID: 8300000, guid: 5fab71e126c962c4785464e1ff429574, type: 3}
+  sitVolume: 0.65
+  pushVolume: 0.62
+  rotationVolume: 1.44
+  windVolume: 0.6
+  exitVolume: 1.42
+  squeakAngle: 90
+  windStartSpeed: 0.2
+  audioMixerGroup: {fileID: 0}
 --- !u!114 &4265537556182508700
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -227,27 +245,6 @@ MonoBehaviour:
   glowIntensity: 1.2
   linkedOutlines: []
   excludedRenderers: []
---- !u!114 &7921395491906640074
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1007198744347090886}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a819ddda03d74876be4b7d9e4a43e8b3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ItemOutline
-  mode: 0
-  outlineMaterial: {fileID: 0}
-  useCustomColor: 0
-  outlineColor: {r: 0.29, g: 0.96, b: 0.15, a: 1}
-  outlineWidth: 0.02
-  glowIntensity: 1.2
-  linkedOutlines: []
-  excludedRenderers:
-  - {fileID: 7118145372059046984}
 --- !u!1 &3711541839644404887 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -5568371526223589888, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
@@ -272,10 +269,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.010198949
-  m_Height: 0.020088011
+  m_Radius: 0.009352519
+  m_Height: 0.020118365
   m_Direction: 1
-  m_Center: {x: -0.000000014580468, y: 0.00031227779, z: 0.0031406232}
+  m_Center: {x: -0.00015349983, y: 0.00035861015, z: -0.0030931062}
 --- !u!114 &78131414910407429
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -292,10 +289,5 @@ MonoBehaviour:
 --- !u!4 &6701802303651657894 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -2577548232221058511, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
-  m_PrefabInstance: {fileID: 88700051329262231}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &7118145372059046984 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 7202271454713460447, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
   m_PrefabInstance: {fileID: 88700051329262231}
   m_PrefabAsset: {fileID: 0}
