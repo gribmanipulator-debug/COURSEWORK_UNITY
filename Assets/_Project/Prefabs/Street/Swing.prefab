@@ -172,12 +172,32 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7664728788398519507, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7271449666460269675, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: -6763858364670572316, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 60
+      objectReference: {fileID: 0}
     - target: {fileID: -3195828791156449804, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -3195828791156449804, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
       propertyPath: m_DynamicOccludee
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2045257923548263128, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 327064008815436722, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
@@ -187,6 +207,18 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
       propertyPath: m_Layer
       value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 1502877291743220047, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 2355982399387309400, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4321514657177891973, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
       propertyPath: m_Enabled
@@ -211,6 +243,10 @@ PrefabInstance:
     - target: {fileID: 8485173162082002552, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
       propertyPath: m_Layer
       value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8567717000986892130, guid: 6dfe4dc223a64414ea25a19abb33ea83, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -312,6 +348,8 @@ MonoBehaviour:
   mouseSensitivity: 0.12
   cameraTilt: 0.377
   cameraSmoothness: 15
+  footstepSources: []
+  footstepScript: {fileID: 0}
   sitSounds:
   - {fileID: 8300000, guid: 97699d3c65bfc96418f74f63d18ca2dc, type: 3}
   ascendingSounds:

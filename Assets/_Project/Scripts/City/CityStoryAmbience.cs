@@ -140,6 +140,12 @@ public class CityStoryAmbience : MonoBehaviour
         ClearSubtitle();
     }
 
+    private void Start()
+    {
+        // Run once before gameplay updates, after scene objects have initialized.
+        WarmUpSubtitles();
+    }
+
     private AudioSource Source(string label, bool loop, AudioMixerGroup group)
     {
         GameObject child = new GameObject(label);
@@ -637,6 +643,43 @@ public class CityStoryAmbience : MonoBehaviour
                 subtitle.font = font;
                 return;
             }
+    }
+
+    private void WarmUpSubtitles()
+    {
+        if (subtitle == null) return;
+
+        UnityEngine.Profiling.Profiler.BeginSample("CityStoryAmbience.WarmUpSubtitles");
+        try
+        {
+            ApplySubtitleFont();
+
+            // Use the real subtitle component and the actual Inspector strings.
+            // Nothing is displayed or played during this synchronous warm-up.
+            Color invisible = subtitleColor;
+            invisible.a = 0f;
+            subtitle.color = invisible;
+            subtitle.maxVisibleCharacters = 0;
+            subtitle.gameObject.SetActive(true);
+
+            string[] lines = { closedLine, noteLine, swingLine, scaryLine, megaLine };
+            foreach (string line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                subtitle.text = line;
+                subtitle.maxVisibleCharacters = int.MaxValue;
+                subtitle.ForceMeshUpdate(true, true);
+            }
+
+            // Also prepare the initially hidden text used by the typing effect.
+            subtitle.maxVisibleCharacters = 0;
+            subtitle.ForceMeshUpdate(true, true);
+        }
+        finally
+        {
+            HideSubtitle();
+            UnityEngine.Profiling.Profiler.EndSample();
+        }
     }
 
     private void Say(string line)
