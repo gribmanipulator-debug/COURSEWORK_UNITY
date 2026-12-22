@@ -17,7 +17,12 @@ public class EndingController : MonoBehaviour
     [TextArea(3, 8)]
     [SerializeField]
     private string angelEnding =
-        "ВИ НЕ РОЗПОВІЛИ ПРО НЬОГО.\nВІН ЦЕ ПАМ'ЯТАЄ.\nДВЕРІ БІЛЬШЕ НЕ ЗАЧИНЯЮТЬСЯ.";
+        "ВИ ЗАЛИШИЛИ ДВЕРІ ВІДЧИНЕНИМИ.\nВОНО ВИЙШЛО НАЗОВНІ.\nРОБОТУ ОРГАНІЗАЦІЇ ЗНИЩЕНО.";
+
+    [TextArea(3, 8)]
+    [SerializeField]
+    private string firedEnding =
+        "ТРИ ПОМИЛКОВІ ЗВІТИ ЗА ЗМІНУ.\nОРГАНІЗАЦІЯ РОЗЧАРУВАЛАСЯ У ВАС.\nВАС ЗВІЛЬНЕНО.";
 
     private bool playing;
 
@@ -30,18 +35,27 @@ public class EndingController : MonoBehaviour
         }
 
         shiftManager.OnAllShiftsFinished += HandleFinished;
+        shiftManager.OnFiredEnding += HandleFired;
     }
 
     private void OnDisable()
     {
-        if (shiftManager != null) shiftManager.OnAllShiftsFinished -= HandleFinished;
+        if (shiftManager != null)
+        {
+            shiftManager.OnAllShiftsFinished -= HandleFinished;
+            shiftManager.OnFiredEnding -= HandleFired;
+        }
     }
 
     private void HandleFinished()
     {
-        bool helped = RunState.AngelHelpCount >= helpThreshold;
+        bool helped = !RunState.AngelReported
+            && RunState.AngelHelpCount >= helpThreshold
+            && ArmoredDoorController.IsDoorOpenNow("Dreamcore");
         Play(helped ? angelEnding : operatorEnding);
     }
+
+    private void HandleFired() => Play(firedEnding);
 
     private void Play(string text)
     {
@@ -76,5 +90,11 @@ public class EndingController : MonoBehaviour
     private void DebugAngel()
     {
         if (Application.isPlaying) Play(angelEnding);
+    }
+
+    [ContextMenu("Debug: кінцівка звільнення")]
+    private void DebugFired()
+    {
+        if (Application.isPlaying) Play(firedEnding);
     }
 }

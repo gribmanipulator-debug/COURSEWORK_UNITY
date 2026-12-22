@@ -43,6 +43,38 @@ public class TaskManager : MonoBehaviour
 
     public bool IsDone(int index) => index >= 0 && index < done.Length && done[index];
 
+    public string GetTaskDisplayName(int index)
+    {
+        if (shift == null || shift.tasks == null || index < 0 || index >= shift.tasks.Length)
+            return "Завдання";
+
+        ShiftTask t = shift.tasks[index];
+        if (t == null) return "Завдання";
+
+        string door = DoorTitle(t.doorId);
+        switch (t.type)
+        {
+            case ShiftTaskType.CollectPapers:     return "Папірці зібрано";
+            case ShiftTaskType.MopPuddles:        return "Калюжі прибрано";
+            case ShiftTaskType.Cleanliness:       return "Чистоту наведено";
+            case ShiftTaskType.DecodeSignal:      return string.IsNullOrEmpty(door) ? "Сигнал розшифровано" : $"Сигнал розшифровано ({door})";
+            case ShiftTaskType.UnlockDoor:        return string.IsNullOrEmpty(door) ? "Двері розблоковано" : $"Двері розблоковано ({door})";
+            case ShiftTaskType.EnterRecoveryZone: return string.IsNullOrEmpty(door) ? "Стрес відновлено" : $"Стрес відновлено ({door})";
+            case ShiftTaskType.ResolveAllEvents:  return "Усі події усунено";
+            default:                              return "Завдання";
+        }
+    }
+
+    private static string DoorTitle(string doorId)
+    {
+        if (string.IsNullOrWhiteSpace(doorId)) return "";
+        if (string.Equals(doorId, "Dreamcore", StringComparison.OrdinalIgnoreCase)) return "Коридори";
+        if (string.Equals(doorId, "Windmills", StringComparison.OrdinalIgnoreCase)) return "Вітряки";
+        if (string.Equals(doorId, "Street", StringComparison.OrdinalIgnoreCase)) return "Місто";
+        if (string.Equals(doorId, "Secret", StringComparison.OrdinalIgnoreCase)) return "Секретна";
+        return doorId;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
 

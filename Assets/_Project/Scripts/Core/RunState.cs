@@ -17,6 +17,7 @@ public static class RunState
     public static bool Restarting;
     public static int ResumeShift;
     public static int AngelHelpCount;
+    public static bool AngelReported;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Clear();
@@ -39,5 +40,6 @@ public static class RunState
         Restarting = false;
         ResumeShift = 0;
         AngelHelpCount = 0;
+        AngelReported = false;
     }
 }

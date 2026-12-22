@@ -35,10 +35,10 @@ MonoBehaviour:
   events: []
   maxConcurrentEvents: 2
   eventsStartDelay: 30
-  paperStress: 0.01
-  moppingStressPerSecond: 0.004
-  eventAppearStress: 0.08
-  eventStressPerSecond: 0.003
-  overdueStressMultiplier: 4
+  paperStress: 0.008
+  moppingStressPerSecond: 0.003
+  eventAppearStress: 0.06
+  eventStressPerSecond: 0.0022
+  overdueStressMultiplier: 3.2
   overdueRampSeconds: 120
   reportSectorIndex: -1

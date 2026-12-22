@@ -71,13 +71,19 @@ Shader "Custom/Puddle"
                 float alpha = smoothstep(0.02, 0.5, mask) * _Opacity * _Fade;
 
                 float3 v = normalize(GetCameraPositionWS() - i.positionWS);
-                float fres = pow(1.0 - saturate(v.y), 3.0);
+                float fres = pow(1.0 - saturate(v.y), 2.5);
 
                 float t = _Time.y * _RippleSpeed;
                 float r = sin((i.uv.x + i.uv.y) * _RippleScale + t)
                         * sin((i.uv.x - i.uv.y * 1.3) * _RippleScale * 0.8 - t * 0.7);
 
-                float3 col = lerp(_DeepColor.rgb, _SkyColor.rgb, saturate(fres * 1.2 + r * 0.05));
+                float ripple = saturate(r * 0.5 + 0.5);
+                float edge = smoothstep(0.02, 0.22, mask) * (1.0 - smoothstep(0.22, 0.55, mask));
+
+                // Зблизька (коли дивимось зверху вниз) v.y -> 1 і fres -> 0,
+                // тому додаємо мінімальний базовий відблиск, брижі та контур краю калюжі.
+                float reflFactor = saturate(max(fres * 1.2, 0.28) + ripple * 0.14 + edge * 0.22);
+                float3 col = lerp(_DeepColor.rgb, _SkyColor.rgb, reflFactor);
                 col = MixFog(col, i.fogFactor);
 
                 return half4(col, alpha);

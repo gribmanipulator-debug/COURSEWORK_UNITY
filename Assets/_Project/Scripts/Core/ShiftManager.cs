@@ -45,6 +45,8 @@ public class ShiftManager : MonoBehaviour
     [Tooltip("Яка частка стресу лишається на новій зміні (0 = скинути повністю)")]
     [SerializeField, Range(0f, 1f)] private float stressCarryOver = 0.3f;
     [SerializeField] private float reportCheckInterval = 0.25f;
+    [Tooltip("Скільки неправильних звітів за одну зміну призводять до звільнення (третьої кінцівки)")]
+    [SerializeField, Min(1)] private int maxWrongReportsPerShift = 3;
 
     [Header("Зрив: стрес дійшов до кінця, зміна починається заново")]
     [Tooltip("Рівень стресу, з якого починається відлік зриву")]
@@ -66,6 +68,7 @@ public class ShiftManager : MonoBehaviour
     public event Action<int> OnShiftBegan;
     public event Action<int> OnShiftFinished;
     public event Action OnAllShiftsFinished;
+    public event Action OnFiredEnding;
     public event Action<bool> OnReportAvailabilityChanged;
 
     public int CurrentShift { get; private set; }
@@ -74,6 +77,8 @@ public class ShiftManager : MonoBehaviour
     public bool ReportAvailable { get; private set; }
     public string ReportBlockReason { get; private set; } = "";
     public int ShiftCount => shifts != null ? shifts.Length : 0;
+    public int WrongReportAttempts => wrongReportAttempts;
+    public int MaxWrongReportsPerShift => maxWrongReportsPerShift;
 
     // Скільки разів гравець заперечив справжній контакт з ангелом (для кінцівки). Переживає повторний запуск зміни
     public int AngelHelpCount => RunState.AngelHelpCount;
@@ -82,8 +87,13 @@ public class ShiftManager : MonoBehaviour
     private int sessionSeed;
     private float nextCheck;
     private bool pendingAngelHelp;
+    private bool pendingAngelReported;
     private bool breakingDown;
     private float breakdownTimer;
+    private int wrongReportAttempts;
+    private Vector3 initialPlayerPosition;
+    private Quaternion initialPlayerRotation;
+    private bool hasInitialPlayerSpawn;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -130,10 +140,23 @@ public class ShiftManager : MonoBehaviour
 
     private void Start()
     {
+        CacheInitialPlayerSpawn();
+
         bool restarting = RunState.Restarting;
         BeginShift(restarting ? RunState.ResumeShift : startShift);
 
         if (restarting) StartCoroutine(AfterRestartRoutine());
+    }
+
+    private void CacheInitialPlayerSpawn()
+    {
+        if (hasInitialPlayerSpawn) return;
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player == null) return;
+
+        initialPlayerPosition = player.transform.position;
+        initialPlayerRotation = player.transform.rotation;
+        hasInitialPlayerSpawn = true;
     }
 
     private void Update()
@@ -174,7 +197,9 @@ public class ShiftManager : MonoBehaviour
         Current = def;
         Phase = ShiftPhase.Running;
         pendingAngelHelp = false;
+        pendingAngelReported = false;
         breakdownTimer = 0f;
+        wrongReportAttempts = 0;
         SetReportAvailable(false, "ЗАВДАННЯ НЕ ВИКОНАНО");
 
         int seed = unchecked(sessionSeed * 31 + shift * 7919);
@@ -215,7 +240,17 @@ public class ShiftManager : MonoBehaviour
             Debug.Log($"[ShiftManager] Гравець заперечив контакт з ангелом. AngelHelpCount = {RunState.AngelHelpCount}", this);
         }
 
+        if (pendingAngelReported)
+        {
+            RunState.AngelReported = true;
+            pendingAngelReported = false;
+            Debug.Log("[ShiftManager] Гравець відмітив ангела у звіті.", this);
+        }
+
         OnShiftFinished?.Invoke(CurrentShift);
+
+        if (WorkstationChair.Instance != null)
+            WorkstationChair.Instance.ForceStandUpImmediate();
 
         if (CurrentShift >= ShiftCount)
         {
@@ -230,12 +265,38 @@ public class ShiftManager : MonoBehaviour
         return true;
     }
 
+    // Фіксує хибну відправку звіту. Повертає true, якщо ліміт вичерпано.
+    public bool RegisterWrongReport()
+    {
+        if (Phase != ShiftPhase.Running) return false;
+
+        wrongReportAttempts++;
+        if (wrongReportAttempts < maxWrongReportsPerShift)
+            return false;
+
+        Phase = ShiftPhase.Finished;
+        if (scheduler != null) scheduler.StopAll();
+        return true;
+    }
+
+    // Викликається після затримки показу помилки звіту, щоб вийти з терміналу й запустити 3-тю кінцівку.
+    public void CompleteFiredEnding()
+    {
+        SetReportAvailable(false, "ЗВІЛЬНЕНО");
+
+        if (WorkstationChair.Instance != null)
+            WorkstationChair.Instance.ForceStandUpImmediate();
+
+        OnFiredEnding?.Invoke();
+    }
+
     // Звіряє чекбокси звіту із ShiftLog. Звіт правильний, якщо відмічено рівно те, що сталося.
     // Чекбокс ангела не впливає на правильність: його стан лише запам'ятовується.
     public bool TryValidateReport(bool[] checkedTasks, out bool valid)
     {
         valid = false;
         pendingAngelHelp = false;
+        pendingAngelReported = false;
 
         if (log == null || checkedTasks == null || reportKeys == null) return false;
 
@@ -248,6 +309,7 @@ public class ShiftManager : MonoBehaviour
             if (i == AngelToggleIndex)
             {
                 pendingAngelHelp = happened && !checkedTasks[i];
+                pendingAngelReported = checkedTasks[i];
                 continue;
             }
 
@@ -266,7 +328,12 @@ public class ShiftManager : MonoBehaviour
         else if (scheduler != null && scheduler.ActiveCount > 0) reason = "АНОМАЛІЮ НЕ УСУНЕНО";
         else if (ArmoredDoorController.AnyDoorOpen) reason = "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)";
 
-        SetReportAvailable(reason == null, reason ?? "");
+        // На зміні 3 вкладка звіту доступна одразу після виконання завдань і подій,
+        // навіть якщо двері ще не зачинені (але попередження в завданнях лишається).
+        bool allowReport = reason == null ||
+            (CurrentShift == 3 && reason == "ЗАЧИНІТЬ УСІ ДВЕРІ (ВЕНТИЛЬ НА 0)");
+
+        SetReportAvailable(allowReport, reason ?? "");
     }
 
     private void SetReportAvailable(bool available, string reason)
@@ -377,7 +444,8 @@ public class ShiftManager : MonoBehaviour
 
     private IEnumerator PlaceAtDesk()
     {
-        if (deskSpawn == null) yield break;
+        CacheInitialPlayerSpawn();
+        if (!hasInitialPlayerSpawn && deskSpawn == null) yield break;
 
         float waited = 0f;
         while (PlayerControlLock.Instance != null && PlayerControlLock.Instance.IsLocked && waited < 10f)
@@ -389,9 +457,12 @@ public class ShiftManager : MonoBehaviour
         GameObject player = GameObject.FindWithTag("Player");
         if (player == null) yield break;
 
+        Vector3 targetPos = hasInitialPlayerSpawn ? initialPlayerPosition : deskSpawn.position;
+        Quaternion targetRot = hasInitialPlayerSpawn ? initialPlayerRotation : deskSpawn.rotation;
+
         CharacterController cc = player.GetComponent<CharacterController>();
         if (cc != null) cc.enabled = false;
-        player.transform.SetPositionAndRotation(deskSpawn.position, deskSpawn.rotation);
+        player.transform.SetPositionAndRotation(targetPos, targetRot);
         if (cc != null) cc.enabled = true;
     }
 

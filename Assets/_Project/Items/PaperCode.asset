@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: "\u0428\u0418\u0424\u0420"
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 1054094e31cc429781556ba7fa946ed1, type: 3}
   isStackable: 0
   worldPrefab: {fileID: 4625134028398701515, guid: 502c0f91f2dab4e4cbdf6c3f1e35b102, type: 3}
   heldPrefab: {fileID: 5490380347057443017, guid: bd5b944e838c6db4eaf121fc02446c95, type: 3}

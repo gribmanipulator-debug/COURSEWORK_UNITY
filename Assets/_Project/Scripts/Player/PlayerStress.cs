@@ -188,9 +188,19 @@ public class PlayerStress : MonoBehaviour
     {
         if (cameraTransform == null || currentStress <= 0.001f) return;
 
-        // Експоненційне наростання тремтіння:
-        // при легкому переляку майже не заважає, а при піковій паніці руки/голова починають помітно здригатися
-        float stressFactor = Mathf.Pow(currentStress, 1.6f);
+        // До 0.6 тремтіння мінімальне (щоб не заважало розв'язувати головоломки),
+        // а вище 0.6 плавно наростає до повного тремтіння.
+        float stressFactor;
+        if (currentStress <= 0.6f)
+        {
+            float t = currentStress / 0.6f;
+            stressFactor = Mathf.Pow(t, 2f) * 0.12f;
+        }
+        else
+        {
+            float t = (currentStress - 0.6f) / 0.4f;
+            stressFactor = Mathf.Lerp(0.12f, 1f, Mathf.Pow(t, 1.5f));
+        }
 
         // 1. Дрібний нервовий мікротремор голови (Perlin Noise)
         float seed = Time.time * tremorFrequency;

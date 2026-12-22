@@ -904,7 +904,7 @@ public class MainTerminalUI : MonoBehaviour
         if (textTasksProgress == null) return;
 
         ShiftManager sm = ShiftManager.Instance;
-        string reason = sm != null && !sm.ReportAvailable ? sm.ReportBlockReason : null;
+        string reason = sm != null && !string.IsNullOrEmpty(sm.ReportBlockReason) ? sm.ReportBlockReason : null;
         bool allDone = total > 0 && completed >= total;
         bool ready = allDone && reason == null;
 
@@ -1049,6 +1049,8 @@ public class MainTerminalUI : MonoBehaviour
                 AudioSource.PlayClipAtPoint(reportErrorSound, Camera.main.transform.position, 0.8f);
             }
 
+            bool isFired = ShiftManager.Instance != null && ShiftManager.Instance.RegisterWrongReport();
+
             if (textReportResultHeader != null)
             {
                 textReportResultHeader.text = "⚠ [ВІДХИЛЕНО: НЕВІДПОВІДНІСТЬ ДАНИХ]";
@@ -1076,6 +1078,17 @@ public class MainTerminalUI : MonoBehaviour
                 textReportResultDetails.text = errors.ToString();
                 textReportResultDetails.color = new Color(1f, 0.75f, 0.2f, 1f);
             }
+
+            if (isFired)
+            {
+                if (btnReportRetry != null) btnReportRetry.gameObject.SetActive(false);
+                yield return new WaitForSeconds(2.5f);
+                RetryReport();
+                ExitTerminal();
+                ShiftManager.Instance.CompleteFiredEnding();
+                yield break;
+            }
+
             if (btnReportRetry != null) btnReportRetry.gameObject.SetActive(true);
         }
     }
