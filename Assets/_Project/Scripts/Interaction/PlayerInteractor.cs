@@ -58,25 +58,32 @@ public class PlayerInteractor : MonoBehaviour
             #endif
         }
 
-        // Ініціалізація іконок
+        // Ініціалізація іконок (ігноруємо null-спрайти, щоб приціл не перетворювався на білий квадрат)
         iconLookup = new Dictionary<CursorIconType, Sprite>();
         if (iconMappings != null)
         {
             foreach (CursorIconMapping mapping in iconMappings)
             {
-                iconLookup[mapping.type] = mapping.sprite;
+                if (mapping.sprite != null)
+                {
+                    iconLookup[mapping.type] = mapping.sprite;
+                }
             }
         }
 
-        // Автозавантаження іконок Valve та Keypad, якщо вони ще не призначені в Inspector
+        // Автозавантаження іконок Valve та Keypad, якщо вони ще не призначені або зникли
         if (!iconLookup.ContainsKey(CursorIconType.Valve))
         {
-            Sprite s = LoadCrosshairSprite("valve") ?? LoadCrosshairSprite("Valve");
+            Sprite s = LoadCrosshairSprite("valve") ?? LoadCrosshairSprite("Valve") ?? LoadCrosshairSprite("open");
+            if (s == null) iconLookup.TryGetValue(CursorIconType.Door, out s);
+            if (s == null) iconLookup.TryGetValue(CursorIconType.Default, out s);
             if (s != null) iconLookup[CursorIconType.Valve] = s;
         }
         if (!iconLookup.ContainsKey(CursorIconType.Keypad))
         {
-            Sprite s = LoadCrosshairSprite("keypad") ?? LoadCrosshairSprite("Keypad") ?? LoadCrosshairSprite("code");
+            Sprite s = LoadCrosshairSprite("keypad") ?? LoadCrosshairSprite("Keypad") ?? LoadCrosshairSprite("code") ?? LoadCrosshairSprite("open");
+            if (s == null) iconLookup.TryGetValue(CursorIconType.PickupItem, out s);
+            if (s == null) iconLookup.TryGetValue(CursorIconType.Default, out s);
             if (s != null) iconLookup[CursorIconType.Keypad] = s;
         }
 
@@ -344,9 +351,18 @@ public class PlayerInteractor : MonoBehaviour
         if (type != currentIconType)
         {
             currentIconType = type;
-            if (iconLookup != null && iconLookup.TryGetValue(type, out Sprite sprite))
+            if (crosshairImage != null && iconLookup != null)
             {
-                if (crosshairImage != null) crosshairImage.sprite = sprite;
+                Sprite sprite = null;
+                if (!iconLookup.TryGetValue(type, out sprite) || sprite == null)
+                {
+                    iconLookup.TryGetValue(CursorIconType.Default, out sprite);
+                }
+
+                if (sprite != null)
+                {
+                    crosshairImage.sprite = sprite;
+                }
             }
         }
 

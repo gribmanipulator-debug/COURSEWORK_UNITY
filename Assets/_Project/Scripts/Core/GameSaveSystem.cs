@@ -76,6 +76,11 @@ public static class GameSaveSystem
 
         if (restorePlayerPosition && PlayerPrefs.GetInt(KeyHasPos, 0) == 1)
         {
+            if (ShiftManager.Instance != null)
+            {
+                ShiftManager.Instance.CancelPlaceAtDesk();
+            }
+
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null)
             {

@@ -31600,19 +31600,6 @@ MonoBehaviour:
   maxObliqueDistance: 40
   renderOnlyWhenVisible: 1
   maxRenderDistance: 120
---- !u!114 &1859478349
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1859478343}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
-  preset: {fileID: 11400000, guid: a60fcfb6bd3dc3a4a8fd9d31185257e6, type: 2}
 --- !u!114 &1859478346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31708,6 +31695,19 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &1859478349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1859478343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
+  preset: {fileID: 11400000, guid: a60fcfb6bd3dc3a4a8fd9d31185257e6, type: 2}
 --- !u!1 &1859512519
 GameObject:
   m_ObjectHideFlags: 0
@@ -43534,7 +43534,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 593e2362f7a88974cafa899893f511ad, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

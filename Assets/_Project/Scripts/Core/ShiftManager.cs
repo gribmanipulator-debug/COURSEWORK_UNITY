@@ -87,6 +87,7 @@ public class ShiftManager : MonoBehaviour
     private int sessionSeed;
     private float nextCheck;
     private bool pendingAngelHelp;
+    private Coroutine placeAtDeskCoroutine;
     private bool pendingAngelReported;
     private bool breakingDown;
     private float breakdownTimer;
@@ -220,7 +221,8 @@ public class ShiftManager : MonoBehaviour
 
         if (MainTerminalUI.Instance != null) MainTerminalUI.Instance.SetShift(shift);
 
-        StartCoroutine(PlaceAtDesk());
+        if (placeAtDeskCoroutine != null) StopCoroutine(placeAtDeskCoroutine);
+        placeAtDeskCoroutine = StartCoroutine(PlaceAtDesk());
         OnShiftBegan?.Invoke(shift);
     }
 
@@ -442,10 +444,23 @@ public class ShiftManager : MonoBehaviour
         RunState.Restarting = false;
     }
 
+    public void CancelPlaceAtDesk()
+    {
+        if (placeAtDeskCoroutine != null)
+        {
+            StopCoroutine(placeAtDeskCoroutine);
+            placeAtDeskCoroutine = null;
+        }
+    }
+
     private IEnumerator PlaceAtDesk()
     {
         CacheInitialPlayerSpawn();
-        if (!hasInitialPlayerSpawn && deskSpawn == null) yield break;
+        if (!hasInitialPlayerSpawn && deskSpawn == null)
+        {
+            placeAtDeskCoroutine = null;
+            yield break;
+        }
 
         float waited = 0f;
         while (PlayerControlLock.Instance != null && PlayerControlLock.Instance.IsLocked && waited < 10f)
@@ -455,7 +470,11 @@ public class ShiftManager : MonoBehaviour
         }
 
         GameObject player = GameObject.FindWithTag("Player");
-        if (player == null) yield break;
+        if (player == null)
+        {
+            placeAtDeskCoroutine = null;
+            yield break;
+        }
 
         Vector3 targetPos = hasInitialPlayerSpawn ? initialPlayerPosition : deskSpawn.position;
         Quaternion targetRot = hasInitialPlayerSpawn ? initialPlayerRotation : deskSpawn.rotation;
@@ -464,6 +483,7 @@ public class ShiftManager : MonoBehaviour
         if (cc != null) cc.enabled = false;
         player.transform.SetPositionAndRotation(targetPos, targetRot);
         if (cc != null) cc.enabled = true;
+        placeAtDeskCoroutine = null;
     }
 
     private void HandleEventActive(GameEventDefinition def)

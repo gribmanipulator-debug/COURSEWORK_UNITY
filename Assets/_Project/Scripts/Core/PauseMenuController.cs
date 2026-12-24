@@ -366,7 +366,10 @@ public class PauseMenuController : MonoBehaviour
     public void SaveAndQuit()
     {
         PlayClick();
-        SaveProgress();
+        if (hasStartedGame)
+        {
+            SaveProgress();
+        }
         Time.timeScale = 1f;
 
         Application.Quit();
