@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4896040864529734261}
   - component: {fileID: 72500868569813741}
   - component: {fileID: -6069007714371563115}
+  - component: {fileID: 1150000001}
   m_Layer: 8
   m_Name: CubeItem
   m_TagString: Untagged
@@ -173,3 +174,20 @@ MonoBehaviour:
   customKey: 
   saveInterval: 0.25
   minMove: 0.02
+--- !u!114 &1150000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4757538588689679549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c6d4ff7fac660c4883d92e5d86f8064, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayToy
+  throwRelief: 0.01
+  bounceRelief: 0.004
+  playWindow: 6
+  minBounceSpeed: 2
+  bounceCooldown: 0.3

@@ -46,32 +46,32 @@ public class TaskManager : MonoBehaviour
     public string GetTaskDisplayName(int index)
     {
         if (shift == null || shift.tasks == null || index < 0 || index >= shift.tasks.Length)
-            return "Завдання";
+            return "Р—Р°РІРґР°РЅРЅСЏ";
 
         ShiftTask t = shift.tasks[index];
-        if (t == null) return "Завдання";
+        if (t == null) return "Р—Р°РІРґР°РЅРЅСЏ";
 
         string door = DoorTitle(t.doorId);
         switch (t.type)
         {
-            case ShiftTaskType.CollectPapers:     return "Папірці зібрано";
-            case ShiftTaskType.MopPuddles:        return "Калюжі прибрано";
-            case ShiftTaskType.Cleanliness:       return "Чистоту наведено";
-            case ShiftTaskType.DecodeSignal:      return string.IsNullOrEmpty(door) ? "Сигнал розшифровано" : $"Сигнал розшифровано ({door})";
-            case ShiftTaskType.UnlockDoor:        return string.IsNullOrEmpty(door) ? "Двері розблоковано" : $"Двері розблоковано ({door})";
-            case ShiftTaskType.EnterRecoveryZone: return string.IsNullOrEmpty(door) ? "Стрес відновлено" : $"Стрес відновлено ({door})";
-            case ShiftTaskType.ResolveAllEvents:  return "Усі події усунено";
-            default:                              return "Завдання";
+            case ShiftTaskType.CollectPapers:     return "Р—С–Р±СЂР°С‚Рё РїР°РїРµСЂРё";
+            case ShiftTaskType.MopPuddles:        return "Р’РёС‚РµСЂС‚Рё РєР°Р»СЋР¶С–";
+            case ShiftTaskType.Cleanliness:       return "РџРѕСЂСЏРґРѕРє РЅР°РІРµРґРµРЅРѕ";
+            case ShiftTaskType.DecodeSignal:      return string.IsNullOrEmpty(door) ? "РЎРёРіРЅР°Р» СЂРѕР·С€РёС„СЂРѕРІР°РЅРѕ" : $"РЎРёРіРЅР°Р» СЂРѕР·С€РёС„СЂРѕРІР°РЅРѕ ({door})";
+            case ShiftTaskType.UnlockDoor:        return string.IsNullOrEmpty(door) ? "Р”РІРµСЂС– СЂРѕР·Р±Р»РѕРєРѕРІР°РЅРѕ" : $"Р”РІРµСЂС– СЂРѕР·Р±Р»РѕРєРѕРІР°РЅРѕ ({door})";
+            case ShiftTaskType.EnterRecoveryZone: return string.IsNullOrEmpty(door) ? "РЎС‚СЂРµСЃ РІС–РґРЅРѕРІР»РµРЅРѕ" : $"РЎС‚СЂРµСЃ РІС–РґРЅРѕРІР»РµРЅРѕ ({door})";
+            case ShiftTaskType.ResolveAllEvents:  return "РЈСЃС– РїРѕРґС–С— Р·Р°РєСЂРёС‚Рѕ";
+            default:                              return "Р—Р°РІРґР°РЅРЅСЏ";
         }
     }
 
     private static string DoorTitle(string doorId)
     {
         if (string.IsNullOrWhiteSpace(doorId)) return "";
-        if (string.Equals(doorId, "Dreamcore", StringComparison.OrdinalIgnoreCase)) return "Коридори";
-        if (string.Equals(doorId, "Windmills", StringComparison.OrdinalIgnoreCase)) return "Вітряки";
-        if (string.Equals(doorId, "Street", StringComparison.OrdinalIgnoreCase)) return "Місто";
-        if (string.Equals(doorId, "Secret", StringComparison.OrdinalIgnoreCase)) return "Секретна";
+        if (string.Equals(doorId, "Dreamcore", StringComparison.OrdinalIgnoreCase)) return "РљРѕСЂРёРґРѕСЂРё";
+        if (string.Equals(doorId, "Windmills", StringComparison.OrdinalIgnoreCase)) return "Р’С–С‚СЂСЏРєРё";
+        if (string.Equals(doorId, "Street", StringComparison.OrdinalIgnoreCase)) return "РњС–СЃС‚Рѕ";
+        if (string.Equals(doorId, "Secret", StringComparison.OrdinalIgnoreCase)) return "РЎРµРєСЂРµС‚РЅР°";
         return doorId;
     }
 
@@ -118,7 +118,7 @@ public class TaskManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // DoorCodeManager.Instance може з'явитись пізніше за OnEnable, тому підписка ліниво
+    // DoorCodeManager.Instance пїЅпїЅпїЅпїЅ пїЅ'пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ OnEnable, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
     private void HookCodes()
     {
         if (codesHooked || DoorCodeManager.Instance == null) return;
@@ -126,7 +126,7 @@ public class TaskManager : MonoBehaviour
         codesHooked = true;
     }
 
-    // Викликає ShiftManager ПІСЛЯ того, як спавнери й EventScheduler вже підготовлені
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ ShiftManager ПІпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ EventScheduler пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     public void Begin(ShiftDefinition def)
     {
         HookCodes();
@@ -138,14 +138,14 @@ public class TaskManager : MonoBehaviour
         MainTerminalUI terminal = MainTerminalUI.Instance;
         if (terminal != null) terminal.ResetTasks();
 
-        // Якщо розкидати нічого не вдалося, завдання не повинно блокувати зміну
+        // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
         if (paperSpawner != null && paperSpawner.Total == 0) HandlePapers();
         if (puddleSpawner != null && puddleSpawner.Total == 0) HandlePuddles();
         EvaluateEvents();
     }
 
-    // Термінал викликає це в UpdateTasksUI: так він підхоплює стан, навіть якщо ще не був відкритий.
-    // Рядки, які поточна зміна не використовує, ховаються.
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅ UpdateTasksUI: пїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
+    // пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
     public void ApplyToTerminal(MainTerminalUI terminal)
     {
         if (applying || shift == null || shift.tasks == null || terminal == null || terminal.tasksList == null) return;
@@ -242,7 +242,7 @@ public class TaskManager : MonoBehaviour
         if (ShiftLog.Instance != null) ShiftLog.Instance.Record(key);
     }
 
-    // id == null або порожній doorId у завданні означає «будь-який»
+    // id == null пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ doorId пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ-пїЅпїЅпїЅпїЅ
     private void CompleteWhere(ShiftTaskType type, string id)
     {
         if (shift == null || shift.tasks == null) return;
@@ -269,5 +269,56 @@ public class TaskManager : MonoBehaviour
 
         OnTaskCompleted?.Invoke(i);
         if (AllDone) OnAllCompleted?.Invoke();
+    }
+
+    [ContextMenu("Debug: Р·Р°РєСЂРёС‚Рё РІСЃС– Р·Р°РІРґР°РЅРЅСЏ")]
+    public void CompleteAllForDebug()
+    {
+        if (!Application.isPlaying || shift == null || shift.tasks == null) return;
+
+        for (int i = 0; i < shift.tasks.Length && i < done.Length; i++)
+        {
+            if (done[i]) continue;
+
+            ShiftTask t = shift.tasks[i];
+            if (t != null) RecordTaskLogForDebug(t);
+            Complete(i);
+        }
+    }
+
+    private void RecordTaskLogForDebug(ShiftTask t)
+    {
+        switch (t.type)
+        {
+            case ShiftTaskType.CollectPapers:
+                papersDone = true;
+                Record("papers");
+                break;
+            case ShiftTaskType.MopPuddles:
+                puddlesDone = true;
+                Record("puddles");
+                break;
+            case ShiftTaskType.Cleanliness:
+                papersDone = true;
+                puddlesDone = true;
+                Record("papers");
+                Record("puddles");
+                Record("clean");
+                break;
+            case ShiftTaskType.DecodeSignal:
+                Record("signal:" + t.doorId);
+                break;
+            case ShiftTaskType.UnlockDoor:
+                Record("door");
+                Record("door:" + t.doorId);
+                break;
+            case ShiftTaskType.EnterRecoveryZone:
+                Record("recovery");
+                if (!string.IsNullOrEmpty(t.doorId)) Record("recovery:" + t.doorId);
+                break;
+            case ShiftTaskType.ResolveAllEvents:
+                Record("event:resolved");
+                break;
+        }
     }
 }

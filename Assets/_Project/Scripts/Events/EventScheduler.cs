@@ -135,6 +135,13 @@ public class EventScheduler : MonoBehaviour
         return buffer.Count;
     }
 
+    /// <summary>Лише для тестування: вичерпує квоту та закриває всі активні події.</summary>
+    public void ForceFinishAllForDebug()
+    {
+        foreach (Slot s in slots) s.remaining = 0;
+        ForceResolveAll();
+    }
+
     private void Update()
     {
         if (!running) return;

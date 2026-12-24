@@ -510,6 +510,11 @@ public class GameplayHintsUI : MonoBehaviour
                 return fonts[i];
         }
 
+#if UNITY_EDITOR
+        TMP_FontAsset editorFont = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset");
+        if (editorFont != null) return editorFont;
+#endif
+
         return TMP_Settings.defaultFontAsset;
     }
 }

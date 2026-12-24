@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class DoorCodeDebugOverlay : MonoBehaviour
@@ -14,12 +14,19 @@ public class DoorCodeDebugOverlay : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!visible || DoorCodeManager.Instance == null) return;
+        if (!visible) return;
 
-        GUILayout.BeginArea(new Rect(10, 10, 360, 200), GUI.skin.box);
-        GUILayout.Label("���� ������ (F1: �������)");
-        foreach (string line in DoorCodeManager.Instance.DebugLines())
-            GUILayout.Label(line);
+        GUILayout.BeginArea(new Rect(10, 10, 360, 260), GUI.skin.box);
+        GUILayout.Label("КОДИ ДВЕРЕЙ (F1: сховати)");
+        if (DoorCodeManager.Instance != null)
+        {
+            foreach (string line in DoorCodeManager.Instance.DebugLines())
+                GUILayout.Label(line);
+        }
+
+        if (ShiftManager.Instance != null && GUILayout.Button("Закрити всі завдання зміни"))
+            ShiftManager.Instance.DebugCompleteAllShiftTasks();
+
         GUILayout.EndArea();
     }
 #endif

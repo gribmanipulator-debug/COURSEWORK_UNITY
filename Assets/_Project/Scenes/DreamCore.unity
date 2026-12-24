@@ -1189,6 +1189,7 @@ GameObject:
   - component: {fileID: 32011967778997542}
   - component: {fileID: 4792413471290609086}
   - component: {fileID: 7513424942056541894}
+  - component: {fileID: 9100000001}
   m_Layer: 8
   m_Name: CubeItem
   m_TagString: Untagged
@@ -2780,6 +2781,7 @@ GameObject:
   - component: {fileID: 3574372689718712029}
   - component: {fileID: 8316196982710279749}
   - component: {fileID: 6462119679562014013}
+  - component: {fileID: 9100000002}
   m_Layer: 8
   m_Name: CubeItem (2)
   m_TagString: Untagged
@@ -2928,6 +2930,7 @@ GameObject:
   - component: {fileID: 3781206588498140298}
   - component: {fileID: 8541678426629198866}
   - component: {fileID: 6651040126318942058}
+  - component: {fileID: 9100000003}
   m_Layer: 8
   m_Name: CubeItem (3)
   m_TagString: Untagged
@@ -4516,6 +4519,7 @@ GameObject:
   - component: {fileID: 8000600523758560512}
   - component: {fileID: 3311412190329400728}
   - component: {fileID: 518865394639744736}
+  - component: {fileID: 9100000004}
   m_Layer: 8
   m_Name: CubeItem (1)
   m_TagString: Untagged
@@ -5108,3 +5112,71 @@ SceneRoots:
   - {fileID: 1234005441}
   - {fileID: 5452776565284731816}
   - {fileID: 952874746872652830}
+--- !u!114 &9100000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109684724886133742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c6d4ff7fac660c4883d92e5d86f8064, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayToy
+  throwRelief: 0.01
+  bounceRelief: 0.004
+  playWindow: 6
+  minBounceSpeed: 2
+  bounceCooldown: 0.3
+--- !u!114 &9100000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3489918196701595669}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c6d4ff7fac660c4883d92e5d86f8064, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayToy
+  throwRelief: 0.01
+  bounceRelief: 0.004
+  playWindow: 6
+  minBounceSpeed: 2
+  bounceCooldown: 0.3
+--- !u!114 &9100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3858912261965136450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c6d4ff7fac660c4883d92e5d86f8064, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayToy
+  throwRelief: 0.01
+  bounceRelief: 0.004
+  playWindow: 6
+  minBounceSpeed: 2
+  bounceCooldown: 0.3
+--- !u!114 &9100000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7994945778541296584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c6d4ff7fac660c4883d92e5d86f8064, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayToy
+  throwRelief: 0.01
+  bounceRelief: 0.004
+  playWindow: 6
+  minBounceSpeed: 2
+  bounceCooldown: 0.3

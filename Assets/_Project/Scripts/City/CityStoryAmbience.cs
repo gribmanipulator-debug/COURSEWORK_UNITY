@@ -766,6 +766,10 @@ public class CityStoryAmbience : MonoBehaviour
                 subtitle.font = font;
                 return;
             }
+#if UNITY_EDITOR
+        TMP_FontAsset editorFont = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Fixedsys_SDF.asset");
+        if (editorFont != null) subtitle.font = editorFont;
+#endif
     }
 
     private void Say(string line)

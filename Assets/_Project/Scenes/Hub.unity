@@ -12025,7 +12025,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalTeleporter
   destinationSpawnAnchorId: StreetEntry
-  pairedPreloader: {fileID: 0}
+  pairedPreloader: {fileID: 1921659437}
   cooldown: 0.5
   atmosphereOnArrival: {fileID: 11400000, guid: 8f0e3e5bb02676544b41880e02e90f2b, type: 2}
 --- !u!65 &841654987
@@ -24483,13 +24483,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1462956282}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 16.5, y: -3.33, z: 4.459997}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 16.578, y: -3.33, z: 4.459997}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1380025461}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &1462956284
 MonoBehaviour:
   m_ObjectHideFlags: 0

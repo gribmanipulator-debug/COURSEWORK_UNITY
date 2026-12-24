@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -494,6 +494,17 @@ public class ShiftManager : MonoBehaviour
     private void DebugBeginShift()
     {
         if (Application.isPlaying) BeginShift(debugShift);
+    }
+
+    [ContextMenu("Debug: виконати всі завдання зміни")]
+    public void DebugCompleteAllShiftTasks()
+    {
+        if (!Application.isPlaying) return;
+
+        if (scheduler != null) scheduler.ForceFinishAllForDebug();
+        if (tasks != null) tasks.CompleteAllForDebug();
+        EvaluateReport();
+        Debug.Log($"[ShiftManager] Усі завдання зміни {CurrentShift} виконано (ReportAvailable = {ReportAvailable}).", this);
     }
 
     [ContextMenu("Debug: закрити всі події")]
