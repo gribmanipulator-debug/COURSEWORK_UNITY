@@ -381,4 +381,24 @@ public class ArmoredDoorController : MonoBehaviour
 
     [ContextMenu("Test: 4. Вентиль на 0%")]
     private void TestValveClose() { if (Application.isPlaying) SetValveProgress(0f); }
+
+    [ContextMenu("Debug: відчинити двері повністю")]
+    public void DebugForceOpen()
+    {
+        if (!Application.isPlaying) return;
+
+        if (openDoor != null && openDoor != this)
+        {
+            openDoor.leafTarget = 0f;
+            openDoor.leafAmount = 0f;
+            openDoor.ApplyLeaf();
+            openDoor.SetValveProgress(0f);
+        }
+
+        Unlock();
+        SetValveProgress(1f);
+        leafTarget = 1f;
+        leafAmount = 1f;
+        ApplyLeaf();
+    }
 }
