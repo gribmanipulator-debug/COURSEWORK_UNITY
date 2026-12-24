@@ -48,6 +48,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: ae9be727838debd4a861131c0b89262c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 44a0c70e1c51a5b4ca406872d7dfec1b, type: 2}
+    - target: {fileID: -7511558181221131132, guid: ae9be727838debd4a861131c0b89262c, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8f67b42292227bf4c973f99a0e7e16fd, type: 2}
+    - target: {fileID: -7511558181221131132, guid: ae9be727838debd4a861131c0b89262c, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 27451019137ca124b9c2e4944472043b, type: 2}
+    - target: {fileID: -7511558181221131132, guid: ae9be727838debd4a861131c0b89262c, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9d4cebdfc44fc7c4eaee4f34871e3d03, type: 2}
     - target: {fileID: 919132149155446097, guid: ae9be727838debd4a861131c0b89262c, type: 3}
       propertyPath: m_Name
       value: balcony_doubled_frame_2

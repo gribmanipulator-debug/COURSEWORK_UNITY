@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Audio;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.Events;
 
 // One controller for the real city. Do not duplicate it with the fake scenery.
 [DefaultExecutionOrder(10020)]
@@ -45,6 +46,13 @@ public class CityStoryAmbience : MonoBehaviour
     [SerializeField] private AudioClip scaryAmbience;
     [SerializeField, Range(0, 1)] private float scaryVolume = 0.4f;
     [SerializeField, Min(0.1f)] private float musicFadeSeconds = 3f;
+
+    [Header("Repeat visits")]
+    [Tooltip("Seconds of normal city ambience before the scary ambience starts. Paused in the playground.")]
+    [SerializeField, Min(0f)] private float repeatScaryDelay = 45f;
+    [Header("Story integration (optional)")]
+    [Tooltip("Invoked once in the current game when the first swing task is complete and the city exit is released.")]
+    [SerializeField] private UnityEvent onFirstStoryCompleted = new UnityEvent();
 
     [Header("City background")]
     [SerializeField] private AudioClip cityWind;
@@ -93,6 +101,8 @@ public class CityStoryAmbience : MonoBehaviour
     [SerializeField] private string scaryLine = "Щось тут не так. Краще повертатися.";
     [SerializeField] private string megaLine = "Наскільки ж вони величезні?..";
     [SerializeField, Min(0.1f)] private float subtitleSeconds = 4f;
+    [SerializeField, Min(0f)] private float swingLineDelay = 3.5f;
+    [SerializeField, Min(0f)] private float scaryLineDelay = 3.5f;
 
     [Header("Audio mixer (optional)")]
     [SerializeField] private AudioMixerGroup effectsMixerGroup;
@@ -104,7 +114,36 @@ public class CityStoryAmbience : MonoBehaviour
     private bool searchStarted, megaPlayed, scaryStarted, swingLineShown;
     private bool oldLocked, oldRenderer, oldVisual;
     private float closedTime, rideTime, distantTimer, findTimer;
-    private bool wasRiding;
+    private bool firstVisit, scaryLineShown;
+    private float repeatElapsed, scaryLineElapsed;
+    private bool repeatSearchPaused, repeatScaryPaused;
+
+    // Shared across scene reloads and controller recreation, but not across a new game session.
+    public static bool HasVisitedCity { get; private set; }
+    public static bool FirstStoryCompleted { get; private set; }
+    public bool IsInCity => inVisit;
+    public bool IsFirstVisit => inVisit && firstVisit;
+    public bool IsRideComplete => rideComplete;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    public static void ResetCityProgressForNewGame()
+    {
+        HasVisitedCity = false;
+        FirstStoryCompleted = false;
+    }
+
+    public void ResetProgressForNewGame()
+    {
+        // Call before starting a new game, while the player is outside this location.
+        ResetCityProgressForNewGame();
+    }
+
+    // Optional save-system hook; call before entering the city after loading a save.
+    public static void RestoreCityProgress(bool visited, bool completed)
+    {
+        HasVisitedCity = visited || completed;
+        FirstStoryCompleted = completed;
+    }
     private float outsideTime, playgroundSilenceTime;
     private bool playgroundMusicStarted, wasNearMega;
     private bool megaEnded, noteRead, openingGate;
@@ -138,12 +177,6 @@ public class CityStoryAmbience : MonoBehaviour
         distantSrc.maxDistance = Mathf.Max(3f, distantRange);
         SetupSubtitles();
         ClearSubtitle();
-    }
-
-    private void Start()
-    {
-        // Run once before gameplay updates, after scene objects have initialized.
-        WarmUpSubtitles();
     }
 
     private AudioSource Source(string label, bool loop, AudioMixerGroup group)
@@ -210,8 +243,14 @@ public class CityStoryAmbience : MonoBehaviour
     private void BeginVisit()
     {
         inVisit = true;
+        firstVisit = !HasVisitedCity;
+        HasVisitedCity = true;
+        repeatElapsed = scaryLineElapsed = 0f;
+        scaryLineShown = false;
+        repeatSearchPaused = repeatScaryPaused = false;
+        searchSrc.loop = !firstVisit;
         closedOnce = rideComplete = playgroundLatched = false;
-        searchStarted = megaPlayed = scaryStarted = swingLineShown = wasRiding = false;
+        searchStarted = megaPlayed = scaryStarted = swingLineShown = false;
         closedTime = rideTime = 0f;
         megaEnded = noteRead = false;
         noteLookTime = 0f;
@@ -220,9 +259,14 @@ public class CityStoryAmbience : MonoBehaviour
         distantTimer = RandomDelay();
         outsideTime = playgroundSilenceTime = 0f;
         playgroundMusicStarted = wasNearMega = false;
-        LogStory("City visit started");
+        LogStory(firstVisit ? "First city visit started" : "Repeat city visit started");
         StopAll();
         ClearSubtitle();
+        if (!firstVisit)
+        {
+            searchStarted = true;
+            StartClip(searchSrc, searchMusic);
+        }
     }
 
     private void CloseGate()
@@ -367,6 +411,8 @@ public class CityStoryAmbience : MonoBehaviour
                 outsideTime += dt;
                 if (outsideTime < cityExitGrace) return;
                 inVisit = false;
+                if (repeatSearchPaused) { searchSrc.Stop(); repeatSearchPaused = false; }
+                if (repeatScaryPaused) { scarySrc.Stop(); repeatScaryPaused = false; }
                 ReleaseGate(false);
                 ClearSubtitle();
                 LogStory("City visit ended");
@@ -376,44 +422,76 @@ public class CityStoryAmbience : MonoBehaviour
         }
         outsideTime = 0f;
         if (!inVisit) BeginVisit();
-        // Horizontal distance from the arrival point, not a timer.
-        if (!closedOnce && FlatDistance(pos, entryPosition) >= closeDistance) CloseGate();
-        if (closedOnce) closedTime += dt;
-
         bool riding = IsRiding();
-        if (!riding) UpdateNote(dt);
-        else noteLookTime = 0f;
         bool inPlayground = playgroundCenter != null && FlatDistance(pos, playgroundCenter.position) <= playgroundRadius;
-        if (riding)
+        if (firstVisit)
         {
-            playgroundLatched = true;
-            if (!wasRiding && !swingLineShown)
+            // Only the first visit may own the story gate or show story dialogue.
+            if (!closedOnce && FlatDistance(pos, entryPosition) >= closeDistance) CloseGate();
+            if (closedOnce) closedTime += dt;
+            if (!riding) UpdateNote(dt);
+            else noteLookTime = 0f;
+
+            if (riding)
             {
-                swingLineShown = true;
-                Say(swingLine);
+                playgroundLatched = true;
+                rideTime += dt;
+                if (!swingLineShown && rideTime >= swingLineDelay)
+                {
+                    swingLineShown = true;
+                    Say(swingLine);
+                }
+                if (!rideComplete && rideTime >= requiredRideSeconds)
+                {
+                    rideComplete = true;
+                    LogStory("Required swing ride completed");
+                }
             }
-            rideTime += dt;
-            if (!rideComplete && rideTime >= requiredRideSeconds)
+            else
             {
-                rideComplete = true;
-                LogStory("Required swing ride completed");
+                rideTime = 0f;
+                if (!inPlayground) playgroundLatched = false;
+            }
+
+            if (rideComplete && !playgroundLatched && closedOnce)
+            {
+                if (doorMotion == null || openingGate) ReleaseGate(true);
+                if (!scaryStarted)
+                {
+                    scaryStarted = true;
+                    scaryLineElapsed = 0f;
+                    LogStory("Playground left; scary ambience unlocked");
+                }
+            }
+            if (scaryStarted && !playgroundLatched && !scaryLineShown)
+            {
+                scaryLineElapsed += dt;
+                if (scaryLineElapsed >= scaryLineDelay)
+                {
+                    scaryLineShown = true;
+                    Say(scaryLine);
+                }
+            }
+            if (rideComplete && scaryStarted && !gateOwned && !FirstStoryCompleted)
+            {
+                FirstStoryCompleted = true;
+                LogStory("First city story completed");
+                onFirstStoryCompleted?.Invoke();
+                if (!isActiveAndEnabled || !inVisit) return;
             }
         }
         else
         {
-            rideTime = 0;
-            if (!inPlayground) playgroundLatched = false;
-        }
-        wasRiding = riding;
-        // If a player reaches the swing exceptionally fast, still release the exit correctly.
-        if (rideComplete && !playgroundLatched && closedOnce)
-        {
-            ReleaseGate(true);
-            if (!scaryStarted)
+            // Later visits are ambience only; no gate ownership, notes, or story lines.
+            playgroundLatched = riding || inPlayground;
+            if (!playgroundLatched && !scaryStarted)
             {
-                scaryStarted = true;
-                Say(scaryLine);
-                LogStory("Playground left; scary ambience unlocked");
+                repeatElapsed += dt;
+                if (repeatElapsed >= repeatScaryDelay)
+                {
+                    scaryStarted = true;
+                    LogStory("Repeat visit: scary ambience started");
+                }
             }
         }
 
@@ -424,7 +502,7 @@ public class CityStoryAmbience : MonoBehaviour
             humSrc.transform.position = cliffPoint;
         }
         float cliffGain = 1f - Mathf.InverseLerp(Mathf.Min(cliffFullVolumeDistance, cliffRadius - 0.01f), cliffRadius, cliffDist);
-        bool megaAllowed = scaryStarted && !playgroundLatched;
+        bool megaAllowed = firstVisit && scaryStarted && !playgroundLatched;
         bool nearMega = cliffStart != null && cliffDist <= megaTriggerDistance;
         if (nearMega && !wasNearMega)
             LogStory($"Mega zone entered: distance={cliffDist:F1} m, rideComplete={rideComplete}, playgroundLatched={playgroundLatched}, clip={(megaAmbience != null ? megaAmbience.name : "NONE")}, alreadyPlayed={megaPlayed}");
@@ -443,17 +521,28 @@ public class CityStoryAmbience : MonoBehaviour
         if (megaPlayed && (!nearMega || !megaAllowed)) megaEnded = true;
         bool megaWanted = megaAllowed && nearMega && !megaEnded && megaSrc.isPlaying;
 
-        if (closedOnce && doorMotion == null && !searchStarted && closedTime >= searchDelayAfterClose && !playgroundLatched && !rideComplete)
+        bool searchWanted;
+        bool scaryWanted = scaryStarted && !playgroundLatched && !megaWanted;
+        if (firstVisit)
         {
-            searchStarted = true;
-            StartClip(searchSrc, searchMusic);
+            if (closedOnce && doorMotion == null && !searchStarted && closedTime >= searchDelayAfterClose && !playgroundLatched && !rideComplete)
+            {
+                searchStarted = true;
+                StartClip(searchSrc, searchMusic);
+            }
+            if (riding || rideComplete) searchStarted = true;
+            searchWanted = searchSrc.isPlaying && !swingLineShown && !playgroundLatched && !rideComplete;
+            FadeTimed(searchSrc, searchWanted ? searchVolume : 0, dt, true, musicFadeSeconds, searchVolume);
+            Loop(scarySrc, scaryAmbience, scaryWanted, scaryVolume, dt);
         }
-        if (riding || rideComplete) searchStarted = true;
-        bool searchWanted = searchSrc.isPlaying && !swingLineShown && !playgroundLatched && !rideComplete;
-
+        else
+        {
+            searchWanted = !scaryStarted && !playgroundLatched && searchMusic != null;
+            // Pause each loop after fading out so returning from the playground resumes it.
+            UpdateRepeatTrack(searchSrc, searchMusic, !scaryStarted, searchWanted, searchVolume, dt, ref repeatSearchPaused);
+            UpdateRepeatTrack(scarySrc, scaryAmbience, scaryStarted, scaryWanted, scaryVolume, dt, ref repeatScaryPaused);
+        }
         // Fade other story layers out first, then wait before starting the swing music.
-        FadeTimed(searchSrc, searchWanted ? searchVolume : 0, dt, true, musicFadeSeconds, searchVolume);
-        Loop(scarySrc, scaryAmbience, scaryStarted && !playgroundLatched && !megaWanted, scaryVolume, dt);
         FadeTimed(megaSrc, megaWanted ? megaVolume : 0, dt, true,
             megaWanted ? megaFadeIn : megaFadeOut, megaVolume);
         bool allowDistant = !playgroundLatched && !megaWanted && !searchWanted;
@@ -467,6 +556,40 @@ public class CityStoryAmbience : MonoBehaviour
         {
             distantTimer -= dt;
             if (distantTimer <= 0) { distantTimer = RandomDelay(); PlayDistant(); }
+        }
+    }
+
+    private void UpdateRepeatTrack(AudioSource source, AudioClip clip, bool phaseActive,
+        bool audible, float volume, float dt, ref bool paused)
+    {
+        if (!phaseActive || clip == null)
+        {
+            if (paused) { source.Stop(); paused = false; }
+            FadeTimed(source, 0f, dt, true, musicFadeSeconds, volume);
+            return;
+        }
+        if (audible)
+        {
+            if (paused && source.clip == clip)
+            {
+                source.UnPause();
+                paused = false;
+            }
+            else if (!source.isPlaying || source.clip != clip)
+            {
+                paused = false;
+                StartClip(source, clip);
+            }
+            FadeTimed(source, volume, dt, false, musicFadeSeconds, volume);
+        }
+        else
+        {
+            FadeTimed(source, 0f, dt, false, musicFadeSeconds, volume);
+            if (!paused && source.isPlaying && source.volume <= 0f)
+            {
+                source.Pause();
+                paused = true;
+            }
         }
     }
 
@@ -643,43 +766,6 @@ public class CityStoryAmbience : MonoBehaviour
                 subtitle.font = font;
                 return;
             }
-    }
-
-    private void WarmUpSubtitles()
-    {
-        if (subtitle == null) return;
-
-        UnityEngine.Profiling.Profiler.BeginSample("CityStoryAmbience.WarmUpSubtitles");
-        try
-        {
-            ApplySubtitleFont();
-
-            // Use the real subtitle component and the actual Inspector strings.
-            // Nothing is displayed or played during this synchronous warm-up.
-            Color invisible = subtitleColor;
-            invisible.a = 0f;
-            subtitle.color = invisible;
-            subtitle.maxVisibleCharacters = 0;
-            subtitle.gameObject.SetActive(true);
-
-            string[] lines = { closedLine, noteLine, swingLine, scaryLine, megaLine };
-            foreach (string line in lines)
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                subtitle.text = line;
-                subtitle.maxVisibleCharacters = int.MaxValue;
-                subtitle.ForceMeshUpdate(true, true);
-            }
-
-            // Also prepare the initially hidden text used by the typing effect.
-            subtitle.maxVisibleCharacters = 0;
-            subtitle.ForceMeshUpdate(true, true);
-        }
-        finally
-        {
-            HideSubtitle();
-            UnityEngine.Profiling.Profiler.EndSample();
-        }
     }
 
     private void Say(string line)

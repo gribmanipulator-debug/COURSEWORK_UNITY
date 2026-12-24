@@ -48,6 +48,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 44a0c70e1c51a5b4ca406872d7dfec1b, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: afe075a9966c47b45922686bf5903eca, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2eb52e2ac1440684d8b6c4488b05e44e, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2fe6cb6617fa31444a26887d33d8132b, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: afe075a9966c47b45922686bf5903eca, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
+      propertyPath: 'm_Materials.Array.data[5]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9d4cebdfc44fc7c4eaee4f34871e3d03, type: 2}
     - target: {fileID: 919132149155446097, guid: 0606512ef060f2f44853cad03bdf5e0b, type: 3}
       propertyPath: m_Name
       value: balcony_doubled_closed_5

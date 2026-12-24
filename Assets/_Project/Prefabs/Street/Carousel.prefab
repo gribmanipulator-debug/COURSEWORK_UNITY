@@ -110,6 +110,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 120.035
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: dd38cdac3a261694db902e0fb551a9bf, type: 2}
     - target: {fileID: -5568371526223589888, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
       propertyPath: m_Name
       value: RotatingPart
@@ -130,6 +134,14 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 20
       objectReference: {fileID: 0}
+    - target: {fileID: 7202271454713460447, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 27451019137ca124b9c2e4944472043b, type: 2}
+    - target: {fileID: 7202271454713460447, guid: 7d6b2df252beecc4c911e9e5aa14e046, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: df1d0a1631de1c4468c2628d219e41d3, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:

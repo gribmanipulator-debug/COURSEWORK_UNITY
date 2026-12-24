@@ -48,6 +48,26 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d42244dabf6255e45977b110cd79854e, type: 2}
+    - target: {fileID: -7511558181221131132, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 118d98511edda8740a27399c569f587c, type: 2}
+    - target: {fileID: -7511558181221131132, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0735c9de804d9d54f8fd6c587155d36e, type: 2}
+    - target: {fileID: -7511558181221131132, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a3fd0961fac3a8c40b582575f4056c69, type: 2}
     - target: {fileID: 919132149155446097, guid: b92958276b9353b4b9d31ba2aa69ac50, type: 3}
       propertyPath: m_Name
       value: carpet

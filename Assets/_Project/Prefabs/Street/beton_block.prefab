@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7a08973a8b4f226438447ce98ccd80ad, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 393eaad6ffd886d4e9673d5eaab5ecb0, type: 2}
     - target: {fileID: 919132149155446097, guid: 7a08973a8b4f226438447ce98ccd80ad, type: 3}
       propertyPath: m_Name
       value: beton_block
