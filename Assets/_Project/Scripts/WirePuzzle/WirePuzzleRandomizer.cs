@@ -155,6 +155,11 @@ public class WirePuzzleRandomizer : MonoBehaviour
                 Random.Range(0, possibleAssignments.Count)
             ];
 
+            // Skip the known problematic Wire 01 -> Socket F solution.
+            // Keep all assignments in CountSolutions to preserve uniqueness.
+            if (correct[0] == 5)
+                continue;
+
             // Випадкові довжини: частіше короткі,
             // інколи довгі, аж до 0.5.
             float[] lengths = new float[N];
