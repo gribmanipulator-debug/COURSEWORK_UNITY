@@ -3137,7 +3137,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b3499ebf2fc16240998447f5ef3b63a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalAnchor
-  anchorId: HubDoorToVitryaky
+  anchorId: HubDoorToStreet
 --- !u!23 &151956559
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -31555,6 +31555,7 @@ GameObject:
   - component: {fileID: 1859478348}
   - component: {fileID: 1859478346}
   - component: {fileID: 1859478345}
+  - component: {fileID: 1859478349}
   m_Layer: 0
   m_Name: PortalCamera
   m_TagString: Untagged
@@ -31599,6 +31600,19 @@ MonoBehaviour:
   maxObliqueDistance: 40
   renderOnlyWhenVisible: 1
   maxRenderDistance: 120
+--- !u!114 &1859478349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1859478343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
+  preset: {fileID: 11400000, guid: a60fcfb6bd3dc3a4a8fd9d31185257e6, type: 2}
 --- !u!114 &1859478346
 MonoBehaviour:
   m_ObjectHideFlags: 0

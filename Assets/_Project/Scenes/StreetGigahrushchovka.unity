@@ -152434,6 +152434,19 @@ MonoBehaviour:
   maxObliqueDistance: 40
   renderOnlyWhenVisible: 1
   maxRenderDistance: 120
+--- !u!114 &4615227370293904367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4740904925846799447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4456c208bbbceaf43825d4ba1337fda6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalCameraAtmosphere
+  preset: {fileID: 11400000, guid: 8f0e3e5bb02676544b41880e02e90f2b, type: 2}
 --- !u!1001 &4732349621839149082
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -152508,6 +152521,7 @@ GameObject:
   - component: {fileID: 751784463848770237}
   - component: {fileID: 1569915906956742828}
   - component: {fileID: 4615227370293904366}
+  - component: {fileID: 4615227370293904367}
   m_Layer: 0
   m_Name: PortalCamera
   m_TagString: Untagged
