@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5d957241e2648643a94a46946fe99ed, type: 3}
   m_Name: Street
   m_EditorClassIdentifier: Assembly-CSharp::AtmospherePreset
-  skybox: {fileID: 0}
-  fogColor: {r: 0, g: 0, b: 0, a: 1}
-  fogDensity: 0.004
-  ambientColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
-  heightFogColor: {r: 0, g: 0, b: 0, a: 0}
-  heightFogBottomY: -40
-  heightFogTopY: -2
+  skybox: {fileID: 2100000, guid: 7112f71b9052de4439b2aa75cc1c2952, type: 2}
+  fogColor: {r: 0.087468855, g: 0.09452832, b: 0.13207549, a: 1}
+  fogDensity: 0
+  ambientColor: {r: 0.30706295, g: 0.34821242, b: 0.381132, a: 1}
+  heightFogColor: {r: 0, g: 0, b: 0, a: 0.6039216}
+  heightFogBottomY: -500
+  heightFogTopY: -300

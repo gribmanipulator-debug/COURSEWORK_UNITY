@@ -21,7 +21,19 @@ public class SpatialTeleport : MonoBehaviour
     private void Start()
     {
         if (player == null)
+        {
+            GameObject playerObject =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
+
+        if (player == null)
+        {
+            Debug.LogError("SpatialTeleport: Player not found!");
             return;
+        }
 
         controller = player.GetComponent<CharacterController>();
         previousPosition = player.position;
