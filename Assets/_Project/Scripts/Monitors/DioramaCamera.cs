@@ -51,7 +51,6 @@ public class DioramaCamera : MonoBehaviour
             Debug.LogError($"[DioramaCamera] '{name}': не призначено Target (RenderTexture). Кадр нікуди малюватись не буде.", this);
     }
 
-    // Усе, без чого діорама виглядає однаково, а коштує помітно дорожче
     private void ConfigureLowCost()
     {
         cam.allowMSAA = false;
@@ -79,7 +78,6 @@ public class DioramaCamera : MonoBehaviour
             return;
         }
 
-        // Перший кадр малюємо одразу, щоб не було порожнього екрана
         if (!wasWatching)
         {
             wasWatching = true;
@@ -104,7 +102,7 @@ public class DioramaCamera : MonoBehaviour
 
         if (preset != null) preset.Apply();
 
-        // Рекомендований спосіб ручного рендера в URP; якщо не підтримується, звичайний Camera.Render
+        // спосіб ручного рендера в URP; якщо не підтримується, звичайний Camera.Render
         var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
         if (RenderPipeline.SupportsRenderRequest(cam, request))
         {

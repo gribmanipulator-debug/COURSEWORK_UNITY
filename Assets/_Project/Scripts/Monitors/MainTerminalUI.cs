@@ -20,7 +20,6 @@ public enum TaskState
 
 
 /// <summary>
-/// Головний скрипт керування робочим терміналом ECHO-OS.
 /// Керує 4 вкладками: СИГНАЛ, КАМЕРИ, ЗАВДАННЯ, ЗВІТ.
 /// </summary>
 public class MainTerminalUI : MonoBehaviour

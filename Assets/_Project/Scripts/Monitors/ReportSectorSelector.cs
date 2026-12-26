@@ -4,7 +4,6 @@ using TMPro;
 
 /// <summary>
 /// Керує ручним вибором розблокованого сектора на вкладці «ЗВІТ».
-/// Підтримує як випадаючий список (TMP_Dropdown), так і ретро-перемикач зі стрілками [ < ] СЕКТОР [ > ].
 /// </summary>
 [AddComponentMenu("Echo-OS/Report Sector Selector")]
 public class ReportSectorSelector : MonoBehaviour

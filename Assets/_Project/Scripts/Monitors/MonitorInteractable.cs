@@ -31,14 +31,14 @@ public class MonitorInteractable : MonoBehaviour, IInteractable, IHasInteraction
         if (MonitorPowerGate.PowerOut) return;
         WorkstationChair chair = GetWorkstationChair();
 
-        // 1. Сідаємо в крісло робочого місця!
+        // сідаємо в крісло робочого місця!
         if (chair != null)
         {
             chair.Interact(interactor);
             return;
         }
 
-        // 2. Якщо крісла з якоїсь причини немає, напряму відкриваємо UI
+        // якщо крісла з якоїсь причини немає, напряму відкриваємо UI
         if (MonitorUIController.Instance != null)
         {
             MonitorUIController.Instance.OpenMonitor(monitorType, locationId, transform);

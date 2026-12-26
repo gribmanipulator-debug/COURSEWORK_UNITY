@@ -4,7 +4,6 @@ using UnityEngine.UI;
 /// <summary>
 /// Процедурний графічний компонент для Unity UI, що рендерить динамічну хвилю осцилографа.
 /// Працює без сторонніх бібліотек безпосередньо всередині Canvas.
-/// Додайте цей компонент на порожній об'єкт всередині вікна осцилографа в Canvas.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 public class OscilloscopeWaveUI : MaskableGraphic
