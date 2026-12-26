@@ -1,3 +1,4 @@
+﻿// Анімація подвійних дверцят.
 
 using System.Collections;
 using UnityEngine;
@@ -30,9 +31,9 @@ public class GeneratorCover : MonoBehaviour
     public bool IsOpen => isOpen;
     public bool IsAnimating => isAnimating;
 
+    // Починаємо із зачинених дверцят і заблокованих кнопок.
     private void Awake()
     {
-        // Both doors start closed.
         if (leftHinge != null)
             leftHinge.localRotation = Quaternion.identity;
 
@@ -45,6 +46,7 @@ public class GeneratorCover : MonoBehaviour
             puzzle.SetCoverOpen(false);
     }
 
+    // Не запускаємо другу анімацію, поки перша не завершилась.
     public void ToggleDoors()
     {
         if (isAnimating)
@@ -62,17 +64,17 @@ public class GeneratorCover : MonoBehaviour
 
         isAnimating = true;
 
-        // Lock the puzzle while the doors move.
+        // Блокуємо кнопки на весь час руху обох дверцят.
         if (puzzle != null)
             puzzle.SetCoverOpen(false);
 
-        // Turn off move indicators when closing.
         if (!open)
             onMoveLightsOff.Invoke();
 
         Quaternion leftStart = leftHinge.localRotation;
         Quaternion rightStart = rightHinge.localRotation;
 
+        // Протилежні знаки кута розводять стулки в різні боки.
         Quaternion leftTarget = Quaternion.Euler(
             0f, open ? openAngle : 0f, 0f
         );
@@ -84,6 +86,7 @@ public class GeneratorCover : MonoBehaviour
         float elapsed = 0f;
         float duration = Mathf.Max(0.01f, animationDuration);
 
+        // У кожному кадрі плавно наближаємо обидва шарніри до цільових поворотів.
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
@@ -107,25 +110,21 @@ public class GeneratorCover : MonoBehaviour
 
         isOpen = open;
 
+        // Після відкриття послідовно запускаємо мерехтіння, індикатори й доступ до кнопок.
         if (open)
         {
-            // 1. Wait after the doors open.
             yield return new WaitForSeconds(startupDelay);
 
-            // 2. Flicker red and green button indicators.
             yield return StartCoroutine(FlickerIndicators());
 
-            // 3. Wait before turning on move lights.
             yield return new WaitForSeconds(moveLightsDelay);
 
             onMoveLightsOn.Invoke();
 
             Debug.Log("[Generator] Move indicators ON");
 
-            // 4. Short pause before allowing interaction.
             yield return new WaitForSeconds(unlockDelay);
 
-            // 5. Unlock the puzzle.
             if (puzzle != null)
                 puzzle.SetCoverOpen(true);
 
@@ -137,6 +136,7 @@ public class GeneratorCover : MonoBehaviour
 
 
 
+    // Короткі перемикання видимості створюють ефект увімкнення живлення.
     private IEnumerator FlickerIndicators()
     {
         if (puzzle == null)
@@ -144,37 +144,35 @@ public class GeneratorCover : MonoBehaviour
 
         Debug.Log("[Generator] Indicators flickering...");
 
-        // First flash.
         puzzle.SetIndicatorPreview(true);
         yield return new WaitForSeconds(0.08f);
 
         puzzle.SetIndicatorPreview(false);
         yield return new WaitForSeconds(0.15f);
 
-        // Second flash.
         puzzle.SetIndicatorPreview(true);
         yield return new WaitForSeconds(0.05f);
 
         puzzle.SetIndicatorPreview(false);
         yield return new WaitForSeconds(0.18f);
 
-        // Final activation.
         puzzle.SetIndicatorPreview(true);
 
         Debug.Log("[Generator] Button indicators ON");
     }
 
+    // Під час руху прибираємо підказку, потім показуємо наступну дію.
     public string GetInteractionPrompt()
     {
         if (isAnimating)
             return "";
 
         return isOpen
-            ? "������� ��������"
-            : "³������ ��������";
+            ? "Закрити дверцята"
+            : "Відкрити дверцята";
     }
 
-    // Temporary testing without pressing E.
+// У редакторі дверцята можна перевірити окремо.
 #if UNITY_EDITOR
     [ContextMenu("DEBUG / Toggle Doors")]
     private void DebugToggleDoors()

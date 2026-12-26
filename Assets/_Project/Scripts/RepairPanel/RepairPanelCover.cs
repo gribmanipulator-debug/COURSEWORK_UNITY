@@ -1,10 +1,11 @@
+﻿// Дверцята й знімна кришка.
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-// One component per door or removable cover. No camera movement here.
 public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPrompt
 {
+    // SwingDoor обертається, RemovableCover знімається з панелі.
     public enum CoverMode { SwingDoor, RemovableCover }
 
     [Header("Cover type")]
@@ -45,14 +46,13 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
     private bool ready;
     private RepairPanelController panelController;
     private bool IsBlockedByWorkingWindmill => panelController != null && !panelController.IsRepairAllowed;
-    // Disarm automatic opening after a successful opening. Rearm only when
-    // at least one screw has actually been restored.
     private bool autoOpenArmed = true;
     private Vector3 closedLocalPosition;
     private Quaternion closedLocalRotation;
     public bool IsOpen { get; private set; }
     public bool IsRemovableCover => mode == CoverMode.RemovableCover;
 
+    // Перемикаємо шар кришки, залишаючи власні шари гвинтів.
     private void SetCoverLayer(bool parked)
     {
         if (!IsRemovableCover) return;
@@ -63,10 +63,9 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
             Debug.LogWarning("[RepairPanel] Unknown cover layer: " + layerName, this);
             return;
         }
-        // Change only the object carrying the cover interaction collider.
-        // Screw children keep their own layers.
         gameObject.layer = layer;
     }
+    // Усі гвинти мають завершити відкручування й вийти зі стану IsBusy.
     public bool AllScrewsRemoved
     {
         get
@@ -78,6 +77,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         }
     }
 
+    // Зберігаємо закриту позу, щоб кришка точно повернулася на місце.
     private void Awake()
     {
         panelController = GetComponentInParent<RepairPanelController>();
@@ -95,7 +95,6 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
     private IEnumerator Start()
     {
         LockPuzzles();
-        // Run again after the puzzle and lamp Start methods initialise.
         yield return null;
         LockPuzzles();
         ready = true;
@@ -105,6 +104,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
             Debug.LogWarning("[RepairPanel] Assign screws and an independent parking point.", this);
     }
 
+    // Для дверцят блокуємо кнопки й гасимо індикатори ходів.
     private void LockPuzzles()
     {
         if (mode == CoverMode.SwingDoor && generatorPuzzle != null) generatorPuzzle.SetCoverOpen(false);
@@ -118,8 +118,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         transitPoint != null && transitPoint != movingPart &&
         transitPoint != parkingPoint && !transitPoint.IsChildOf(movingPart);
 
-    // Four stages: pull straight out, move sideways, rotate clear of the
-    // cabinet, then move to the parking point. Closing retraces the same path.
+    // Рух через проміжну точку дозволяє відвести кришку від корпуса перед поворотом.
     private IEnumerator MoveViaTransit(bool opening, float seconds)
     {
         Transform parent = movingPart.parent;
@@ -140,6 +139,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         {
             elapsed += Time.deltaTime;
             float progress = Mathf.Clamp01(elapsed / seconds);
+            // Для закривання проходимо ту саму траєкторію у зворотному напрямку.
             float t = opening ? progress : 1f - progress;
 
             Vector3 position;
@@ -183,6 +183,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
     }
 
 
+    // Після останнього гвинта автоматично відкриваємо лише знімну кришку.
     private void Update()
     {
         if (!ready || mode != CoverMode.RemovableCover || busy || IsOpen)
@@ -190,7 +191,6 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
 
         if (!AllScrewsRemoved)
         {
-            // A new cycle becomes possible only after at least one screw is seated.
             if (screws != null)
                 foreach (RepairPanelScrew screw in screws)
                     if (screw != null && screw.isActiveAndEnabled && !screw.IsRemoved && !screw.IsBusy)
@@ -198,7 +198,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
             return;
         }
 
-        // Do not immediately reopen a just-closed cover if restoring failed.
+        // autoOpenArmed не дає щойно закритій кришці одразу відкритися знову.
         if (autoOpenArmed && HasValidParkingPoint)
             OpenDoors();
     }
@@ -226,6 +226,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         return "[E] ВІДЧИНИТИ";
     }
 
+    // Звіряємо стан ремонту, гвинтів і точки відкладання перед початком руху.
     [ContextMenu("DEBUG / Open Cover")]
     public void OpenDoors()
     {
@@ -243,6 +244,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         float seconds = Mathf.Max(0.01f, duration);
         float elapsed = 0f;
 
+        // Вибираємо поворот дверцят або рух знімної кришки до parkingPoint.
         if (mode == CoverMode.SwingDoor)
         {
             Quaternion start = movingPart.localRotation;
@@ -289,6 +291,7 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
             }
             movingPart.SetPositionAndRotation(target, targetRotation);
         }
+        // Після руху змінюємо стан, активуємо кнопки для дверцят і викликаємо подію.
         IsOpen = true;
         SetCoverLayer(true);
         busy = false;
@@ -310,11 +313,11 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         StartCoroutine(CloseRoutine());
     }
 
+    // Одразу блокуємо доступ, потім плавно повертаємо деталь у початкову позу.
     private IEnumerator CloseRoutine()
     {
         busy = true;
         SetCoverLayer(false);
-        // Only access references that were explicitly assigned are affected.
         autoOpenArmed = false;
         LockPuzzles();
 
@@ -339,7 +342,6 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
             Vector3 pullOffset = closedLocalRotation * axis;
             if (movingPart.parent != null)
             {
-                // Match OpenRoutine's world-space pull-out distance even under scaling.
                 Vector3 worldDirection = movingPart.parent.rotation * pullOffset;
                 pullOffset = movingPart.parent.InverseTransformVector(worldDirection * pullOutDistance);
             }
@@ -372,11 +374,11 @@ public class RepairPanelCover : MonoBehaviour, IInteractable, IHasInteractionPro
         }
         movingPart.localPosition = closedLocalPosition;
         movingPart.localRotation = closedLocalRotation;
+        // Після повернення кришки запускаємо закручування й чекаємо завершення всіх гвинтів.
         if (mode == CoverMode.RemovableCover && screws != null)
         {
             foreach (RepairPanelScrew screw in screws)
                 if (screw != null) screw.RestoreScrew();
-            // Keep the cover locked until the reverse screw animations finish.
             bool restoring;
             do
             {

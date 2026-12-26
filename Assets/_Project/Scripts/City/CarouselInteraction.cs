@@ -1,3 +1,4 @@
+﻿// Обертання каруселі.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -70,6 +71,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     private Quaternion savedPlayerRotation, savedCameraRotation;
     private Vector3 savedCameraPosition;
 
+    // Для посадки потрібні платформа, дві точки й центральний поручень.
     private bool Ready => isActiveAndEnabled && rotationPivot != null &&
         sitPoint != null && exitPoint != null && centerHandle != null;
 
@@ -98,6 +100,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         SitDown(interactor);
     }
 
+    // Зберігаємо налаштування камери та компонентів керування перед посадкою.
     private void SitDown(PlayerInteractor interactor)
     {
         controller = interactor.GetComponentInParent<CharacterController>();
@@ -123,14 +126,13 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         if (look != null) look.enabled = false;
         if (cameraEffects != null) cameraEffects.enabled = false;
         controller.enabled = false;
-        // Reuse the existing interaction hint when available. Find it before
-        // disabling PlayerInteractor, which hides it in OnDisable().
         GameObject promptObject = GameObject.Find("Text_InteractionPrompt");
         ridingPrompt = promptObject != null ? promptObject.GetComponent<TMP_Text>() : null;
         interactorEnabled = rider.enabled;
         rider.enabled = false;
         SuppressFootsteps();
         activeCarousel = this;
+        // Запам’ятовуємо кадр посадки, щоб одне E не дало ще й поштовх.
         boardingFrame = Time.frameCount;
         PlayRandom(effectsSource, sitSounds, sitVolume);
         if (ridingPrompt != null)
@@ -139,6 +141,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
             ridingPrompt.gameObject.SetActive(true);
         }
         yaw = targetYaw = 0f;
+        // Визначаємо початковий нахил погляду за висотою поручня.
         Bounds handleBounds = centerHandle.bounds;
         Vector3 handleAim = handleBounds.center;
         handleAim.y = Mathf.Lerp(handleBounds.min.y, handleBounds.max.y, 0.9f);
@@ -161,6 +164,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
             occupied = false;
         }
 
+        // Після посадки E додає швидкість до maxSpeed незалежно від підсвічування.
         if (occupied && Time.frameCount != boardingFrame &&
             Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
@@ -170,10 +174,12 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
 
         float dt = Time.deltaTime;
         float previousSpeed = speed;
+        // Опір зменшує швидкість до нуля. Для порожньої каруселі є окреме значення.
         speed = Mathf.MoveTowards(speed, 0f, (occupied ? damping : emptyDamping) * dt);
         float direction = reverseDirection ? -1f : 1f;
         if (previousSpeed > 0f)
         {
+            // Середня швидкість за кадр, помножена на час кадру, дає кут повороту.
             float delta = direction * (previousSpeed + speed) * 0.5f * dt;
             rotationPivot.Rotate(Vector3.up, delta, Space.World);
             UpdateRotationAudio(delta, (previousSpeed + speed) * 0.5f);
@@ -189,6 +195,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         pitch = Mathf.Lerp(pitch, targetPitch, smooth);
     }
 
+    // Після руху платформи оновлюємо положення пасажира та підсвічування.
     private void LateUpdate()
     {
         if (activeCarousel != this) return;
@@ -200,8 +207,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     {
         if (wholeOutline == null || playerCamera == null) return;
 
-        // Use the actual rendering camera after its riding pose is updated.
-        // The normal PlayerInteractor is disabled while riding.
+        // Шукаємо найближчий колайдер перед камерою, пропускаючи самого гравця.
         Physics.SyncTransforms();
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         RaycastHit[] hits = Physics.RaycastAll(ray, 3f,
@@ -217,11 +223,13 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
             nearest = candidate;
             nearestDistance = hit.distance;
         }
+        // Підсвічуємо карусель, коли найближчою є вона або її дочірня деталь.
         bool hovering = nearest != null &&
             (nearest.transform == transform || nearest.transform.IsChildOf(transform));
         wholeOutline.ShowOutline(hovering);
     }
 
+    // Напрямок до центру задає базовий погляд, миша додає власний поворот.
     private void UpdateRiderPose()
     {
         if (player == null || playerCamera == null) return;
@@ -235,6 +243,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         playerCamera.SetPositionAndRotation(eye, facing * Quaternion.Euler(pitch, yaw, 0f));
     }
 
+    // На Q використовуємо поточне положення виходу й відновлюємо керування.
     private void StandUp()
     {
         if (activeCarousel != this) return;
@@ -263,6 +272,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         rider = null;
     }
 
+    // Запам’ятовуємо та приглушуємо кроки до виходу.
     private void SuppressFootsteps()
     {
         if (footstepsSuppressed) return;
@@ -295,7 +305,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         footstepScriptWasEnabled = false;
     }
 
-    // Sources are separate so 2D wind never changes the 3D effects volume.
+    // Розділяємо просторові звуки каруселі й фоновий вітер.
     private AudioSource CreateAudioSource(Transform owner, bool spatial)
     {
         AudioSource source = owner.gameObject.AddComponent<AudioSource>();
@@ -312,7 +322,6 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         return source;
     }
 
-    // Shuffle bag: play every distinct assigned clip once per cycle.
     private sealed class ClipBag
     {
         public readonly List<AudioClip> remaining = new List<AudioClip>();
@@ -322,6 +331,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
     private readonly Dictionary<AudioClip[], ClipBag> clipBags =
         new Dictionary<AudioClip[], ClipBag>();
 
+    // Вичерпуємо перемішаний набір кліпів перед наступним циклом.
     private AudioClip RandomClip(AudioClip[] clips)
     {
         if (clips == null || clips.Length == 0) return null;
@@ -337,7 +347,6 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
                 if (clip != null && !bag.remaining.Contains(clip))
                     bag.remaining.Add(clip);
 
-            // Fisher-Yates shuffle.
             for (int i = bag.remaining.Count - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
@@ -346,7 +355,6 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
                 bag.remaining[j] = temp;
             }
 
-            // Avoid an immediate repeat at the boundary between two cycles.
             int lastIndex = bag.remaining.Count - 1;
             if (lastIndex > 0 && bag.remaining[lastIndex] == bag.last)
             {
@@ -372,8 +380,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         if (clip != null) source.PlayOneShot(clip, Mathf.Clamp(volume, 0f, 3f));
     }
 
-    // The marker is relative to the platform's starting orientation.
-    // Crossing is detected even when the angle skips over the marker in a frame.
+    // Скрип лунає при проходженні заданого кута навіть між двома кадрами.
     private void UpdateRotationAudio(float delta, float angularSpeed)
     {
         if (delta == 0f) return;
@@ -388,6 +395,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         rotationPhase = Mathf.Repeat(rotationPhase + delta, 360f);
     }
 
+    // Для пасажира плавно збільшуємо гучність вітру зі швидкістю.
     private void UpdateWindAudio(bool occupied, float dt)
     {
         if (windSource == null) return;
@@ -407,6 +415,7 @@ public class CarouselInteraction : MonoBehaviour, IInteractable, IHasInteraction
         }
     }
 
+    // Гарантуємо вихід із режиму катання при вимкненні компонента.
     private void OnDisable()
     {
         if (activeCarousel == this) StandUp();

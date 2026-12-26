@@ -1,7 +1,7 @@
+﻿// Натискання й перевірка викрутки.
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Input adapter only: does not move the camera or change the cursor.
 public class RepairPanelInput : MonoBehaviour
 {
     [Header("Interaction")]
@@ -20,7 +20,7 @@ public class RepairPanelInput : MonoBehaviour
     public void SetInteractionEnabled(bool enabled) => InteractionEnabled = enabled;
     public bool MouseInteractionEnabled => isActiveAndEnabled && InteractionEnabled && mouseInteraction;
 
-    // Called by PlayerInteractor for panel targets only; leaves all other game objects alone.
+    // PlayerInteractor запитує, чи доступна деталь щитка за цим променем.
     public static bool AllowsTarget(Ray ray, RaycastHit hit)
     {
         RepairPanelInput panel = hit.collider.GetComponentInParent<RepairPanelInput>();
@@ -29,6 +29,7 @@ public class RepairPanelInput : MonoBehaviour
         return !panel.IsTargetOccluded(ray, hit);
     }
 
+    // Перевіряємо, чи є перед ціллю один із призначених блокувальних колайдерів.
     private bool IsTargetOccluded(Ray ray, RaycastHit target)
     {
         if (wirePickupBlockers == null) return false;
@@ -38,7 +39,7 @@ public class RepairPanelInput : MonoBehaviour
         {
             if (col == null || !col.enabled || !col.gameObject.activeInHierarchy || col == target.collider) continue;
             RepairPanelCover blockerCover = col.GetComponentInParent<RepairPanelCover>();
-            // Own screws and the cover itself remain selectable.
+            // Власна кришка не повинна заважати вибору її гвинтів.
             if (blockerCover != null && blockerCover == targetCover &&
                 (screw != null || target.collider.GetComponentInParent<RepairPanelLever>() == null &&
                  target.collider.GetComponentInParent<GeneratorButton>() == null &&
@@ -54,6 +55,7 @@ public class RepairPanelInput : MonoBehaviour
         return input != null && input.MouseInteractionEnabled ? "[E / ЛКМ]" : "[E]";
     }
 
+    // Для штекера окремо перевіряємо, чи не закриває його кришка.
     public bool BlocksWirePickup(Ray ray, float distance)
     {
         if (!isActiveAndEnabled || !InteractionEnabled) return true;
@@ -71,6 +73,7 @@ public class RepairPanelInput : MonoBehaviour
     [SerializeField] private ItemData screwdriverItem;
     [SerializeField] private HeldItemController heldItems;
 
+    // Якщо викрутка обов’язкова, порівнюємо предмет у руці з її ItemData.
     public bool CanUnscrew =>
         !requireScrewdriver ||
         (screwdriverItem != null &&
@@ -81,6 +84,7 @@ public class RepairPanelInput : MonoBehaviour
     public void SetInteractionCamera(Camera cameraToUse) => interactionCamera = cameraToUse;
     public void SetMouseInteraction(bool enabled) => mouseInteraction = enabled;
 
+    // Знаходимо взаємодію гравця та контролер предмета в руці.
     private void Start()
     {
         if (playerInteractor == null)
@@ -97,7 +101,7 @@ public class RepairPanelInput : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         bool ePressed = keyboard != null && keyboard.eKey.wasPressedThisFrame;
         bool normalE = playerInteractor != null && playerInteractor.isActiveAndEnabled;
-        // Existing PlayerInteractor owns E while enabled. Avoid two interactions on the same frame.
+        // Якщо E обробляє PlayerInteractor, не виконуємо ту саму дію двічі.
         if (ePressed && normalE) return;
         bool click = mouseInteraction && mouse != null && mouse.leftButton.wasPressedThisFrame;
         bool fallbackE = ePressed && !normalE && useEWhenPlayerInteractorDisabled;
@@ -106,10 +110,12 @@ public class RepairPanelInput : MonoBehaviour
 
         Camera cam = interactionCamera != null ? interactionCamera : Camera.main;
         if (cam == null) return;
+        // Для заблокованого курсора пускаємо промінь із центра екрана, інакше з позиції миші.
         Ray ray = Cursor.lockState == CursorLockMode.Locked || mouse == null
             ? cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))
             : cam.ScreenPointToRay(mouse.position.ReadValue());
         Physics.SyncTransforms();
+        // Сортуємо влучання за відстанню, щоб першою перевірити найближчу деталь.
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionRange, rayMask, QueryTriggerInteraction.Collide);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         Transform playerRoot = ignoredPlayerRoot != null ? ignoredPlayerRoot :
@@ -118,8 +124,6 @@ public class RepairPanelInput : MonoBehaviour
         {
             Transform hitTransform = hit.collider.transform;
             if (playerRoot != null && !transform.IsChildOf(playerRoot) && hitTransform.IsChildOf(playerRoot)) continue;
-            // Search panel controls rather than stopping at an unrelated body collider.
-            // Covers still intercept clicks, and actual wires retain priority.
             if (!hitTransform.IsChildOf(transform) && hitTransform != transform) continue;
             if (hit.collider.GetComponentInParent<WirePlugDrag>() != null) continue;
             IInteractable target = hit.collider.GetComponentInParent<RepairPanelScrew>();
@@ -128,8 +132,7 @@ public class RepairPanelInput : MonoBehaviour
                 RepairPanelCover cover = hit.collider.GetComponentInParent<RepairPanelCover>();
                 if (cover != null)
                 {
-                    // A mounted removable cover must not steal a click from
-                    // one of its own screws. Do not select controls behind it.
+                    // На встановленій кришці віддаємо пріоритет її доступному гвинту.
                     if (cover.IsRemovableCover && !cover.IsOpen)
                     {
                         foreach (RaycastHit screwHit in hits)
@@ -145,7 +148,6 @@ public class RepairPanelInput : MonoBehaviour
                         }
                         return;
                     }
-                    // Swing doors and parked covers remain E-only.
                     if (!fallbackE) return;
                     target = cover;
                 }
@@ -153,6 +155,7 @@ public class RepairPanelInput : MonoBehaviour
             if (target == null) target = hit.collider.GetComponentInParent<RepairPanelLever>();
             if (target == null) target = hit.collider.GetComponentInParent<GeneratorButton>();
             if (target == null) continue;
+            // Перед викликом Interact перевіряємо перекриття та належність деталі щитку.
             if (IsTargetOccluded(ray, hit)) return;
             if (target is MonoBehaviour component && component.isActiveAndEnabled &&
                 (component.transform == transform || component.transform.IsChildOf(transform)))

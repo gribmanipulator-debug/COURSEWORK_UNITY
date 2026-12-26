@@ -1,3 +1,4 @@
+﻿// Перевірка роз’єму.
 
 using UnityEngine;
 
@@ -13,13 +14,16 @@ public class WireSocket : MonoBehaviour
     public int SocketId => socketId;
     public bool IsOccupied => isOccupied;
 
+    // Штекер фіксуємо в snapPoint або в позиції самого роз’єму.
     public Vector3 ConnectionPosition =>
         snapPoint != null ? snapPoint.position : transform.position;
 
+    // Генератор передає сюди номер правильного дроту.
     public void SetCorrectWireId(int newId)
     {
         correctWireId = newId;
     }
+    // Спочатку перевіряємо зайнятість, потім номер дроту.
     public bool TryConnect(int wireId)
     {
         if (isOccupied)
@@ -31,12 +35,14 @@ public class WireSocket : MonoBehaviour
             return false;
         }
 
+        // Лише успішне підключення змінює стан роз’єму.
         isOccupied = true;
 
         Debug.Log("[WirePuzzle] Correct connection: " + wireId);
         return true;
     }
 
+    // Звільняємо роз’єм, зберігаючи правильну відповідь.
     public void ResetSocket()
     {
         isOccupied = false;

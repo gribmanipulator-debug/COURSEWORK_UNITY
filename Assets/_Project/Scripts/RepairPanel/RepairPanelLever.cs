@@ -1,3 +1,4 @@
+﻿// Фінальний запуск важелем.
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
@@ -22,6 +23,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
     private bool IsBlockedByWorkingWindmill => panelController != null && !panelController.IsRepairAllowed;
     public bool IsStarted { get; private set; }
     public bool IsStarting => busy;
+    // Дозволяємо запуск лише за двох успішних результатів.
     public bool CanStart => generatorPuzzle != null && generatorPuzzle.IsSolved &&
         wirePuzzle != null && wirePuzzle.IsSolved;
 
@@ -33,7 +35,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
     }
     public void Interact(PlayerInteractor interactor) => PullLever();
 
-    // External power-off/reset; does not change either puzzle's solution.
+    // Скасовуємо рух і повертаємо важіль у вимкнену позу без скидання головоломок.
     public void StopGenerator()
     {
         StopAllCoroutines();
@@ -47,6 +49,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
     public string GetInteractionPrompt() => IsBlockedByWorkingWindmill ? RepairPanelController.WorkingWindmillMessage :
         (IsStarted || busy ? "" :
         (CanStart ? RepairPanelInput.InteractionKey(this) + " ЗАПУСТИТИ ГЕНЕРАТОР" : "СПОЧАТКУ ВИРІШІТЬ ОБИДВІ ГОЛОВОЛОМКИ"));
+    // Захищаємо від подвійного запуску та взаємодії зі справним вітряком.
     [ContextMenu("DEBUG / Pull Lever")]
     public void PullLever()
     {
@@ -64,6 +67,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
         Debug.Log("[RepairPanel] Lever accepted: both puzzles solved.", this);
         StartCoroutine(PullRoutine());
     }
+    // Плавно повертаємо важіль від початкового положення до заданого кута.
     private IEnumerator PullRoutine()
     {
         busy = true;
@@ -78,6 +82,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
             movingPart.localRotation = Quaternion.Slerp(offPose, target, t);
             yield return null;
         }
+        // Повторно перевіряємо обидві задачі, бо за час анімації їхній стан міг змінитися.
         if (!CanStart)
         {
             movingPart.localRotation = offPose;
@@ -85,6 +90,7 @@ public class RepairPanelLever : MonoBehaviour, IInteractable, IHasInteractionPro
             yield break;
         }
         movingPart.localRotation = target;
+        // Фіксуємо запуск після успішного завершення руху.
         IsStarted = true;
         busy = false;
         Debug.Log("[RepairPanel] Generator started!", this);

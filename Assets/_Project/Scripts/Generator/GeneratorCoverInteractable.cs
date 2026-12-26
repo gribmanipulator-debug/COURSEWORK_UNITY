@@ -1,3 +1,4 @@
+﻿// Взаємодія з подвійними дверцятами.
 
 using UnityEngine;
 
@@ -6,6 +7,7 @@ public class GeneratorCoverInteractable : MonoBehaviour,
 {
     [SerializeField] private GeneratorCover cover;
 
+    // Передаємо натискання компоненту, що керує парою дверцят.
     public void Interact(PlayerInteractor interactor)
     {
         if (cover == null)
@@ -19,6 +21,7 @@ public class GeneratorCoverInteractable : MonoBehaviour,
         return CursorIconType.Door;
     }
 
+    // Показуємо дію, доступну при поточному стані дверцят.
     public string GetInteractionPrompt()
     {
         if (cover == null)

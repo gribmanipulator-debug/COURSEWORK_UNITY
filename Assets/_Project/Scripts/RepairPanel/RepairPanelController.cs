@@ -1,7 +1,7 @@
+﻿// Як щиток об’єднує головоломки.
 using UnityEngine;
 using UnityEngine.Events;
 
-// Facade for the game. No dependency on inventory, camera movement or power systems.
 public class RepairPanelController : MonoBehaviour
 {
     [Header("Panel references")]
@@ -29,17 +29,20 @@ public class RepairPanelController : MonoBehaviour
 
     public const string WorkingWindmillMessage = "ЦЕЙ ВІТРЯК УЖЕ СПРАВНИЙ";
 
+    // Читаємо два незалежні результати. Для готовності потрібні обидва.
     public bool ButtonsSolved => generatorPuzzle != null && generatorPuzzle.IsSolved;
     public bool WiresSolved => wirePuzzle != null && wirePuzzle.IsSolved;
     public bool IsReady => ButtonsSolved && WiresSolved;
     public bool IsRunning => lever != null && lever.IsStarted;
     public bool IsStarting => lever != null && lever.IsStarting;
     public bool InteractionEnabled => panelInput != null && panelInput.InteractionEnabled;
+    // За наявності системи аварій ремонт дозволено для позначеного несправного вітряка.
     public bool IsRepairAllowed => BlackoutController.Instance == null || isBrokenForBlackout;
     private bool wasReady;
     private bool wasRunning;
     private bool isBrokenForBlackout;
 
+    // Знаходимо компоненти щитка, які не призначили в Inspector.
     private void Awake()
     {
         if (panelInput == null) panelInput = GetComponent<RepairPanelInput>();
@@ -53,6 +56,7 @@ public class RepairPanelController : MonoBehaviour
         EnsureWorkLight();
     }
 
+    // За потреби створюємо локальне освітлення робочої зони.
     private void EnsureWorkLight()
     {
         if (!enableWorkLight) return;
@@ -85,6 +89,7 @@ public class RepairPanelController : MonoBehaviour
             SetBrokenForBlackout(BlackoutController.Instance.IsGeneratorBroken(gameObject.name));
     }
 
+    // Залежно від стану аварії готуємо ремонт або блокуємо доступ до задач.
     public void SetBrokenForBlackout(bool broken)
     {
         isBrokenForBlackout = broken;
@@ -103,13 +108,14 @@ public class RepairPanelController : MonoBehaviour
         }
     }
 
+    // Якщо одну головоломку скинули, працюючий генератор треба зупинити.
     private void LateUpdate()
     {
-        // If an external system resets a puzzle, don't leave a running lever behind.
         if (IsRunning && !IsReady) lever.StopGenerator();
         PublishState();
     }
 
+    // Порівнюємо поточний і попередній стан, щоб події не повторювались щокадру.
     private void PublishState()
     {
         bool ready = IsReady;
@@ -127,6 +133,7 @@ public class RepairPanelController : MonoBehaviour
         {
             if (running)
             {
+                // Після запуску передаємо системі аварій посилання на відремонтований щиток.
                 onStarted.Invoke();
                 if (BlackoutController.Instance != null)
                     BlackoutController.Instance.NotifyGeneratorRepaired(this);
@@ -135,7 +142,6 @@ public class RepairPanelController : MonoBehaviour
         }
     }
 
-    // Normal startup: both puzzles must be solved, even when called externally.
     public void StartGenerator()
     {
         if (lever != null && IsReady) lever.PullLever();
@@ -150,8 +156,7 @@ public class RepairPanelController : MonoBehaviour
 
     [ContextMenu("DEBUG / Reset Repair")]
 
-    // Starts a fresh repair, not a retry of the same combination.
-    // Keeps the current physical positions of doors and covers.
+    // Для нового ремонту генеруємо обидві задачі заново, залишаючи дверцята на місці.
     public void ResetRepair()
     {
         if (!Application.isPlaying || generatorPuzzle == null || wirePuzzle == null || wireRandomizer == null) return;
@@ -163,6 +168,7 @@ public class RepairPanelController : MonoBehaviour
         onRepairReset.Invoke();
     }
 
+    // Коли доступ вимкнено, скасовуємо й розпочате перетягування штекера.
     public void SetInteractionEnabled(bool enabled)
     {
         if (panelInput != null) panelInput.SetInteractionEnabled(enabled);
@@ -182,7 +188,7 @@ public class RepairPanelController : MonoBehaviour
         if (panelInput != null) panelInput.SetRequireScrewdriver(required);
     }
 
-    // Changes raycast camera only, never moves or locks the player camera.
+    // Вибираємо камеру для променів взаємодії без зміни її положення.
     public void SetInteractionCamera(Camera cameraToUse)
     {
         if (panelInput != null) panelInput.SetInteractionCamera(cameraToUse);

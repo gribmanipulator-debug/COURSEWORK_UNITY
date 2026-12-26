@@ -1,3 +1,4 @@
+﻿// Лічильник ходів.
 
 using UnityEngine;
 
@@ -35,6 +36,7 @@ public class GeneratorMoveIndicators : MonoBehaviour
         TurnOn();
     }
 
+    // Перемальовуємо індикатори лише при зміні кількості ходів.
     private void Update()
     {
         if (!isPowered || puzzle == null)
@@ -46,6 +48,7 @@ public class GeneratorMoveIndicators : MonoBehaviour
         }
     }
 
+    // Значення −1 примушує оновити показ після ввімкнення.
     public void TurnOn()
     {
         isPowered = true;
@@ -54,6 +57,7 @@ public class GeneratorMoveIndicators : MonoBehaviour
         RefreshIndicators();
     }
 
+    // Коли живлення вимкнене, гасимо всі лампи.
     public void TurnOff()
     {
         isPowered = false;
@@ -71,12 +75,14 @@ public class GeneratorMoveIndicators : MonoBehaviour
         if (!isPowered || puzzle == null)
             return;
 
+        // Обмежуємо показ доступною кількістю ламп.
         int moves = Mathf.Clamp(
             puzzle.MovesLeft,
             0,
             lamps.Length
         );
 
+        // Перші moves ламп світяться, усі наступні гаснуть.
         for (int i = 0; i < lamps.Length; i++)
         {
             if (lamps[i] != null)

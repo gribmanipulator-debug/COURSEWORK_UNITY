@@ -1,3 +1,4 @@
+﻿// Вибір і перетягування штекера.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,6 +64,7 @@ public class WirePlugDrag : MonoBehaviour
             puzzleController = GetComponentInParent<WirePuzzleController>();
     }
 
+    // Реєструємо активний штекер у спільному списку для вибору мишею.
     private void OnEnable()
     {
         if (!activePlugs.Contains(this)) activePlugs.Add(this);
@@ -89,6 +91,7 @@ public class WirePlugDrag : MonoBehaviour
         isDragging = false;
     }
 
+    // За заблокованого доступу припиняємо поточне перетягування.
     private void Update()
     {
         if (isConnected || wire == null || !wire.isActiveAndEnabled) return;
@@ -104,6 +107,7 @@ public class WirePlugDrag : MonoBehaviour
         Vector2 mousePosition = mouse.position.ReadValue();
         Ray ray = puzzleCamera.ScreenPointToRay(mousePosition);
 
+        // Спільний dragOwner дозволяє миші тягнути лише один штекер за раз.
         if (mouse.leftButton.wasPressedThisFrame && dragOwner == null)
         {
             Physics.SyncTransforms();
@@ -113,8 +117,9 @@ public class WirePlugDrag : MonoBehaviour
                 isDragging = true;
                 loggedBlockedMovement = false;
                 if (logPickupDiagnostics) Debug.Log("[WirePickup] Picked up " + name, this);
+                // Зберігаємо зміщення від місця захоплення, щоб штекер не стрибнув до курсора.
                 grabOffset = transform.position - point;
-                wire.SetDragging(true); // Cancels falling or retraction immediately.
+                wire.SetDragging(true); // Зупиняємо падіння чи втягування.
             }
         }
 
@@ -124,17 +129,18 @@ public class WirePlugDrag : MonoBehaviour
         {
             isDragging = false;
             dragOwner = null;
+            // Після відпускання пробуємо під’єднати штекер, інакше починаємо повернення.
             TryConnectSocket();
             if (!isConnected && !wire.IsReturning)
                 wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
         }
     }
 
+    // Спочатку беремо найближчий доступний колайдер під променем.
     private WirePlugDrag FindPlug(Ray ray, Vector2 mousePosition)
     {
         WirePlugDrag best = null;
         float bestDepth = float.PositiveInfinity;
-        // Prefer an actual collider hit, and the closest hit if wires overlap.
         foreach (WirePlugDrag candidate in activePlugs)
         {
             if (candidate == null || candidate.isConnected || candidate.wire == null ||
@@ -149,7 +155,7 @@ public class WirePlugDrag : MonoBehaviour
             }
         }
         if (best != null) return best;
-        // Give a moving end a small screen-space pickup tolerance.
+        // Якщо прямого влучання немає, шукаємо близький до курсора штекер у пікселях.
         float bestPixels = float.PositiveInfinity;
         foreach (WirePlugDrag candidate in activePlugs)
         {
@@ -174,7 +180,6 @@ public class WirePlugDrag : MonoBehaviour
 
     private bool IsPickupBlocked(Ray ray, float distance)
     {
-        // Only explicitly assigned cover colliders; do not block against unrelated parent scripts.
         return panelInput != null && panelInput.BlocksWirePickup(ray, distance);
     }
 
@@ -187,6 +192,7 @@ public class WirePlugDrag : MonoBehaviour
             $"wire={(wire != null && wire.isActiveAndEnabled)}, connected={isConnected}, maxReach={maxReach:F3}", this);
     }
 
+    // Перетин променя з площиною переводить позицію курсора в координати сцени.
     private bool TryGetMousePoint(Ray ray, out Vector3 point)
     {
         Plane plane = new Plane(dragPlaneTransform.forward, startAnchor.position);
@@ -203,10 +209,12 @@ public class WirePlugDrag : MonoBehaviour
     {
         if (!TryGetMousePoint(ray, out Vector3 mousePoint)) return;
         Plane plane = new Plane(dragPlaneTransform.forward, startAnchor.position);
+        // Тримаємо ціль у площині щитка та обмежуємо рух довжиною дроту.
         Vector3 target = plane.ClosestPointOnPlane(mousePoint + grabOffset);
         Vector3 direction = target - startAnchor.position;
         if (direction.magnitude > maxReach)
             target = startAnchor.position + direction.normalized * maxReach;
+        // Що сильніше витягнуто дріт, то більшим може бути опір.
         float ratio = Mathf.Clamp01(Vector3.Distance(transform.position, startAnchor.position) /
             Mathf.Max(maxReach, 0.001f));
         float speed = dragSpeed * Mathf.Lerp(1f, Mathf.Max(0.05f, 1f - resistance), ratio);
@@ -240,6 +248,7 @@ public class WirePlugDrag : MonoBehaviour
 
     public void SetMaxReach(float length) => maxReach = Mathf.Max(0.001f, length);
 
+    // Вибираємо найближчий роз’єм, потім перевіряємо відстань, зайнятість і шлях.
     private void TryConnectSocket()
     {
         if (isConnected || availableSockets == null) return;
@@ -274,11 +283,13 @@ public class WirePlugDrag : MonoBehaviour
             LogSnapRejection(nearestSocket, $"out of reach: required={requiredLength:F4}, maxReach={maxReach:F4}");
             return;
         }
+        // CanSnap перевіряє, чи фізично можливий останній рух штекера.
         if (!wire.CanSnap(target))
         {
             LogSnapRejection(nearestSocket, $"CanSnap blocked (collision or wire length): gap={nearestDistance:F4}, required={requiredLength:F4}, maxReach={maxReach:F4}. Check TargetAnchor and obstacle colliders.");
             return;
         }
+        // Лише тепер звіряємо номер дроту. Правильний штекер фіксуємо в роз’ємі.
         if (nearestSocket.TryConnect(wireId))
         {
             isConnected = true;
@@ -291,6 +302,7 @@ public class WirePlugDrag : MonoBehaviour
         {
             Debug.LogWarning($"BOOM! Wire {wireId + 1:00} - WRONG CONNECTION!");
             if (puzzleController != null)
+                // Помилка номера запускає від’єднання всіх дротів.
                 puzzleController.HandleWrongConnection();
             else
                 Debug.LogWarning("[WirePuzzle] Assign Puzzle Controller on " + name, this);
@@ -303,7 +315,7 @@ public class WirePlugDrag : MonoBehaviour
             Debug.Log($"[WireSnap] Wire {wireId + 1:00} -> {socket.name}: {reason}", this);
     }
 
-    // Release the end without teleporting it or discarding the simulated cable.
+    // Знімаємо фіксацію та повертаємо дріт за допомогою симуляції.
     public void ReleaseAfterWrongConnection()
     {
         if (dragOwner == this) dragOwner = null;
@@ -319,11 +331,11 @@ public class WirePlugDrag : MonoBehaviour
         if (wire == null) wire = GetComponentInParent<VerletWire>();
         if (wire == null) return;
         if (wire.IsReturning && !wasConnected) return;
-        // BeginReturn ignores Connected state; unpin first using the existing API.
         wire.SetDragging(true);
         wire.BeginReturn(groundPause, retractSpeed, maxFallTime);
     }
 
+    // Для повного скидання одразу повертаємо дріт у вихідний стан.
     public void ResetPlug()
     {
         if (dragOwner == this) dragOwner = null;

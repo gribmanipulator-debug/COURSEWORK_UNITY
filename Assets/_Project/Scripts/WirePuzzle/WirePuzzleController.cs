@@ -1,3 +1,4 @@
+﻿// Завершення або повторна спроба.
 
 using UnityEngine;
 using UnityEngine.Events;
@@ -38,6 +39,7 @@ public class WirePuzzleController : MonoBehaviour
 
     public bool IsInteractionEnabled => interactionEnabled;
 
+    // Дозволяємо або блокуємо взаємодію з усіма штекерами цієї панелі.
     public void SetInteractionEnabled(bool enabled)
     {
         interactionEnabled = enabled;
@@ -65,12 +67,12 @@ public class WirePuzzleController : MonoBehaviour
         PlaySound(connectionSound, connectionVolume);
     }
 
+    // Після помилки звільняємо штекери та роз’єми, залишаючи поточну схему.
     public void HandleWrongConnection()
     {
         CancelInvoke(nameof(PlaySolvedSound));
         PlaySound(wrongConnectionSound, wrongConnectionVolume);
 
-        // Keep the same assignments and lengths; only release the connections.
         foreach (WirePlugDrag plug in plugs)
         {
             if (plug != null) plug.ReleaseAfterWrongConnection();
@@ -83,6 +85,7 @@ public class WirePuzzleController : MonoBehaviour
         lastConnectedCount = -1;
     }
 
+    // Один спільний звук втягування працює, поки втягується хоча б один дріт.
     private void UpdateRetractionSound()
     {
         if (retractAudioSource == null || retractAudioSource == audioSource || retractSound == null)
@@ -130,6 +133,7 @@ public class WirePuzzleController : MonoBehaviour
         StopRetractionSound();
     }
 
+    // Перевіряємо, скільки з шести штекерів уже підключено.
     private void Update()
     {
         UpdateRetractionSound();
@@ -147,7 +151,7 @@ public class WirePuzzleController : MonoBehaviour
                 connectedCount++;
         }
 
-        // Print progress only when it changes.
+        // Виводимо прогрес лише при зміні кількості підключень.
         if (connectedCount != lastConnectedCount)
         {
             lastConnectedCount = connectedCount;
@@ -157,13 +161,14 @@ public class WirePuzzleController : MonoBehaviour
             );
         }
 
-        // All six wires are connected.
+        // Усі шість успішно зафіксовано. Можна завершити головоломку.
         if (connectedCount == plugs.Length)
         {
             CompletePuzzle();
         }
     }
 
+    // Захищаємо подію перемоги від повторного виклику.
     private void CompletePuzzle()
     {
         if (isSolved)
@@ -183,26 +188,24 @@ public class WirePuzzleController : MonoBehaviour
         if (isSolved) PlaySound(solvedSound, solvedVolume);
     }
 
+    // Очищаємо зайнятість роз’ємів, стан штекерів і ознаку перемоги.
     [ContextMenu("DEBUG / Reset Wire Puzzle")]
     public void ResetPuzzle()
     {
         CancelInvoke(nameof(PlaySolvedSound));
         StopRetractionSound();
-        // Free all sockets.
         foreach (WireSocket socket in sockets)
         {
             if (socket != null)
                 socket.ResetSocket();
         }
 
-        // Reset all plugs and wires.
         foreach (WirePlugDrag plug in plugs)
         {
             if (plug != null)
                 plug.ResetPlug();
         }
 
-        // Reset puzzle completion state.
         isSolved = false;
         lastConnectedCount = -1;
 

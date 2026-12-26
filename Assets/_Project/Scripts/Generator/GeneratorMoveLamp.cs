@@ -1,3 +1,4 @@
+﻿// Одна лампа.
 
 using UnityEngine;
 
@@ -10,11 +11,13 @@ public class GeneratorMoveLamp : MonoBehaviour
     [SerializeField] private Material onMaterial;
     [SerializeField] private Material offMaterial;
 
+    // На початку лампа вимкнена.
     private void Awake()
     {
         SetLit(false);
     }
 
+    // За значенням isLit вибираємо один із двох готових матеріалів.
     public void SetLit(bool isLit)
     {
         if (lampRenderer == null)
@@ -29,6 +32,7 @@ public class GeneratorMoveLamp : MonoBehaviour
             lampRenderer.sharedMaterial = targetMaterial;
         }
     }
+    // Команди нижче дають змогу перевірити лампу в редакторі.
     #if UNITY_EDITOR
         [ContextMenu("DEBUG / Turn Lamp ON")]
         private void DebugTurnOn()

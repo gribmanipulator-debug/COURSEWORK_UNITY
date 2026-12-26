@@ -1,3 +1,4 @@
+﻿// Сценарій міста, звук і субтитри.
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,7 +7,7 @@ using TMPro;
 using UnityEngine.UI;
 using UnityEngine.Events;
 
-// One controller for the real city. Do not duplicate it with the fake scenery.
+// Одного контролера достатньо для справжнього міста та всіх його декорацій.
 [DefaultExecutionOrder(10020)]
 public class CityStoryAmbience : MonoBehaviour
 {
@@ -118,7 +119,6 @@ public class CityStoryAmbience : MonoBehaviour
     private float repeatElapsed, scaryLineElapsed;
     private bool repeatSearchPaused, repeatScaryPaused;
 
-    // Shared across scene reloads and controller recreation, but not across a new game session.
     public static bool HasVisitedCity { get; private set; }
     public static bool FirstStoryCompleted { get; private set; }
     public bool IsInCity => inVisit;
@@ -126,6 +126,7 @@ public class CityStoryAmbience : MonoBehaviour
     public bool IsRideComplete => rideComplete;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    // Скидаємо ознаки попереднього візиту й завершення історії для нової гри.
     public static void ResetCityProgressForNewGame()
     {
         HasVisitedCity = false;
@@ -134,11 +135,10 @@ public class CityStoryAmbience : MonoBehaviour
 
     public void ResetProgressForNewGame()
     {
-        // Call before starting a new game, while the player is outside this location.
         ResetCityProgressForNewGame();
     }
 
-    // Optional save-system hook; call before entering the city after loading a save.
+    // Відновлюємо сюжетні ознаки зі збереження до входу в місто.
     public static void RestoreCityProgress(bool visited, bool completed)
     {
         HasVisitedCity = visited || completed;
@@ -157,6 +157,7 @@ public class CityStoryAmbience : MonoBehaviour
     private Color subtitleColor;
     private bool automaticSubtitle;
 
+    // Готуємо джерела звуку та інтерфейс субтитрів.
     private void Awake()
     {
         windSrc = Source("City Wind", true, effectsMixerGroup);
@@ -195,7 +196,6 @@ public class CityStoryAmbience : MonoBehaviour
 
     private void ConfigureCliffSource(AudioSource s)
     {
-        // Distance gain is calculated explicitly, so do not attenuate twice.
         s.spatialBlend = 1f;
         s.rolloffMode = AudioRolloffMode.Custom;
         s.minDistance = 0.1f;
@@ -211,6 +211,7 @@ public class CityStoryAmbience : MonoBehaviour
         if (p != null) player = p.transform;
     }
 
+    // У локальних координатах кожної зони перевіряємо, чи гравець усередині.
     private bool IsInside(Vector3 world)
     {
         if (cityAreas == null) return false;
@@ -224,6 +225,7 @@ public class CityStoryAmbience : MonoBehaviour
         return false;
     }
 
+    // Для сюжету достатньо сидіти на будь-якій з призначених гойдалок.
     private bool IsRiding()
     {
         if (swings == null) return false;
@@ -232,6 +234,7 @@ public class CityStoryAmbience : MonoBehaviour
         return false;
     }
 
+    // Перевіряємо, чи є потрібні об’єкти для подальшого відкриття виходу.
     private bool CanLock()
     {
         if (exitPortal == null || playgroundCenter == null || swings == null) return false;
@@ -240,6 +243,7 @@ public class CityStoryAmbience : MonoBehaviour
         return false;
     }
 
+    // Розрізняємо перший і наступні візити. Обнуляємо таймери поточного візиту.
     private void BeginVisit()
     {
         inVisit = true;
@@ -269,6 +273,7 @@ public class CityStoryAmbience : MonoBehaviour
         }
     }
 
+    // Беремо керування виходом, лише якщо інша система його ще не заблокувала.
     private void CloseGate()
     {
         closedOnce = true;
@@ -301,10 +306,10 @@ public class CityStoryAmbience : MonoBehaviour
         }
     }
 
+    // Відкриваємо лише власне блокування й уникаємо повторного запуску анімації.
     private void ReleaseGate(bool playSound)
     {
         if (!gateOwned) return;
-        // Called each frame once the playground has been left; do not restart opening.
         if (playSound && openingGate) return;
         StopDoorMotion();
         if (playSound && playDoorOpenSound && doorOpen != null && doorOpen != doorClose)
@@ -323,6 +328,7 @@ public class CityStoryAmbience : MonoBehaviour
         doorMotion = null;
     }
 
+    // Плавно повертаємо двері навколо шарніра протягом заданого часу.
     private IEnumerator AnimateDoor(bool closing)
     {
         Quaternion from = doorHinge.localRotation;
@@ -347,13 +353,13 @@ public class CityStoryAmbience : MonoBehaviour
 
     private void OnDoorClosed()
     {
-        // Match the slam to the end of the closing movement.
         closedTime = 0f;
         if (doorClose != null) doorSrc.PlayOneShot(doorClose, doorVolume);
         LogStory("Exit closed (door close sound)");
         Say(closedLine);
     }
 
+    // Повертаємо порталу стан, який він мав до сюжетної події.
     private void FinishRelease()
     {
         gateOwned = false;
@@ -365,6 +371,7 @@ public class CityStoryAmbience : MonoBehaviour
         LogStory("Exit released");
     }
 
+    // Записка спрацьовує після безперервного погляду з близької відстані.
     private void UpdateNote(float dt)
     {
         if (noteRead || noteCollider == null || !noteCollider.enabled || !noteCollider.gameObject.activeInHierarchy) return;
@@ -378,8 +385,7 @@ public class CityStoryAmbience : MonoBehaviour
             return;
         }
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        // Ignore unrelated trigger volumes (including CityArea) and the player itself.
-        // The nearest remaining hit must be the note, so walls block reading it.
+        // Стіна перед запискою перекриває промінь. Сторонні тригери ігноруємо.
         RaycastHit[] hits = Physics.RaycastAll(ray, noteLookDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
         Collider nearest = null;
         float nearestDistance = float.PositiveInfinity;
@@ -398,6 +404,7 @@ public class CityStoryAmbience : MonoBehaviour
         LogStory("Note read by looking at it");
     }
 
+    // Після переміщень гравця оновлюємо етап візиту, таймери та звуки.
     private void LateUpdate()
     {
         FindPlayer();
@@ -408,6 +415,7 @@ public class CityStoryAmbience : MonoBehaviour
         {
             if (inVisit)
             {
+                // Короткий вихід за межі зони ще не завершує візит.
                 outsideTime += dt;
                 if (outsideTime < cityExitGrace) return;
                 inVisit = false;
@@ -426,7 +434,7 @@ public class CityStoryAmbience : MonoBehaviour
         bool inPlayground = playgroundCenter != null && FlatDistance(pos, playgroundCenter.position) <= playgroundRadius;
         if (firstVisit)
         {
-            // Only the first visit may own the story gate or show story dialogue.
+            // Уперше закриваємо вихід після віддалення від точки входу.
             if (!closedOnce && FlatDistance(pos, entryPosition) >= closeDistance) CloseGate();
             if (closedOnce) closedTime += dt;
             if (!riding) UpdateNote(dt);
@@ -435,6 +443,7 @@ public class CityStoryAmbience : MonoBehaviour
             if (riding)
             {
                 playgroundLatched = true;
+                // Рахуємо тривалість безперервної посадки. До завершення завдання злізати зарано.
                 rideTime += dt;
                 if (!swingLineShown && rideTime >= swingLineDelay)
                 {
@@ -453,6 +462,7 @@ public class CityStoryAmbience : MonoBehaviour
                 if (!inPlayground) playgroundLatched = false;
             }
 
+            // Після катання треба також залишити майданчик, щоб почалося відкриття.
             if (rideComplete && !playgroundLatched && closedOnce)
             {
                 if (doorMotion == null || openingGate) ReleaseGate(true);
@@ -472,6 +482,7 @@ public class CityStoryAmbience : MonoBehaviour
                     Say(scaryLine);
                 }
             }
+            // Коли вихід звільнений, один раз повідомляємо про завершення історії.
             if (rideComplete && scaryStarted && !gateOwned && !FirstStoryCompleted)
             {
                 FirstStoryCompleted = true;
@@ -482,7 +493,7 @@ public class CityStoryAmbience : MonoBehaviour
         }
         else
         {
-            // Later visits are ambience only; no gate ownership, notes, or story lines.
+            // Під час наступних візитів змінюємо фон за таймером без блокування дверей.
             playgroundLatched = riding || inPlayground;
             if (!playgroundLatched && !scaryStarted)
             {
@@ -495,6 +506,7 @@ public class CityStoryAmbience : MonoBehaviour
             }
         }
 
+        // Пересуваємо джерела звуку вздовж краю урвища за гравцем.
         float cliffDist = CliffDistance(pos, out Vector3 cliffPoint);
         if (cliffStart != null)
         {
@@ -507,21 +519,20 @@ public class CityStoryAmbience : MonoBehaviour
         if (nearMega && !wasNearMega)
             LogStory($"Mega zone entered: distance={cliffDist:F1} m, rideComplete={rideComplete}, playgroundLatched={playgroundLatched}, clip={(megaAmbience != null ? megaAmbience.name : "NONE")}, alreadyPlayed={megaPlayed}");
         wasNearMega = nearMega;
+        // Звук мегаструктури запускаємо один раз за перший візит у відповідній фазі.
         if (megaAllowed && !megaPlayed && nearMega && megaAmbience != null)
         {
             megaPlayed = true;
             StartClip(megaSrc, megaAmbience);
-            // Avoid the slow general music fade swallowing short cues.
             megaSrc.volume = Mathf.Min(megaVolume, 0.05f);
             Say(megaLine);
             LogStory($"Mega ambience started: {megaAmbience.name} ({megaAmbience.length:F1} s)");
         }
-        // The cue is one-shot per visit. Leaving its zone ends it even if the
-        // player turns back during the fade; the scary bed resumes immediately.
         if (megaPlayed && (!nearMega || !megaAllowed)) megaEnded = true;
         bool megaWanted = megaAllowed && nearMega && !megaEnded && megaSrc.isPlaying;
 
         bool searchWanted;
+        // Визначаємо, які звукові шари зараз мають бути чутні.
         bool scaryWanted = scaryStarted && !playgroundLatched && !megaWanted;
         if (firstVisit)
         {
@@ -538,11 +549,9 @@ public class CityStoryAmbience : MonoBehaviour
         else
         {
             searchWanted = !scaryStarted && !playgroundLatched && searchMusic != null;
-            // Pause each loop after fading out so returning from the playground resumes it.
             UpdateRepeatTrack(searchSrc, searchMusic, !scaryStarted, searchWanted, searchVolume, dt, ref repeatSearchPaused);
             UpdateRepeatTrack(scarySrc, scaryAmbience, scaryStarted, scaryWanted, scaryVolume, dt, ref repeatScaryPaused);
         }
-        // Fade other story layers out first, then wait before starting the swing music.
         FadeTimed(megaSrc, megaWanted ? megaVolume : 0, dt, true,
             megaWanted ? megaFadeIn : megaFadeOut, megaVolume);
         bool allowDistant = !playgroundLatched && !megaWanted && !searchWanted;
@@ -559,6 +568,7 @@ public class CityStoryAmbience : MonoBehaviour
         }
     }
 
+    // Після приглушення ставимо трек на паузу, щоб продовжити з того ж місця.
     private void UpdateRepeatTrack(AudioSource source, AudioClip clip, bool phaseActive,
         bool audible, float volume, float dt, ref bool paused)
     {
@@ -593,6 +603,7 @@ public class CityStoryAmbience : MonoBehaviour
         }
     }
 
+    // Перед музикою майданчика чекаємо, поки стихнуть інші сюжетні звуки.
     private void UpdatePlaygroundMusic(float dt)
     {
         if (!playgroundLatched)
@@ -605,7 +616,6 @@ public class CityStoryAmbience : MonoBehaviour
 
         if (!playgroundMusicStarted)
         {
-            // A quick return while the old playground track is fading should not leave it stuck at a partial volume.
             if (playgroundSrc.isPlaying) FadeTimed(playgroundSrc, 0, dt, true, musicFadeSeconds, playgroundVolume);
             bool otherMusicSilent = searchSrc.volume <= 0.001f && scarySrc.volume <= 0.001f &&
                 megaSrc.volume <= 0.001f && distantSrc.volume <= 0.001f && playgroundSrc.volume <= 0.001f;
@@ -640,6 +650,7 @@ public class CityStoryAmbience : MonoBehaviour
     private static float FlatDistance(Vector3 a, Vector3 b)
     { a.y = b.y; return Vector3.Distance(a, b); }
 
+    // Знаходимо найближчу до гравця точку відрізка урвища в площині XZ.
     private float CliffDistance(Vector3 pos, out Vector3 closest)
     {
         closest = pos;
@@ -679,6 +690,7 @@ public class CityStoryAmbience : MonoBehaviour
         return Random.Range(min, Mathf.Max(min, Mathf.Max(distantInterval.x, distantInterval.y)));
     }
 
+    // Відтворюємо віддалений звук після випадкової затримки.
     private void PlayDistant()
     {
         AudioClip clip = null; int n = 0;
@@ -696,6 +708,7 @@ public class CityStoryAmbience : MonoBehaviour
         LogStory("Random distant sound: " + clip.name);
     }
 
+    // Готуємо текстовий елемент для реплік.
     private void SetupSubtitles()
     {
         automaticSubtitle = subtitle == null;
@@ -775,11 +788,12 @@ public class CityStoryAmbience : MonoBehaviour
     private void Say(string line)
     {
         if (subtitle == null || string.IsNullOrWhiteSpace(line)) return;
-        // Keep the note and door lines from interrupting each other.
+        // Репліки потрапляють у чергу й не переривають одна одну.
         subtitleQueue.Enqueue(line);
         if (subtitleRoutine == null) subtitleRoutine = StartCoroutine(PlaySubtitles());
     }
 
+    // Беремо репліку з черги, відкриваємо символи поступово й плавно ховаємо текст.
     private IEnumerator PlaySubtitles()
     {
         ApplySubtitleFont();
@@ -853,7 +867,6 @@ public class CityStoryAmbience : MonoBehaviour
     private AudioSource[] Layers() => new[] { windSrc, searchSrc, playgroundSrc, scarySrc, megaSrc, cliffSrc, humSrc, distantSrc };
     private void FadeAll(float dt)
     {
-        // Avoid allocating an array every frame outside the city.
         Fade(windSrc, 0, dt, true); Fade(searchSrc, 0, dt, true);
         Fade(playgroundSrc, 0, dt, true); Fade(scarySrc, 0, dt, true);
         Fade(megaSrc, 0, dt, true); Fade(cliffSrc, 0, dt, true);
@@ -865,6 +878,7 @@ public class CityStoryAmbience : MonoBehaviour
         foreach (AudioSource s in Layers()) if (s != null) { s.Stop(); s.volume = 0; }
         if (doorSrc != null) doorSrc.Stop();
     }
+    // При вимкненні припиняємо відтворення й очищаємо стан візиту.
     private void OnDisable()
     {
         ReleaseGate(false); StopDoorMotion(); StopAll(); ClearSubtitle(); inVisit = false;

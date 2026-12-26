@@ -1,3 +1,4 @@
+﻿// Одна кнопка.
 
 using System;
 using UnityEngine;
@@ -28,7 +29,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
     public bool IsActive => isActive;
     public bool IsGreen => isGreen;
 
-    // The puzzle controller will subscribe to this event later.
+    // Передаємо слухачам номер натиснутої кнопки.
     public event Action<int> ButtonPressed;
     [Header("Button Animation")]
     [SerializeField] private Transform movingPart;
@@ -53,6 +54,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
         SetPoseImmediate();
     }
 
+    // Перевіряємо дверцята й активність перед повідомленням контролера.
     public void Interact(PlayerInteractor interactor)
     {
         Debug.Log($"[Button] {gameObject.name} interacted. " +
@@ -67,7 +69,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
         }
         else
         {
-            // Temporary behavior for testing without a puzzle controller.
+            // Якщо контролера немає, кнопку можна випробувати окремо.
             SetGreen(!isGreen);
         }
     }
@@ -82,10 +84,11 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
     public string GetInteractionPrompt()
     {
         return coverOpen && isActive
-            ? "��������� ������"
+            ? "Натиснути кнопку"
             : "";
     }
 
+    // Установлюємо початкові дані без анімації.
     public void Configure(int index, bool active, bool green)
     {
         buttonIndex = index;
@@ -96,6 +99,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
         SetPoseImmediate();
     }
 
+    // Після зміни стану оновлюємо колір і запускаємо поворот.
     public void SetGreen(bool green)
     {
         if (isGreen == green)
@@ -127,8 +131,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
 
         Material targetMaterial;
 
-        // Disabled buttons are always gray.
-        // Active buttons are also gray until powered on.
+        // Попередній показ кольорів не відкриває доступ до натискання.
         if (!isActive || (!coverOpen && !indicatorPreview))
         {
             targetMaterial = disabledMaterial;
@@ -168,6 +171,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
             baseRotation * Quaternion.Euler(targetRotation);
     }
 
+    // Перед новим рухом зупиняємо попередню анімацію цієї кнопки.
     private void AnimatePose()
     {
         if (movingPart == null)
@@ -198,6 +202,7 @@ public class GeneratorButton : MonoBehaviour, IInteractable, IHasInteractionProm
             elapsed += Time.deltaTime;
 
             float t = Mathf.Clamp01(elapsed / duration);
+            // SmoothStep пом’якшує початок і кінець, Slerp плавно змінює поворот.
             t = Mathf.SmoothStep(0f, 1f, t);
 
             movingPart.localRotation = Quaternion.Slerp(

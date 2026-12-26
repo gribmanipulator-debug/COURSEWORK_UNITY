@@ -1,3 +1,4 @@
+﻿// Генерація схеми з двома помилками.
 
 using System.Collections.Generic;
 using TMPro;
@@ -15,8 +16,8 @@ public class WirePuzzleRandomizer : MonoBehaviour
     [Header("Sockets A-F")]
     [SerializeField] private WireSocket[] sockets = new WireSocket[6];
 
-    [Header("Diagram")]
-    [SerializeField] private TMP_Text diagramText;
+    [Header("Wire Labels (01-06)")]
+    [SerializeField] private TMP_Text[] wireLabels = new TMP_Text[N];
 
     [Header("Length Settings")]
     [SerializeField] private float maximumLength = 0.5f;
@@ -26,6 +27,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
     [Header("Generation")]
     [SerializeField] private int maxAttempts = 500;
 
+    // Таблиця 6 × 6 зберігає відстань від початку кожного дроту до кожного роз’єму.
     private readonly float[,] distances = new float[N, N];
     private readonly List<int[]> possibleAssignments = new List<int[]>();
 
@@ -40,10 +42,12 @@ public class WirePuzzleRandomizer : MonoBehaviour
                lengths[wire] + reachTolerance;
     }
 
+    // Рекурсивно призначаємо поточному дроту вільний досяжний роз’єм.
     private void CollectAssignments(int wire, int[] current, bool[] used)
     {
         if (wire == N)
         {
+            // Усі шість призначено. Зберігаємо копію, бо масив current змінюватиметься далі.
             possibleAssignments.Add((int[])current.Clone());
             return;
         }
@@ -52,20 +56,22 @@ public class WirePuzzleRandomizer : MonoBehaviour
         {
             if (used[socket]) continue;
 
+            // Відкидаємо пари, яким не вистачить навіть максимальної довжини із запасом.
             if (distances[wire, socket] + minimumExtra > maximumLength)
                 continue;
 
+            // Позначаємо роз’єм зайнятим і переходимо до наступного дроту.
             used[socket] = true;
             current[wire] = socket;
 
             CollectAssignments(wire + 1, current, used);
 
+            // Після повернення з рекурсії звільняємо роз’єм для іншої гілки пошуку.
             used[socket] = false;
         }
     }
 
-    // ���������� �� ������ ������ ������:
-    // ������� + ���� 2 ����������� ������ � ����.
+    // Рахуємо схеми, у яких вистачає довжини й рівно дві відповіді відрізняються від підказки.
     private int CountSolutions(int[] shown, float[] lengths)
     {
         int count = 0;
@@ -93,6 +99,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
             {
                 count++;
 
+                // Другого розв’язку достатньо, щоб відхилити неоднозначний варіант.
                 if (count > 1)
                     return count;
             }
@@ -101,6 +108,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
         return count;
     }
 
+    // Перевіряємо наявність шести елементів кожного типу перед обчисленнями.
     private bool ValidateReferences()
     {
         if (startAnchors.Length != N || wires.Length != N ||
@@ -129,7 +137,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
 
         possibleAssignments.Clear();
 
-        // ������� ������� � Unity.
+        // Заповнюємо таблицю фактичними відстанями між точками у сцені.
         for (int w = 0; w < N; w++)
         {
             for (int s = 0; s < N; s++)
@@ -141,6 +149,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
             }
         }
 
+        // Починаємо перебір із першого дроту. Усі роз’єми спочатку вільні.
         CollectAssignments(0, new int[N], new bool[N]);
 
         if (possibleAssignments.Count == 0)
@@ -149,19 +158,18 @@ public class WirePuzzleRandomizer : MonoBehaviour
             return;
         }
 
+        // Обмежуємо кількість спроб, щоб уникнути нескінченного пошуку.
         for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
             int[] correct = possibleAssignments[
                 Random.Range(0, possibleAssignments.Count)
             ];
 
-            // Skip the known problematic Wire 01 -> Socket F solution.
-            // Keep all assignments in CountSolutions to preserve uniqueness.
+            // Не вибираємо зв’язок 01–F за основу, проте перевіряємо його серед альтернатив.
             if (correct[0] == 5)
                 continue;
 
-            // �������� �������: ������ ������,
-            // ������ ����, �� �� 0.5.
+            // Підбираємо довжину із запасом до правильного роз’єму, частіше близьку до мінімальної.
             float[] lengths = new float[N];
 
             for (int w = 0; w < N; w++)
@@ -178,12 +186,10 @@ public class WirePuzzleRandomizer : MonoBehaviour
                     : Random.Range(minLength, maximumLength);
             }
 
-            // �������� �� �������� �������.
+            // Вибираємо два різні рядки, у яких змінимо літери.
             int a = Random.Range(0, N);
             int b = (a + Random.Range(1, N)) % N;
 
-            // ������ �� ���� �����
-            // ����� � �������� ���������� �����.
             List<int> correctRows = new List<int>();
 
             for (int i = 0; i < N; i++)
@@ -195,24 +201,24 @@ public class WirePuzzleRandomizer : MonoBehaviour
                 sourceAIndex + Random.Range(1, correctRows.Count)
             ) % correctRows.Count;
 
+            // Змінюємо лише копію схеми. Дві літери беремо з різних правильних рядків.
             int[] shown = (int[])correct.Clone();
 
             shown[a] = correct[correctRows[sourceAIndex]];
             shown[b] = correct[correctRows[sourceBIndex]];
 
-            // ���� ������� ���������,
-            // ����� �������, ��� �����������.
             bool aReach = CanReach(a, shown[a], lengths);
             bool bReach = CanReach(b, shown[b], lengths);
 
+            // Залишаємо пару, де один хибний роз’єм досяжний, а до другого дріт не дотягується.
             if (aReach == bReach)
                 continue;
 
-            // ������� �����: ����� ���� ������.
+            // Приймаємо тільки схему з єдиним розв’язком за умовами перевірки.
             if (CountSolutions(shown, lengths) != 1)
                 continue;
 
-            // ����������� ��������� ����������.
+            // Правильні номери записуємо в роз’єми, а однакові межі довжини задаємо дроту й штекеру.
             for (int w = 0; w < N; w++)
             {
                 sockets[correct[w]].SetCorrectWireId(w);
@@ -221,8 +227,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
                 plugs[w].SetMaxReach(lengths[w]);
             }
 
-            // ��������� ����� ��� �������� �������.
-            string text = "";
+            // Для гравця беремо літери з підказки, для Console — справжні пари.
             string answer = "";
 
             for (int w = 0; w < N; w++)
@@ -230,12 +235,12 @@ public class WirePuzzleRandomizer : MonoBehaviour
                 char shownLetter = (char)('A' + shown[w]);
                 char correctLetter = (char)('A' + correct[w]);
 
-                text += $"{w + 1:00}  -  {shownLetter}\n";
+                // Індекс таблички збігається з індексом дроту в Start Anchors.
+                if (w < wireLabels.Length && wireLabels[w] != null)
+                    wireLabels[w].text = shownLetter.ToString();
+
                 answer += $"{w + 1:00}-{correctLetter} ";
             }
-
-            if (diagramText != null)
-                diagramText.text = text;
 
             Debug.Log("[WirePuzzle] Correct: " + answer);
             Debug.Log(
@@ -252,6 +257,7 @@ public class WirePuzzleRandomizer : MonoBehaviour
         );
     }
 
+    // Для нової задачі звільняємо підключення й повторюємо генерацію.
     [ContextMenu("DEBUG / Generate New Puzzle")]
     public void GenerateNewPuzzle()
     {

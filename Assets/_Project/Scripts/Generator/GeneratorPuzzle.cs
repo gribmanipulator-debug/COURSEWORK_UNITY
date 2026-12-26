@@ -1,3 +1,4 @@
+﻿// Правила й ліміт ходів.
 
 using UnityEngine;
 using UnityEngine.Events;
@@ -39,6 +40,7 @@ public class GeneratorPuzzle : MonoBehaviour
             audioSource.PlayOneShot(clip, volume);
     }
 
+    // Кожен індекс відповідає одній фізичній кнопці з восьми.
     private const int TotalButtons = 8;
 
     private bool[] activeButtons = new bool[TotalButtons];
@@ -61,6 +63,7 @@ public class GeneratorPuzzle : MonoBehaviour
     public int MovesLeft => movesLeft;
     public int MaxMoves => maxMoves;
 
+    // Підписуємо один обробник на події натискання всіх кнопок.
     private void OnEnable()
     {
         foreach (GeneratorButton button in buttons)
@@ -70,6 +73,7 @@ public class GeneratorPuzzle : MonoBehaviour
         }
     }
 
+    // Відписуємось, щоб після повторного ввімкнення один клік не оброблявся кілька разів.
     private void OnDisable()
     {
         CancelInvoke(nameof(PlaySolvedSound));
@@ -84,10 +88,10 @@ public class GeneratorPuzzle : MonoBehaviour
     {
         GenerateNewPuzzle();
 
-        // Temporary: open the panel for testing.
         SetCoverOpen(coverOpenForTesting);
     }
 
+    // Перевіряємо посилання, скидаємо старі стани й створюємо нову комбінацію.
     public void GenerateNewPuzzle()
     {
         CancelInvoke(nameof(ResetAttempt));
@@ -113,15 +117,15 @@ public class GeneratorPuzzle : MonoBehaviour
 
         isSolved = false;
 
-        // Random number of working buttons: 6, 7 or 8.
+        // Верхня межа для цілих виключена, тому отримуємо 6, 7 або 8.
         int activeCount = Random.Range(6, 9);
 
-        // Shuffle button positions.
         int[] order = new int[TotalButtons];
 
         for (int i = 0; i < TotalButtons; i++)
             order[i] = i;
 
+        // Алгоритм Фішера — Єйтса перемішує індекси без повторів.
         for (int i = TotalButtons - 1; i > 0; i--)
         {
             int j = Random.Range(0, i + 1);
@@ -131,16 +135,15 @@ public class GeneratorPuzzle : MonoBehaviour
             order[j] = temp;
         }
 
-        // Select active buttons.
+        // Перші activeCount індексів стають активними, перший із них одразу зелений.
         for (int i = 0; i < activeCount; i++)
             activeButtons[order[i]] = true;
 
-        // One random button starts green.
         int initialGreen = order[0];
         greenButtons[initialGreen] = true;
         initialGreenButton = initialGreen;
 
-        // Choose two initially red buttons.
+        // Вибираємо дві різні кнопки серед початково червоних, пропускаючи позицію 0.
         int specialPosition = Random.Range(1, activeCount);
         int linkedPosition = Random.Range(1, activeCount - 1);
 
@@ -150,6 +153,7 @@ public class GeneratorPuzzle : MonoBehaviour
         specialButton = order[specialPosition];
         linkedButton = order[linkedPosition];
 
+        // Одна кнопка вже зелена, ще один хід заощаджуємо подвійним перемиканням.
         maxMoves = activeCount - 2;
         movesLeft = maxMoves;
 
@@ -160,7 +164,7 @@ public class GeneratorPuzzle : MonoBehaviour
         Debug.Log($"[Generator] Special button: Button_{specialButton + 1:00} " +
             $"-> Button_{linkedButton + 1:00}");
 
-        // Apply generated states.
+        // Передаємо початкові стани окремим кнопкам.
         for (int i = 0; i < TotalButtons; i++)
         {
             buttons[i].Configure(
@@ -170,7 +174,6 @@ public class GeneratorPuzzle : MonoBehaviour
             );
         }
 
-        // New puzzles start with the cover closed.
         SetCoverOpen(false);
 
         Debug.Log("New generator puzzle: " + activeCount + " active buttons.");
@@ -182,6 +185,7 @@ public class GeneratorPuzzle : MonoBehaviour
     }
 
 
+    // Приймаємо індекс натиснутої кнопки та перевіряємо доступність ходу.
     private void HandleButtonPressed(int index)
     {
         Debug.Log($"[Generator] Button {index + 1} pressed. " +
@@ -196,10 +200,9 @@ public class GeneratorPuzzle : MonoBehaviour
         if (!activeButtons[index])
             return;
 
-        // Toggle the selected button.
+        // Змінюємо обрану кнопку, а для особливої ще й пов’язану з нею.
         ToggleButton(index);
 
-        // The special button toggles another button too.
         if (index == specialButton)
         {
             ToggleButton(linkedButton);
@@ -208,7 +211,7 @@ public class GeneratorPuzzle : MonoBehaviour
                       $"Button_{index + 1:00} -> Button_{linkedButton + 1:00}");
         }
 
-        // Red feedback takes priority if either toggled button ends red.
+        // Якщо хоча б одна зі змінених кнопок стала червоною, обираємо відповідний звук.
         bool anyRed = !greenButtons[index] ||
                       (index == specialButton && !greenButtons[linkedButton]);
         AudioClip stateSound = anyRed ? buttonRedSound : buttonGreenSound;
@@ -218,12 +221,12 @@ public class GeneratorPuzzle : MonoBehaviour
         else
             PlaySound(buttonClickSound, buttonClickVolume);
 
-        // One press always costs one move.
+        // Одне натискання витрачає рівно один хід, навіть за двох перемикань.
         movesLeft--;
 
         Debug.Log($"[Generator] Moves left: {movesLeft}");
 
-        // Check success before checking for failure.
+        // Спочатку зараховуємо перемогу, щоб дозволити розв’язання останнім ходом.
         CheckSolution();
 
         if (!isSolved && movesLeft <= 0)
@@ -232,18 +235,17 @@ public class GeneratorPuzzle : MonoBehaviour
 
             Debug.Log("[Generator] No moves left! Attempt failed.");
 
-            // Wait one second before resetting the attempt.
             Invoke(nameof(ResetAttempt), 1f);
         }
     }
 
 
+    // Відновлюємо ту саму комбінацію й ліміт ходів без нового жеребкування.
     private void ResetAttempt()
     {
         if (isSolved)
             return;
 
-        // Restore the original button states.
         for (int i = 0; i < TotalButtons; i++)
         {
             greenButtons[i] =
@@ -252,7 +254,6 @@ public class GeneratorPuzzle : MonoBehaviour
             buttons[i].SetGreen(greenButtons[i]);
         }
 
-        // Restore available moves.
         movesLeft = maxMoves;
 
         isResetting = false;
@@ -261,12 +262,14 @@ public class GeneratorPuzzle : MonoBehaviour
         Debug.Log($"[Generator] Attempt reset. Moves available: {movesLeft}");
     }
 
+    // Оператор ! змінює стан на протилежний. Після цього оновлюємо модель кнопки.
     private void ToggleButton(int index)
     {
         greenButtons[index] = !greenButtons[index];
         buttons[index].SetGreen(greenButtons[index]);
     }
 
+    // Достатньо однієї активної червоної кнопки, щоб відкласти перемогу.
     private void CheckSolution()
     {
         for (int i = 0; i < TotalButtons; i++)
@@ -288,6 +291,7 @@ public class GeneratorPuzzle : MonoBehaviour
         if (isSolved) PlaySound(solvedSound, solvedVolume);
     }
 
+    // Передаємо стан доступу до панелі кожній кнопці.
     public void SetCoverOpen(bool open)
     {
         coverOpen = open;

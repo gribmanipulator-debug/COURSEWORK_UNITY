@@ -1,3 +1,4 @@
+﻿// Розгойдування й камера.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -8,6 +9,7 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(10000)]
 public class SwingInteraction : MonoBehaviour
 {
+    // Кожне сидіння має власну вісь підвісу, точки посадки й виходу та стан руху.
     [System.Serializable]
     public class SwingSeat
     {
@@ -85,6 +87,7 @@ public class SwingInteraction : MonoBehaviour
     private int savedCameraSibling;
     private Quaternion savedCameraRotation, savedPlayerRotation;
 
+    // Запам’ятовуємо початковий поворот, від якого відхилятиметься кожне сидіння.
     private void Start()
     {
         windSource = CreateAudioSource(transform, false);
@@ -99,6 +102,7 @@ public class SwingInteraction : MonoBehaviour
             }
     }
 
+    // Знаходимо камеру й контролер того гравця, який взаємодіє з гойдалкою.
     private bool ResolvePlayer(PlayerInteractor interactor)
     {
         if (interactor == null)
@@ -126,6 +130,7 @@ public class SwingInteraction : MonoBehaviour
         script.enabled = false;
     }
 
+    // Зберігаємо стан звичайного керування перед тим, як його призупинити.
     private void PausePlayerScripts(PlayerInteractor interactor)
     {
         pausedScripts.Clear();
@@ -136,6 +141,7 @@ public class SwingInteraction : MonoBehaviour
         PauseScript(interactor);
     }
 
+    // Перевіряємо індекс, зайнятість, потрібні точки та відстань до сидіння.
     public bool CanSit(int index)
     {
         if (!isActiveAndEnabled || activeSeat >= 0 || occupiedSwing != null ||
@@ -146,7 +152,7 @@ public class SwingInteraction : MonoBehaviour
             && Vector3.Distance(playerCamera.position, seat.sitPoint.position) <= interactionDistance;
     }
 
-    // E is handled by the existing PlayerInteractor, not polled here.
+    // PlayerInteractor уже обробив E. Тут перевіряємо, чи можна сісти.
     public void TrySit(int index, PlayerInteractor interactor)
     {
         if (occupiedSwing != null || activeSeat >= 0) return;
@@ -158,6 +164,7 @@ public class SwingInteraction : MonoBehaviour
     {
         if (activeSeat >= 0 && ExitPressed()) StandUp();
         if (swings == null) return;
+        // Обчислюємо рух усіх сидінь, але W і S впливають лише на зайняте.
         for (int i = 0; i < swings.Length; i++)
         {
             if (swings[i] == null || swings[i].pivot == null) continue;
@@ -167,6 +174,7 @@ public class SwingInteraction : MonoBehaviour
         UpdateWindAudio(activeSeat >= 0 ? Mathf.Abs(swings[activeSeat].velocity) : 0f, Time.deltaTime);
         if (activeSeat >= 0)
         {
+            // Миша задає бажаний напрямок, до якого погляд плавно наближається.
             Vector2 mouse = MouseInput();
             targetYaw += mouse.x * mouseSensitivity;
             targetPitch = Mathf.Clamp(targetPitch - mouse.y * mouseSensitivity, -80f, 80f);
@@ -186,13 +194,14 @@ public class SwingInteraction : MonoBehaviour
     private Vector3 RestForward(SwingSeat seat)
     {
         Quaternion rest = RestWorldRotation(seat);
-        // The red local +X arrow defines the front of this seat.
+        // У цієї моделі напрямок уперед задає локальна вісь +X.
         Vector3 forward = Vector3.ProjectOnPlane(rest * Vector3.right, Vector3.up);
         if (forward.sqrMagnitude < 0.000001f)
             forward = Vector3.ProjectOnPlane(rest * Vector3.forward, Vector3.up);
         return forward.normalized;
     }
 
+    // Знаходимо вісь обертання підвісу або використовуємо задану вручну.
     private Vector3 LocalHingeAxis(SwingSeat seat)
     {
         if (!autoRotationAxis && rotationAxis.sqrMagnitude > 0.000001f)
@@ -204,6 +213,7 @@ public class SwingInteraction : MonoBehaviour
     private void UpdateSwing(SwingSeat seat, float input, bool occupied)
     {
         float dt = Time.deltaTime;
+        // Поступово нарощуємо поштовх, щоб уникнути різкого ривка.
         seat.smoothInput = occupied
             ? Mathf.MoveTowards(seat.smoothInput, input, inputSmoothness * dt)
             : 0f;
@@ -211,8 +221,9 @@ public class SwingInteraction : MonoBehaviour
         float currentDamping = occupied ? damping : emptyDamping;
         Vector3 localAxis = LocalHingeAxis(seat);
         Vector3 worldAxis = RestWorldRotation(seat) * localAxis;
-        // Positive W input must move the hanging seat toward its own front.
+        // Узгоджуємо знак поштовху W з напрямком конкретного сидіння.
         float forwardSign = Vector3.Dot(Vector3.Cross(worldAxis, Vector3.down), RestForward(seat)) >= 0f ? 1f : -1f;
+        // Ділимо кадр на кроки до 0,005 с, щоб рух був стійкішим при низькому FPS.
         int steps = Mathf.Max(1, Mathf.CeilToInt(dt / 0.005f));
         float step = dt / steps;
         for (int i = 0; i < steps; i++)
@@ -224,11 +235,14 @@ public class SwingInteraction : MonoBehaviour
             }
             float previousVelocity = seat.velocity;
             float previousAngle = Mathf.Abs(seat.angle);
+            // Знак мінус спрямовує прискорення до нижньої точки. Sin приймає радіани.
             float gravity = -Mathf.Sin(seat.angle * Mathf.Deg2Rad) * spring * Mathf.Rad2Deg;
             float progress = Mathf.Abs(seat.angle) / Mathf.Max(maxAngle, 1f);
             float inputForce = forwardSign * seat.smoothInput * swingForce;
+            // Біля межі послаблюємо поштовх, який ще збільшує відхилення.
             if (inputForce * seat.angle > 0f)
                 inputForce *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 0.95f, progress));
+            // Спочатку оновлюємо швидкість за сумою прискорень, потім змінюємо кут.
             seat.velocity += (gravity - seat.velocity * currentDamping + inputForce) * step;
             seat.angle += seat.velocity * step;
             bool reachedLimit = false;
@@ -244,6 +258,7 @@ public class SwingInteraction : MonoBehaviour
                 reachedLimit = seat.velocity < 0f;
                 if (reachedLimit) seat.velocity = 0f;
             }
+            // Зміна напрямку на достатній висоті запускає коротку паузу для пасажира.
             bool reachedApex = previousVelocity * seat.angle > 0f && seat.velocity * seat.angle <= 0f;
             bool highEnough = Mathf.Abs(seat.angle) >= maxAngle * apexThreshold;
             if (reachedLimit || (reachedApex && highEnough))
@@ -258,6 +273,7 @@ public class SwingInteraction : MonoBehaviour
             seat.angle = 0f;
             seat.velocity = 0f;
         }
+        // Застосовуємо обчислений кут до шарніра відносно його початкового повороту.
         seat.pivot.localRotation = seat.startRotation * Quaternion.AngleAxis(seat.angle, localAxis);
     }
 
@@ -265,8 +281,7 @@ public class SwingInteraction : MonoBehaviour
     {
         if (activeSeat < 0) return;
         SwingSeat seat = swings[activeSeat];
-        // Use the live anchor when it belongs to the moving seat.
-        // Otherwise follow the pivot-relative pose captured at the moment of boarding.
+        // Після обертання знаходимо актуальне положення сидіння для камери.
         bool followsPivot = seat.sitPoint == seat.pivot || seat.sitPoint.IsChildOf(seat.pivot);
         Vector3 anchorPosition = followsPivot ? seat.sitPoint.position : seat.pivot.TransformPoint(seat.seatLocalPosition);
         Vector3 seatPosition = anchorPosition + seat.pivot.rotation * seat.cameraOffset;
@@ -274,7 +289,7 @@ public class SwingInteraction : MonoBehaviour
         if (ridingCamera == null) return;
         ridingCamera.position = seatPosition;
         Vector3 worldAxis = RestWorldRotation(seat) * LocalHingeAxis(seat);
-        // Face local +X at boarding, then tilt with the selected swing.
+        // До нахилу гойдалки додаємо поворот голови від миші.
         Quaternion frontRotation = Quaternion.LookRotation(RestForward(seat), Vector3.up);
         Quaternion swingRotation = Quaternion.AngleAxis(seat.angle * cameraTilt, worldAxis) * frontRotation;
         Quaternion mouseRotation = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(pitch, Vector3.right);
@@ -292,7 +307,7 @@ public class SwingInteraction : MonoBehaviour
             ridingCamera = null;
             return;
         }
-        // Recompute the relative anchor from the current world pose, not Start().
+        // Зберігаємо місце посадки відносно шарніра та початкові параметри камери.
         seat.seatLocalPosition = seat.pivot.InverseTransformPoint(seat.sitPoint.position);
         savedPlayerRotation = player.rotation;
         savedCameraParent = ridingCamera.parent;
@@ -308,12 +323,13 @@ public class SwingInteraction : MonoBehaviour
         SuppressFootsteps();
         if (controller != null) controller.enabled = false;
         yaw = pitch = targetYaw = targetPitch = 0f;
-        // Keep the actual rendering camera attached to this seat while riding.
+        // Тимчасово робимо камеру дочірнім об’єктом шарніра обраного сидіння.
         ridingCamera.SetParent(seat.pivot, true);
         ridingCamera.localPosition = seat.seatLocalPosition;
         LateUpdate();
     }
 
+    // На Q ставимо гравця біля сидіння, повертаємо камеру й керування.
     private void StandUp()
     {
         SwingSeat seat = swings[activeSeat];
@@ -345,6 +361,7 @@ public class SwingInteraction : MonoBehaviour
         if (occupiedSwing == this) occupiedSwing = null;
     }
 
+    // На час катання запам’ятовуємо стан звуків кроків і приглушуємо їх.
     private void SuppressFootsteps()
     {
         if (footstepsSuppressed) return;
@@ -377,7 +394,7 @@ public class SwingInteraction : MonoBehaviour
         footstepScriptWasEnabled = false;
     }
 
-    // Sources are separate so 2D wind never changes the 3D effects volume.
+    // Для просторових ефектів і вітру створюємо окремі джерела.
     private AudioSource CreateAudioSource(Transform owner, bool spatial)
     {
         AudioSource source = owner.gameObject.AddComponent<AudioSource>();
@@ -394,7 +411,6 @@ public class SwingInteraction : MonoBehaviour
         return source;
     }
 
-    // Shuffle bag: play every distinct assigned clip once per cycle.
     private sealed class ClipBag
     {
         public readonly List<AudioClip> remaining = new List<AudioClip>();
@@ -404,6 +420,7 @@ public class SwingInteraction : MonoBehaviour
     private readonly Dictionary<AudioClip[], ClipBag> clipBags =
         new Dictionary<AudioClip[], ClipBag>();
 
+    // Перемішуємо унікальні кліпи й беремо по одному до вичерпання набору.
     private AudioClip RandomClip(AudioClip[] clips)
     {
         if (clips == null || clips.Length == 0) return null;
@@ -419,7 +436,6 @@ public class SwingInteraction : MonoBehaviour
                 if (clip != null && !bag.remaining.Contains(clip))
                     bag.remaining.Add(clip);
 
-            // Fisher-Yates shuffle.
             for (int i = bag.remaining.Count - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
@@ -428,7 +444,6 @@ public class SwingInteraction : MonoBehaviour
                 bag.remaining[j] = temp;
             }
 
-            // Avoid an immediate repeat at the boundary between two cycles.
             int lastIndex = bag.remaining.Count - 1;
             if (lastIndex > 0 && bag.remaining[lastIndex] == bag.last)
             {
@@ -460,13 +475,14 @@ public class SwingInteraction : MonoBehaviour
         float normalizedSpeed = Mathf.Clamp01(Mathf.Max(Mathf.Abs(beforeVelocity), Mathf.Abs(seat.velocity))
             / Mathf.Max(windFullSpeed, 1f));
         float gain = Mathf.Lerp(0.25f, 1f, normalizedSpeed);
+        // Вибираємо звук підйому або спуску за напрямком перетину заданого кута.
         if (before < marker && after >= marker)
             PlayRandom(seat.effectsSource, ascendingSounds, ascendingVolume * gain);
         else if (before >= marker && after < marker)
             PlayRandom(seat.effectsSource, descendingSounds, descendingVolume * gain);
     }
 
-    // A random gust starts each fast pass, not on every frame.
+    // Гучність вітру залежить від модуля швидкості зайнятого сидіння.
     private void UpdateWindAudio(float angularSpeed, float dt)
     {
         if (windSource == null) return;
@@ -486,6 +502,7 @@ public class SwingInteraction : MonoBehaviour
         }
     }
 
+    // Якщо гойдалку вимкнули під час катання, повертаємо керування.
     private void OnDisable()
     {
         if (activeSeat >= 0 && player != null && playerCamera != null) StandUp();
@@ -506,6 +523,7 @@ public class SwingInteraction : MonoBehaviour
         return Input.GetKeyDown(KeyCode.Q);
 #endif
     }
+    // W дає +1, S дає −1. Одночасне натискання дає нуль.
     private float SwingInput()
     {
 #if ENABLE_INPUT_SYSTEM

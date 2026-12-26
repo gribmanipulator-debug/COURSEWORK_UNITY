@@ -1,3 +1,4 @@
+﻿// Об’єднання статичних сіток.
 using UnityEngine;
 #if UNITY_EDITOR
 using System;
@@ -8,22 +9,22 @@ using UnityEditor.SceneManagement;
 using UnityEngine.Rendering;
 #endif
 
-// Stores the original renderers so the operation can be reversed after saving the scene.
-// No runtime logic. Keep this file outside an Editor folder.
 [DisallowMultipleComponent]
 [AddComponentMenu("")]
+// Компонент зберігає посилання на оригінальні рендерери для відновлення.
 public sealed class BuildingMeshCombiner : MonoBehaviour
 {
     [HideInInspector] public MeshRenderer[] originalRenderers;
 }
 
+// Команди меню доступні в редакторі. Під час гри об’єднання не виконується.
 #if UNITY_EDITOR
 internal static class BuildingMeshCombinerEditor
 {
     private const string Menu = "Tools/Building Optimizer/";
     private const string AssetFolder = "Assets/GeneratedBuildingMeshes";
     private const string CombinedName = "__CombinedBuilding";
-    private const float ChunkSize = 12f; // World units; X/Z grid.
+    private const float ChunkSize = 12f; // Розмір ділянки на площині XZ в одиницях світу.
     private const StaticEditorFlags RenderFlags = StaticEditorFlags.OccluderStatic |
         StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ContributeGI |
         StaticEditorFlags.ReflectionProbeStatic;
@@ -38,12 +39,14 @@ internal static class BuildingMeshCombinerEditor
         public Mesh result;
     }
 
+    // Два режими групування за простором — по ділянках або для всього вибраного об’єкта.
     [MenuItem(Menu + "Combine by chunks (12m)")]
     private static void CombineChunks() { CombineSelection(false); }
 
     [MenuItem(Menu + "Combine whole building")]
     private static void CombineWhole() { CombineSelection(true); }
 
+    // Знову вмикаємо оригінали та прибираємо об’єднаний контейнер зі сцени.
     [MenuItem(Menu + "Restore originals")]
     private static void RestoreSelection()
     {
@@ -72,6 +75,7 @@ internal static class BuildingMeshCombinerEditor
         Debug.Log("Building Optimizer: original renderers restored. Generated mesh assets are retained for Undo.", root);
     }
 
+    // Дозволяємо обробку одного об’єкта сцени поза режимом гри.
     private static GameObject GetRoot()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || Selection.gameObjects.Length != 1 ||
@@ -94,7 +98,7 @@ internal static class BuildingMeshCombinerEditor
         return null;
     }
 
-    // Only static architectural geometry. Preserve potentially scripted, animated or LOD-controlled branches.
+    // Пропускаємо гілки з анімацією, фізикою, LOD чи додатковими скриптами.
     private static bool HasSpecialAncestor(Transform t, Transform root)
     {
         for (; t != null; t = t.parent)
@@ -130,8 +134,7 @@ internal static class BuildingMeshCombinerEditor
             "Original renderers will be disabled, not deleted. Colliders and scripts are not modified.",
             "Combine", "Cancel")) return;
 
-        // Key: spatial chunk, material, render layer, shadow settings, probe settings,
-        // sorting and occlusion/static flags. Different materials are never merged together.
+        // Ключ словника відокремлює частини з різними матеріалами та параметрами рендерингу.
         var groups = new Dictionary<(Vector2Int, Material, int, uint, ShadowCastingMode, bool,
             LightProbeUsage, ReflectionProbeUsage, Transform, MotionVectorGenerationMode,
             int, int, bool, StaticEditorFlags), Group>();
@@ -150,8 +153,10 @@ internal static class BuildingMeshCombinerEditor
                 var mesh = filter ? filter.sharedMesh : null;
                 var mats = r.sharedMaterials;
                 var flags = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
+                // Переводимо вершини кожної деталі в спільні координати кореневого об’єкта.
                 var matrix = worldToRoot * r.transform.localToWorldMatrix;
 
+                // Відбираємо сумісні сітки з прапорцем Batching Static.
                 if (!mesh || mesh.vertexCount == 0 || mesh.subMeshCount == 0 ||
                     (flags & StaticEditorFlags.BatchingStatic) == 0 ||
                     mats.Length != mesh.subMeshCount || mats.Any(m => !m || m.renderQueue > 2500) ||
@@ -172,6 +177,7 @@ internal static class BuildingMeshCombinerEditor
                 if (!supported) { skipped++; continue; }
 
                 Vector3 p = r.bounds.center - root.transform.position;
+                // У режимі ділянок визначаємо комірку 12 × 12 за центром меж рендерера.
                 Vector2Int chunk = whole ? Vector2Int.zero : new Vector2Int(
                     Mathf.FloorToInt(p.x / ChunkSize), Mathf.FloorToInt(p.z / ChunkSize));
                 flags &= RenderFlags;
@@ -191,6 +197,7 @@ internal static class BuildingMeshCombinerEditor
                 }
                 originals.Add(r);
             }
+            // Скасовуємо об’єднання, якщо кількість рендерерів не зменшиться.
             if (originals.Count == 0 || groups.Count >= originals.Count)
             {
                 EditorUtility.DisplayDialog("Building Optimizer",
@@ -200,12 +207,12 @@ internal static class BuildingMeshCombinerEditor
                 return;
             }
 
-            // Build and validate all meshes before changing the scene or disabling originals.
             int n = 0;
             foreach (var g in groups.Values)
             {
                 EditorUtility.DisplayProgressBar("Building Optimizer", "Combining meshes...", (float)n / groups.Count);
                 g.result = new Mesh { name = "Combined_" + (++n).ToString("D3"), indexFormat = IndexFormat.UInt32 };
+                // Складаємо сітку групи й перевіряємо, чи збереглася кількість індексів.
                 g.result.CombineMeshes(g.pieces.ToArray(), true, true, false);
                 g.result.RecalculateBounds();
                 if (g.result.vertexCount == 0 || g.result.subMeshCount != 1 ||
@@ -213,6 +220,7 @@ internal static class BuildingMeshCombinerEditor
                     throw new InvalidOperationException("Combined geometry failed validation. Check source mesh readability and the Console.");
             }
 
+            // Зберігаємо створені сітки в окремому ресурсі проєкту.
             if (!AssetDatabase.IsValidFolder(AssetFolder)) AssetDatabase.CreateFolder("Assets", "GeneratedBuildingMeshes");
             string safeName = new string(root.name.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_').ToArray());
             assetPath = AssetDatabase.GenerateUniqueAssetPath(AssetFolder + "/" + safeName + ".asset");
@@ -236,6 +244,7 @@ internal static class BuildingMeshCombinerEditor
             container.transform.localScale = Vector3.one;
             var marker = Undo.AddComponent<BuildingMeshCombiner>(container);
 
+            // Для кожної групи створюємо об’єкт із потрібним матеріалом і налаштуваннями.
             foreach (var g in groups.Values)
             {
                 var source = g.example;
@@ -263,10 +272,10 @@ internal static class BuildingMeshCombinerEditor
                 mr.sortingLayerID = source.sortingLayerID;
                 mr.sortingOrder = source.sortingOrder;
                 mr.allowOcclusionWhenDynamic = source.allowOcclusionWhenDynamic;
-                // The new meshes are already combined, so don't static-batch them again.
                 GameObjectUtility.SetStaticEditorFlags(child, g.flags);
             }
             Undo.RecordObject(marker, "Store original renderers");
+            // Зберігаємо посилання та вимикаємо лише відображення оригіналів.
             marker.originalRenderers = originals.ToArray();
             foreach (var r in originals)
             {
@@ -282,6 +291,7 @@ internal static class BuildingMeshCombinerEditor
             EditorUtility.DisplayDialog("Building Optimizer", originals.Count + " renderers -> " + groups.Count +
                 " combined renderers\nSkipped: " + skipped + " (left unchanged).\n\nSave scene and rebake occlusion data before testing.", "OK");
         }
+        // У разі помилки скасовуємо зміни та прибираємо незавершені ресурси.
         catch (Exception ex)
         {
             if (undoGroup >= 0) Undo.RevertAllDownToGroup(undoGroup);
